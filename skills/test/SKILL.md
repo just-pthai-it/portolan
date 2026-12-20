@@ -12,7 +12,7 @@ argument-hint: "[scope or plan path]"
 
 ## If you are the lead
 
-Dispatch `portolan:tester` with a brief (`${CLAUDE_PLUGIN_ROOT}/references/brief-template.md`). Inside a cook run, cook drives this. If `portolan:tester` is not available, say so, run the steps below yourself, and label the result "inline test run by the lead".
+Dispatch `portolan:tester` with a brief (`${CLAUDE_PLUGIN_ROOT}/references/brief-template.md`). Inside a cook run, cook drives this, and a missing `portolan:tester` makes the test gate NOT RUN: never run the checks yourself in its place. Outside a cook run, if `portolan:tester` is not available, say so, run the steps below yourself, and label the result "inline test run by the lead".
 
 ## Steps
 

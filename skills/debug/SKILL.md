@@ -25,7 +25,7 @@ When your brief names a worktree, follow the worker rules in `${CLAUDE_PLUGIN_RO
 4. Name the root cause with its evidence: file:line and the mechanism. Say whether it is confirmed or still a hypothesis.
 5. Fix only when your scope allows it (the debugger's brief, or the lead's agreed scope): the smallest change, plus a test that fails before the fix and passes after it when the project has tests. Never weaken or skip a test.
 6. Verify: re-run the reproduction and the relevant checks.
-7. A change made during a cook run is a new candidate: it goes through the test and review gates again.
+7. Cook never dispatches the debugger. If you changed files in a cook worktree, say so in your report: cook treats any change as a new candidate, which is built again and goes through both gates.
 
 ## Report
 

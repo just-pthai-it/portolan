@@ -374,8 +374,14 @@ test("a quoted frontmatter value with a colon and space passes", (t) => {
 
 test("a broken relative link in a SKILL.md is reported", (t) => {
   const dir = copyRepo(t);
+  editFile(dir, "skills/fix/SKILL.md", "## Inputs\n", "## Inputs\n\nSee the [notes](references/notes.md).\n");
+  assert.ok(hasError(checkPlugin(dir), "skills/fix/SKILL.md: link references/notes.md is missing"));
+});
+
+test("a missing skill-local reference that a preloaded skill links through the plugin root is reported", (t) => {
+  const dir = copyRepo(t);
   rmSync(join(dir, "skills", "plan", "references", "plan-template.md"));
-  assert.ok(hasError(checkPlugin(dir), "skills/plan/SKILL.md: link references/plan-template.md is missing"));
+  assert.ok(hasError(checkPlugin(dir), "skills/plan/SKILL.md: skills/plan/references/plan-template.md is missing"));
 });
 
 test("a broken relative link in an agent file is reported", (t) => {
