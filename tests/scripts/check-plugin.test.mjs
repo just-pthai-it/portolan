@@ -384,6 +384,35 @@ test("a missing skill-local reference that a preloaded skill links through the p
   assert.ok(hasError(checkPlugin(dir), "skills/plan/SKILL.md: skills/plan/references/plan-template.md is missing"));
 });
 
+test("a broken reference-style link definition is reported, and a valid one passes", (t) => {
+  const dir = copyRepo(t);
+  writeFile(dir, "references/extra.md", "See [the gates][g] and [the rounds][r].\n\n[g]: gates.md#output-gates\n  [r]: <nope.md> \"Rounds\"\n");
+  const errors = checkPlugin(dir);
+  assert.ok(hasError(errors, "references/extra.md: link nope.md is missing"));
+  assert.ok(!hasError(errors, "gates.md"));
+});
+
+test("reference-style definitions inside code, footnotes and URLs are not checked", (t) => {
+  const dir = copyRepo(t);
+  writeFile(dir, "references/extra.md", "Text[^1].\n\n[^1]: nope.md\n[docs]: https://code.claude.com/docs\n\n```text\n[x]: nope.md\n```\n");
+  assert.deepEqual(checkPlugin(dir), []);
+});
+
+test("a link inside a fenced block indented in a list item is not checked", (t) => {
+  const dir = copyRepo(t);
+  writeFile(dir, "references/extra.md", "1. Step one:\n\n   ```markdown\n   [y](nope.md)\n   ```\n\n2. Step two.\n");
+  assert.deepEqual(checkPlugin(dir), []);
+});
+
+test("a fence closes only with a fence at least as long as the one that opened it", (t) => {
+  const dir = copyRepo(t);
+  writeFile(dir, "references/extra.md", "````markdown\n```text\n[y](inner.md)\n```\n[z](still-inside.md)\n````\n\nSee [after](after.md).\n");
+  const errors = checkPlugin(dir);
+  assert.ok(!hasError(errors, "inner.md"));
+  assert.ok(!hasError(errors, "still-inside.md"));
+  assert.ok(hasError(errors, "references/extra.md: link after.md is missing"));
+});
+
 test("a broken relative link in an agent file is reported", (t) => {
   const dir = copyRepo(t);
   editFile(dir, "agents/tester.md", "Follow the preloaded", "See [notes](notes.md). Follow the preloaded");

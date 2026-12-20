@@ -6,6 +6,9 @@
 // files inside the root, no path component beneath the root may be a symlink (each component is
 // lstat-ed), and each component must appear in its parent's listing with the exact letter case,
 // so a wrong-case reference fails on case-insensitive file systems too.
+// Markdown links are inline links (`[text](path)`) and reference-style link definitions
+// (`[label]: path`) outside fenced code and inline code. Paths written only in inline code
+// (`references/x.md` in backticks) and HTML (`<a href>`, `<img src>`) are NOT checked.
 // Frontmatter is read by a small subset reader, not a YAML parser (no dependency): one-line
 // scalars (plain, or wrapped in single or double quotes) and the list forms described at
 // parseListField. Anything outside the subset is reported, never ignored. These are static
@@ -26,6 +29,9 @@ const TOOL_NAME = /^[A-Za-z][A-Za-z0-9_]*$/;
 const MAX_TIMEOUT_SECONDS = 30;
 // Markdown link: [text](target) or [text](target "title"). Images use the same syntax.
 const MD_LINK = /\]\(\s*([^)\s]+)(?:\s+"[^"]*")?\s*\)/g;
+// Reference-style link definition: [label]: target, or [label]: <target>, with an optional title.
+// A label starting with "^" is a footnote, not a link.
+const MD_LINK_DEF = /^ {0,3}\[(?!\^)[^\]]+\]:[ \t]*(?:<([^>\s]+)>|(\S+))(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^)]*\)))?[ \t]*$/gm;
 const URL_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
 const AGENT_PHRASE = /dispatched by the Portolan lead/i;
 // Keys whose value must be a raw (unquoted) YAML boolean: a quoted "true" is a string.
@@ -483,21 +489,43 @@ function checkAgents(ctx, pluginName, skills) {
   }
 }
 
-// Markdown text without fenced code blocks and inline code spans, where links are examples.
+// Markdown text without fenced code blocks and inline code spans, where links are examples. A fence
+// may be indented (inside a list item) and is closed only by a fence of the same character that is
+// at least as long, with nothing after it; an unclosed fence runs to the end of the file.
 function proseOnly(text) {
-  return text.replace(/^(```|~~~)[\s\S]*?^\1/gm, "").replace(/`[^`\n]*`/g, "");
+  const kept = [];
+  let open = null;
+  for (const line of text.split(/\r?\n/)) {
+    const m = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+    if (open) {
+      if (m && m[1][0] === open[0] && m[1].length >= open.length && m[2].trim() === "") open = null;
+      continue;
+    }
+    if (m && !(m[1][0] === "`" && m[2].includes("`"))) {
+      open = m[1];
+      continue;
+    }
+    kept.push(line);
+  }
+  return kept.join("\n").replace(/`[^`\n]*`/g, "");
 }
 
-// Every relative Markdown link in agents, skills and references names a regular file inside
-// the root (exact case, no symlink). URLs, in-page anchors and ${...} references are skipped;
-// ${CLAUDE_PLUGIN_ROOT} references are checked by checkRootRefs.
+// The targets of inline links and reference-style link definitions in prose.
+function linkTargets(text) {
+  const prose = proseOnly(text);
+  return [...prose.matchAll(MD_LINK)].map((m) => m[1]).concat([...prose.matchAll(MD_LINK_DEF)].map((m) => m[1] ?? m[2]));
+}
+
+// Every relative Markdown link (inline or reference-style) in agents, skills and references names a
+// regular file inside the root (exact case, no symlink). URLs, in-page anchors and ${...}
+// references are skipped; ${CLAUDE_PLUGIN_ROOT} references are checked by checkRootRefs. Paths in
+// inline code and HTML are not checked.
 function checkLinks(ctx) {
   const { root, errors } = ctx;
   for (const dir of ["agents", "skills", "references"]) {
     for (const file of walk(ctx, join(root, dir)).filter((f) => f.endsWith(".md"))) {
       const rel = toRel(root, file);
-      for (const m of proseOnly(readFileSync(file, "utf8")).matchAll(MD_LINK)) {
-        const target = m[1];
+      for (const target of linkTargets(readFileSync(file, "utf8"))) {
         if (URL_SCHEME.test(target) || target.startsWith("#") || target.startsWith("$")) continue;
         const path = target.split("#")[0];
         if (path.startsWith("/") || path.startsWith("\\")) {
