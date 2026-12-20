@@ -53,7 +53,9 @@ Severity scale:
 - **High**: an acceptance criterion is not met, or behavior is wrong in a common case.
 - **Medium**: wrong in an edge case, a missing test for new behavior, or a scope or contract deviation.
 - **Low**: maintainability or clarity problem with no behavior impact.
-- **Info**: an observation; no change needed.
+- **Info**: an observation about something that could be better; no change needed.
+
+A check that found no defect (an acceptance criterion met, a test that covers the change) is a confirmation, not a finding: it goes on the Confirmations line, never into the findings table.
 
 Critical, High and Medium block the review gate. Low and Info do not block; they are listed in every report until fixed, and they are never treated as accepted by the owner. The lead, not the reviewer, decides whether a Low or Info finding is fixed in the current round or put to the owner at the end of the run ([qc-rounds.md](qc-rounds.md)); the suggested fix is input to that choice. A security finding of any severity is reported to the owner at once.
 
@@ -67,6 +69,7 @@ Findings:
 | ID | Severity | Category | File:line | Finding | Evidence | Suggested fix |
 |---|---|---|---|---|---|---|
 | R<round>-<n> | Critical/High/Medium/Low/Info | correctness/security/tests/scope/contract/maintainability | <path:line> | <what is wrong> | <quoted line or reasoning> | <smallest fix> |
+Confirmations (no defect; not findings): <what you checked and found correct, one line each, or "none">
 Previous findings (from the ledger): <id: closed (confirmed on this candidate) | not resolved | partly resolved, or "none">
 Security findings: <ids, any severity, or "none"> (listed first when the lead reads the report)
 Verdict: PASS (no open Critical, High or Medium) | FAIL

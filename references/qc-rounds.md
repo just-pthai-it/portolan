@@ -46,8 +46,9 @@ When the lead consolidates a round's findings into the ledger, it gives every fi
 - `blocking`: a Critical, High or Medium finding, and every failing required check. It goes into the next fix list.
 - `fix-now`: a Low or Info finding whose fix is simple, complete and local (below). It goes into the same fix list as the blocking items.
 - `decide`: every other Low or Info finding. It waits for the owner's batch at the end of the run.
+- `none`: a row that reports no defect, such as a confirmation that an acceptance criterion is met, or praise. It needs no action: it is never `decide`, never goes into a fix list or the batch, and closes at once. Reviewers list confirmations on their own line, not as findings; one that arrives in the findings table anyway is recorded as `none`. If the row names anything to change, however small, it is a finding: sort it as above.
 
-The reviewer's suggested fix is one input to this choice, not the choice itself, and the review report format does not change. The builder fixes only what the lead puts on its fix list. A severity is never lowered to close a round or end the run, and a Low or Info finding is never dropped by the lead: each one stays in the ledger with its evidence until it is closed or the owner has chosen what happens to it.
+The reviewer's suggested fix is one input to this choice, not the choice itself, and the review report format does not change apart from its Confirmations line. The builder fixes only what the lead puts on its fix list. A severity is never lowered to close a round or end the run, and a Low or Info finding is never dropped by the lead: each one stays in the ledger with its evidence until it is closed or the owner has chosen what happens to it.
 
 **Fix now** needs all of these:
 
@@ -92,6 +93,7 @@ The lead keeps a ledger and writes a new version each round (`findings-r<N>.md` 
 | R0-2 | review | Low | fix-now | r0 <candidate> | open / fix claimed r1 / closed r1 (reviewer confirmed) | <report path> |
 | R1-1 | review | Info | decide (late, outside the recheck focus) / decide (workaround: <what stays unsolved>) / decide (fix-now, rounds used) / decide (fix-now, not fixed: <reason>) | r1 <candidate> | open / owner chose <choice>: "<quoted words>" | <report path> |
 | R0-3 | review | Medium | security | r0 <candidate> | open, run paused for the owner / <the owner's direction>: "<quoted words>" | <report path> |
+| R0-4 | review | Info | none (no defect: confirms AC2) | r0 <candidate> | closed r0 (no action) | <report path> |
 | T0-1 | test | n/a | blocking | r0 <candidate> | open / closed r1 (tester PASS) | <report path> |
 ```
 
