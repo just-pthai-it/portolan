@@ -4,7 +4,7 @@ Portolan is a skill pack for coding agents, installed as a Claude Code plugin. I
 
 ## Status
 
-This is slice 1 of v0.1. It ships hooks only: the four hooks below and the lead and worker rules they inject. Portolan's skills and agents (`portolan:planner`, `portolan:builder` and the rest) arrive in later slices. Until then, the lead rules tell Claude to say when a Portolan worker or skill is not installed and to do the work inline instead of silently substituting another agent. v0.1 is released when all slices have landed.
+This is slice 2 of v0.1. It ships the four hooks below, the lead and worker rules they inject, and the build loop: the `plan`, `scout`, `cook`, `test`, `code-review`, `fix` and `debug` skills and five agents. The remaining skills (`research`, `git`, `docs`, `brainstorm-features`, `brainstorm-technical`) arrive in slice 3. Until then, the lead rules tell Claude to say when a Portolan skill is not installed and to do the work inline instead of silently substituting another one. v0.1 is released when all slices have landed.
 
 ## Requirements
 
@@ -33,6 +33,32 @@ Open `/plugin` and choose **Update now**, or run in a shell:
     claude plugin update portolan@portolan
 
 After a shell update, run `/reload-plugins` in an open session, or restart it. Auto-update for third-party marketplaces is off by default.
+
+## Skills and agents
+
+| Skill | Started by | What it does |
+|---|---|---|
+| `/portolan:plan` | you or Claude | Runs the Q&A with you, then `portolan:planner` writes `plans/<topic>/plan.md` and `plans/<topic>/decisions.md` in your project. `plans/` stays local (ignored by git). |
+| `/portolan:scout` | you or Claude | A read-only code map for one question, run by the built-in Explore agent. |
+| `/portolan:cook` | you | Builds an approved plan in a worktree at `.portolan/worktrees/<topic>/`, runs the test and review gates with at most 3 fix rounds each, reports PASS, PARTIAL or FAIL, and writes a read-only handoff for you. |
+| `/portolan:test` | you or Claude | Runs the required checks; each is PASS, FAIL or NOT RUN, with the command output as evidence. |
+| `/portolan:code-review` | you or Claude | Independent review by `portolan:code-reviewer`, which can only read files. |
+| `/portolan:fix` | you or Claude | Scoped fixes for listed failures and findings. |
+| `/portolan:debug` | you or Claude | Root cause from evidence; small bugs inline, larger ones through `portolan:debugger`. |
+
+The agents (`portolan:planner`, `portolan:builder`, `portolan:tester`, `portolan:code-reviewer`, `portolan:debugger`) are dispatched by the main session with a written brief; you do not call them directly.
+
+Cook is meant to be started by you: Claude does not load it on its own, and typing `/portolan:cook <topic>` at the start of a message runs it. This is a workflow guard, not a security boundary.
+
+### How a cook run works
+
+1. You approve a plan, then type `/portolan:cook <topic>`.
+2. Cook checks the repository without changing anything, records the exact content (a hash) of every approved input, and shows you the base commit, the branch (`portolan/<topic>` by default), the worktree path, the inputs and any `.gitignore` lines it needs to add (`/.portolan/`, `/plans/`), with the comment line it puts above them (`# Portolan: local plans, reports and worktrees`) and the file's current identity. It waits for your yes; you can change the base or the branch there. If anything is already tracked under `.portolan/` or `plans/`, it stops and asks first.
+3. It adds exactly the `.gitignore` lines you confirmed, under that comment line (never committed; if the file changed meanwhile it asks again), checks that the real paths it will write are ignored, creates the worktree from that exact commit with `git worktree add` (which can run your repository's checkout hooks; use cook on trusted repositories), and creates a fresh reports directory at `plans/<topic>/reports/<run-id>/`. The session is not moved into the worktree: workers start in your main checkout and work in the worktree through absolute paths, setting the directory in every shell command. That is an instruction, not enforcement. Cook's tripwire compares your main checkout (HEAD, its branch, staged entries, status, the content of changed files and `.gitignore`) before and after setup and after every worker, and stops on any unexpected change. It is a tripwire, not a guard: it misses ignored files, changes undone before the next check, sibling worktrees and other sessions.
+4. The builder builds. The tester, then the reviewer, check the same candidate: the final state of tracked files plus new files git does not ignore, recorded by git itself as a tree (so line endings, the executable bit and symlinks count). Cook keeps the candidate's identity in its own state and checks the evidence files against it, not against a file on disk. Cook never stages anything and stops if the candidate, the inputs or the index change underneath it. Submodules, changed symlinks pointing outside the worktree and paths git cannot represent safely make the run NOT RUN. The builder fixes; the gates run again. Critical, High and Medium findings block; a Low or Info finding with a simple fix inside the task is fixed in the same round, and every other one comes to you in a single list at the end, where you choose what happens to it. Security findings of any severity come to you at once.
+5. Cook reports the result and writes a read-only handoff: the base, the branch, the candidate's identity and file list, the excluded inputs, the evidence, and a reminder that the `.gitignore` change stays out of commits unless you authorize it. Cook never commits, pushes, merges, opens a pull request or cleans up. Deciding what may be committed, and doing it, belongs to a separate git workflow you authorize (planned for slice 3).
+
+Plans, task decisions and per-run reports live under `plans/`, and worktrees under `.portolan/`; both are ignored by git and never committed. Cross-task architecture decisions go to `docs/decisions/` (or your repository's convention) and are committed. In a non-interactive run (`claude -p`), cook stops at the confirmation and creates nothing. Portolan's privacy hook applies to files in the worktree exactly as in your main checkout.
 
 ## Hooks
 
@@ -88,6 +114,8 @@ It is a lexical heuristic for `Grep` and `Glob` only, and its heads-up is for Cl
     npm test          # unit and adapter tests (Node built-ins only)
     npm run check     # custom static checks
     claude plugin validate . --strict
+
+`npm run check` checks that hook targets, `${CLAUDE_PLUGIN_ROOT}` paths and relative Markdown links (inline and reference-style) in the plugin's Markdown name existing files. Paths written only in inline code (backticks) or in HTML are not checked.
 
 Manual checks before a release: `docs/smoke-checklist.md`.
 
