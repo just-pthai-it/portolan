@@ -1,0 +1,12 @@
+{
+  "name": "portolan",
+  "description": "Marketplace for the Portolan skill pack.",
+  "owner": { "name": "just-pthai-it" },
+  "plugins": [
+    {
+      "name": "portolan",
+      "source": "./",
+      "description": "Skill pack for coding agents: plan, build, test and review with evidence and owner decisions."
+    }
+  ]
+}

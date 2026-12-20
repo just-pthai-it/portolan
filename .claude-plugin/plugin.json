@@ -1,0 +1,8 @@
+{
+  "name": "portolan",
+  "version": "0.1.0",
+  "description": "Skill pack for coding agents: plan before you build, stop on missing inputs, verify with evidence, review independently, and leave decisions to the owner.",
+  "author": { "name": "just-pthai-it" },
+  "repository": "https://github.com/just-pthai-it/portolan",
+  "license": "MIT"
+}
