@@ -32,4 +32,4 @@ Commit, push, merge, deploy, and any irreversible or outward action (publishing,
 Never print, log or commit secrets. A denied read is final: do not retry it through another tool.
 
 ## Detail on demand
-Before an action a Portolan skill covers, use that skill when it is installed. Skills read their reference files when they need them.
+Before an action a Portolan skill covers, use that skill when it is installed: `plan` (owner Q&A, then `portolan:planner` writes the plan), `scout` (read-only code map), `test`, `code-review`, `fix`, and `debug` (inline for small bugs, `portolan:debugger` for larger ones). To build an approved plan, suggest that the owner run `/portolan:cook <topic>`. Only the owner starts cook, and starting it authorizes none of the actions above. Skills read their reference files when they need them.
