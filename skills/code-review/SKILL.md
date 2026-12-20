@@ -20,7 +20,8 @@ argument-hint: "[base ref]"
    3. Before and after the review, `H check --worktree "<root>" --dir "<that directory>" --base "<C base>" --tree "<C tree>" --evidence "<C evidence id>" --patch-sha256 "<C patch>" --files-sha256 "<C files>"`, with the values you hold. On exit 3 read the JSON: `"same": false` means the candidate changed and the review is stale; `"evidenceOk": false` means the evidence files are not the ones built, and the review is NOT RUN; `"indexClean": false` with everything else fine is only the staging you already reported. Any other non-zero exit means NOT RUN.
 3. Brief the reviewer with `${CLAUDE_PLUGIN_ROOT}/references/brief-template.md`, giving C and the absolute paths of `files.txt` and `candidate.patch`. If the reviewer cannot read those files or the references, the review is NOT RUN; do not hand it the content another way.
 4. If `portolan:code-reviewer` is not available, the review gate is NOT RUN. You may add a self-check, labelled "self-check by the author, not the review gate".
-5. Read the report for security findings first, and report one of any severity to the owner at once, even if the check after the review fails.
+5. Read the report for security findings first, and report one of any severity to the owner at once, even if the check after the review fails. Nothing is fixed for it until the owner decides.
+6. Sort the other findings as in "Sorting non-blocking findings" in `${CLAUDE_PLUGIN_ROOT}/references/qc-rounds.md`: blocking and `fix-now` items go to the `fix` skill, and only those; after the last recheck, the `decide` items go to the owner in one batch ("End-of-run batch"). Outside cook, an item the owner chooses to track goes into `plans/<topic>/decisions.md` at once, after the local-files checks above.
 
 ## If you are portolan:code-reviewer
 

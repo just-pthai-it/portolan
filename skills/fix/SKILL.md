@@ -9,6 +9,7 @@ argument-hint: "[fix list path]"
 ## Inputs
 
 - A fix list: each item has an id (such as `T1-2` or `R1-3`), the evidence, and for findings the suggested fix. When invoked directly, `$ARGUMENTS` names the fix list file.
+- The lead decides what goes on the list: failing checks, blocking findings, the Low or Info findings it sorted as `fix-now` (`${CLAUDE_PLUGIN_ROOT}/references/qc-rounds.md`), and any item the owner chose to fix. Fix only those items; never add a finding the lead did not route to you.
 - The worktree, the base and the scope from the brief.
 
 ## Steps
@@ -19,13 +20,13 @@ argument-hint: "[fix list path]"
    2. Make the smallest change that resolves the item, inside the scope.
    3. Re-run the item's check as a self-check, and record the command and its result.
 3. Never weaken, skip or delete a test to make it pass. Change a test only when the item says the test itself is wrong.
-4. If an item needs a change outside the scope, or would change an approved input, do not make it: report the item as not fixed, with the reason.
+4. If an item needs a change outside the scope, or would change an approved input, do not make it: report the item as not fixed, with the reason. The same applies when the only fix you find is a workaround (a retry, a longer timeout, a skip, a suppression, a catch-all handler, a flag or a manual step): report it as not fixed, "workaround only", with what it would leave unsolved.
 5. If you believe an item is wrong, do not change code for it: report it as disputed, with your evidence. Never skip an item silently.
 6. Touch nothing that is not on the list. Never stage, stash, commit or push.
 
 ## Lead use outside cook
 
-For a small known fix the lead may follow the same steps inline. The change still needs the test and review gates before it counts as done, and the lead's checks are labelled as self-checks.
+For a small known fix the lead may follow the same steps inline. Before fixing review findings, the lead sorts them as in qc-rounds.md, fixes only the blocking and `fix-now` items, and puts the `decide` items to the owner in one batch at the end. The change still needs the test and review gates before it counts as done, and the lead's checks are labelled as self-checks.
 
 ## Report
 

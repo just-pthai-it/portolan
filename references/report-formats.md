@@ -55,7 +55,7 @@ Severity scale:
 - **Low**: maintainability or clarity problem with no behavior impact.
 - **Info**: an observation; no change needed.
 
-Critical, High and Medium block the review gate. Low and Info do not block; they are listed in every report until fixed, and they are never treated as accepted by the owner. A security finding of any severity is reported to the owner at once.
+Critical, High and Medium block the review gate. Low and Info do not block; they are listed in every report until fixed, and they are never treated as accepted by the owner. The lead, not the reviewer, decides whether a Low or Info finding is fixed in the current round or put to the owner at the end of the run ([qc-rounds.md](qc-rounds.md)); the suggested fix is input to that choice. A security finding of any severity is reported to the owner at once.
 
 ```text
 Reviewer: portolan:code-reviewer (independent) | self-check by <author> (not the review gate)
@@ -120,7 +120,11 @@ Gates:
 | test | PASS/FAIL/NOT RUN | <n>/3 | <report path> |
 | review | PASS/FAIL/NOT RUN | <n>/3 | <report path> |
 Result: PASS | PARTIAL | FAIL (by the result rule)
-Outstanding findings: <id, severity, status, one line; Low and Info included; or "none">
+Outstanding findings: <id, severity, disposition, status, one line; Low and Info included; or "none">
+Decide batch: asked in one message before this report (recorded choices reused, not asked again) | not asked: no owner could answer, so every item below stays open and nothing was written | none (no decide items)
+| ID | Severity | Why decide | Owner's choice | Outcome |
+|---|---|---|---|---|
+| <id> | Low/Info | <out of scope / pre-existing, outside the diff / partial fix / recheck cannot confirm / not simple / workaround: what stays unsolved / late, outside the recheck focus / fix-now, rounds used> | fix now / debug / track locally / file externally / drop / no answer: "<quoted words>" | <closed r<N> (reviewer confirmed) / for a new cook run / debug after the run / added to plans/<topic>/decisions.md, entry <n> / to file after the run, once the owner authorizes that filing / dropped / open> |
 Accepted by the owner: <blocking finding id and the owner's quoted words; or "none">
 Handoff: <handoff file in the reports directory> (read-only; it grants nothing); commit eligibility, commit, push, merge, pull request and cleanup belong to a separate, owner-authorized git workflow
 Questions for the owner: <or "none">
