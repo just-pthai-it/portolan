@@ -3,20 +3,24 @@
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { hostFlavor, isFullyQualified } from "./platform.mjs";
+import { stripBom } from "./io.mjs";
 
 // CLAUDE_CONFIG_DIR is honored only when it is fully qualified for the host flavor
 // (posix: starts with "/"; win32: drive letter + separator, or UNC). Anything else
 // (unset, empty, relative, or a drive-less "/x" on Windows) falls back to <home>/.claude.
+// If the home directory is not fully qualified either, there is no config path: null.
 export function configPath(env = process.env, home = homedir(), flavor = hostFlavor()) {
   const override = env.CLAUDE_CONFIG_DIR;
-  const dir = isFullyQualified(override, flavor) ? override : flavor.join(home, ".claude");
-  return flavor.join(dir, "portolan.json");
+  if (isFullyQualified(override, flavor)) return flavor.join(override, "portolan.json");
+  if (!isFullyQualified(home, flavor)) return null;
+  return flavor.join(home, ".claude", "portolan.json");
 }
 
 export function isEnabled(name, { path = configPath() } = {}) {
+  if (path === null) return true; // no config path: every hook stays on
   let parsed;
   try {
-    parsed = JSON.parse(readFileSync(path, "utf8"));
+    parsed = JSON.parse(stripBom(readFileSync(path, "utf8")));
   } catch {
     return true; // missing, unreadable or malformed: every hook stays on
   }

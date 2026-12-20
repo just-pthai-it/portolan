@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { posix, win32 } from "node:path";
 import { resolveTarget } from "../../hooks/lib/target-path.mjs";
 import { hostFlavor } from "../../hooks/lib/platform.mjs";
+import { isProtectedPath } from "../../hooks/lib/secret-paths.mjs";
 
 test("posix: relative path is joined to cwd", () => {
   assert.equal(resolveTarget("credentials", "/home/u/.aws", posix), "/home/u/.aws/credentials");
@@ -39,13 +40,26 @@ test("win32: fully qualified drive and UNC paths ignore cwd and are normalized",
   assert.equal(resolveTarget("\\\\srv\\share\\x\\..\\.env", "C:\\repo", win32), "\\\\srv\\share\\.env");
 });
 
-test("win32: drive-less rooted paths are unsupported and returned as given", () => {
-  assert.equal(resolveTarget("\\x\\..\\.env", "C:\\repo", win32), "\\x\\..\\.env");
-  assert.equal(resolveTarget("/x/.env", "C:\\repo", win32), "/x/.env");
+test("win32: drive-less rooted paths ignore cwd and are normalized lexically", () => {
+  assert.equal(resolveTarget("\\x\\..\\.env", "C:\\repo", win32), "\\.env");
+  assert.equal(resolveTarget("/x/.env", "C:\\repo", win32), "\\x\\.env");
+  assert.equal(resolveTarget("\\repo\\.env\\x\\..", "C:\\repo", win32), "\\repo\\.env");
+  assert.equal(resolveTarget("/repo/.env/x/..", "C:\\repo", win32), "\\repo\\.env");
 });
 
-test("win32: drive-relative paths are unsupported and returned as given", () => {
-  assert.equal(resolveTarget("C:x\\.env", "C:\\repo", win32), "C:x\\.env");
+test("win32: drive-relative paths ignore cwd and are normalized lexically", () => {
+  assert.equal(resolveTarget("C:x\\.env", "D:\\repo", win32), "C:x\\.env");
+  assert.equal(resolveTarget("C:x\\..\\id_rsa", "D:\\repo", win32), "C:id_rsa");
+});
+
+test("win32: device paths (\\\\?\\, \\\\.\\) are treated as UNC and normalized", () => {
+  assert.equal(resolveTarget("\\\\?\\C:\\repo\\x\\..\\.env", "D:\\repo", win32), "\\\\?\\C:\\repo\\.env");
+});
+
+test("win32: resolved partially qualified and device paths are protected", () => {
+  for (const p of ["\\repo\\.env\\x\\..", "/repo/.env/x/..", "C:x\\..\\id_rsa", "\\\\?\\C:\\repo\\x\\..\\.env"]) {
+    assert.equal(isProtectedPath(resolveTarget(p, "C:\\repo", win32), win32), true, p);
+  }
 });
 
 test("cwd that is not fully qualified is ignored", () => {

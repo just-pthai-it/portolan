@@ -24,6 +24,12 @@ const posixProtected = [
   "/home/u/.aws/credentials",
   "/repo/my folder/.env",
   "/home/u/a\\b/.env", // a backslash is an ordinary character on POSIX
+  "/home/u/.ssh/id_rsa_work",
+  "/home/u/.ssh/id_ed25519_github",
+  "/home/u/.ssh/id_ed25519_sk",
+  "/home/u/.ssh/id_ecdsa_sk",
+  "/home/u/.git-credentials",
+  "/home/u/.pgpass",
 ];
 
 const win32Protected = [
@@ -33,6 +39,12 @@ const win32Protected = [
   "C:\\Users\\u\\.aws\\credentials",
   "C:/Users/u/.aws/credentials",
   "\\\\server\\share\\.env.local",
+  "C:id_rsa", // drive-relative: the drive prefix is not part of the file name
+  "C:credentials.json",
+  "C:.env.local",
+  "C:\\repo\\.env::$DATA", // NTFS alternate data stream
+  "C:\\repo\\.env:stream",
+  "C:\\repo\\.env\\", // trailing separator
 ];
 
 const posixAllowed = [
@@ -53,6 +65,10 @@ const posixAllowed = [
   "",
   "/home/u/.aws\\credentials", // one file named ".aws\credentials", not credentials inside .aws
   "/home/u/x\\.aws/credentials", // parent directory is "x\.aws", not ".aws"
+  "/home/u/.ssh/id_rsa_work.pub",
+  "/home/u/.ssh/id_ed25519_sk.pub",
+  "/repo/a:.env.example", // posix: a colon is an ordinary character, nothing is stripped
+  "/repo/c:x", // posix: no drive prefix
 ];
 
 const win32Allowed = [
@@ -73,6 +89,12 @@ for (const p of posixAllowed) {
 for (const p of win32Allowed) {
   test(`allowed (win32): ${p}`, () => assert.equal(isProtectedPath(p, win32), false));
 }
+
+test("posix: a colon is an ordinary character", () => {
+  assert.equal(isProtectedPath("/repo/.env:stream", posix), false);
+  assert.equal(isProtectedPath("/repo/C:id_rsa", posix), false);
+  assert.equal(isProtectedPath("/repo/a:b/.env", posix), true);
+});
 
 test("default flavor is the host's", () => {
   assert.equal(isProtectedPath("/repo/.env"), true);

@@ -6,7 +6,7 @@ export function parseInput(text) {
     return { ok: false, error: "empty stdin" };
   }
   try {
-    const value = JSON.parse(text);
+    const value = JSON.parse(stripBom(text));
     if (!isPlainObject(value)) {
       return { ok: false, error: "stdin is not a JSON object" };
     }
@@ -20,7 +20,13 @@ export function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+// A leading UTF-8 byte order mark is not valid JSON; some Windows tools write one.
+export function stripBom(text) {
+  return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+}
+
 export function formatOutput(obj) {
+  if (!isPlainObject(obj)) throw new TypeError("formatOutput expects a plain object");
   return JSON.stringify(obj) + "\n";
 }
 

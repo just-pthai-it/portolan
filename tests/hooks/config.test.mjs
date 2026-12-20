@@ -52,6 +52,18 @@ test("configPath ignores a drive-less CLAUDE_CONFIG_DIR (win32)", () => {
   assert.equal(configPath({ CLAUDE_CONFIG_DIR: "C:cfg" }, "C:\\Users\\u", win32), "C:\\Users\\u\\.claude\\portolan.json");
 });
 
+test("configPath is null when home is not fully qualified and no override applies", () => {
+  assert.equal(configPath({}, "", posix), null);
+  assert.equal(configPath({}, "rel", posix), null);
+  assert.equal(configPath({}, "", win32), null);
+  assert.equal(configPath({}, "\\Users\\u", win32), null);
+  assert.equal(configPath({ CLAUDE_CONFIG_DIR: "/x/cfg" }, "", posix), "/x/cfg/portolan.json");
+});
+
+test("null config path: enabled", () => {
+  assert.equal(isEnabled("scout-block", { path: null }), true);
+});
+
 test("missing file: enabled", () => {
   assert.equal(isEnabled("scout-block", { path: withConfig(undefined) }), true);
 });
@@ -91,4 +103,15 @@ test("true and unknown keys: enabled", () => {
 test("hooks not an object: enabled", () => {
   const path = withConfig('{"hooks":false}');
   assert.equal(isEnabled("scout-block", { path }), true);
+});
+
+test('top-level null, top-level [] and "hooks": []: enabled', () => {
+  for (const v of ["null", "[]", '{"hooks":[]}']) {
+    assert.equal(isEnabled("scout-block", { path: withConfig(v) }), true, v);
+  }
+});
+
+test("a leading UTF-8 BOM is ignored", () => {
+  const path = withConfig('\uFEFF{"hooks":{"scout-block":false}}');
+  assert.equal(isEnabled("scout-block", { path }), false);
 });

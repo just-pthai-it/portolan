@@ -3,16 +3,36 @@
 // Limits (by design): a pattern starting with "!" is an exclusion and is skipped; globs are not
 // parsed (a segment such as "{dist,src}" is not expanded); a search with no explicit path whose
 // cwd is already inside a heavy directory is not detected.
+// Project root: when `root` is given and the path is the root or lies under it, only the
+// segments after the root are scanned, so a project that itself lives under a directory named
+// "build" (or similar) is not flagged. The prefix match is case-insensitive on win32 (either
+// separator) and exact on posix. Paths outside the root, relative paths and globs are scanned whole.
+// Separators follow the flavor: win32 splits on "\" and "/", posix only on "/".
+import { win32 } from "node:path";
+import { hostFlavor, pathSegments } from "./platform.mjs";
 
 const HEAVY = new Set([
   "node_modules", "dist", "build", "out", ".next", ".nuxt", "coverage", "target",
   "vendor", ".venv", "venv", "__pycache__", ".git", ".gradle", "pods",
 ]);
 
-export function heavyDirIn(path) {
+export function heavyDirIn(path, root, flavor = hostFlavor()) {
   if (typeof path !== "string" || path === "" || path.startsWith("!")) return null;
-  for (const seg of path.toLowerCase().split(/[\\/]+/)) {
+  for (const seg of pathSegments(afterRoot(path, root, flavor).toLowerCase(), flavor)) {
     if (HEAVY.has(seg)) return seg;
   }
   return null;
+}
+
+// The part of `path` after `root` when `path` equals `root` or starts with root + separator;
+// otherwise `path` unchanged.
+function afterRoot(path, root, flavor) {
+  if (typeof root !== "string" || root === "") return path;
+  const isWin = flavor === win32;
+  const prefix = root.replace(isWin ? /[\\/]+$/ : /\/+$/, "");
+  const fold = isWin ? (s) => s.replace(/\//g, "\\").toLowerCase() : (s) => s;
+  if (fold(path.slice(0, prefix.length)) !== fold(prefix)) return path;
+  const rest = path.slice(prefix.length);
+  if (rest === "") return "";
+  return (isWin ? /^[\\/]/ : /^\//).test(rest) ? rest : path;
 }

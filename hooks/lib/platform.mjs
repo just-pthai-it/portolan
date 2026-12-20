@@ -10,6 +10,8 @@ export function hostFlavor(platform = process.platform) {
 
 // win32: only fully qualified paths count as absolute: a drive letter plus a separator
 // (C:\x, C:/x) or a UNC path (\\server\share\x). posix: a path starting with "/".
+// Device paths (\\?\C:\x, \\.\C:\x) match the UNC shape and are treated as UNC: "?" or "."
+// is the "server" and the next segment (for example "C:") the "share".
 const WIN_FULLY_QUALIFIED = /^(?:[a-zA-Z]:[\\/]|[\\/]{2}[^\\/]+[\\/]+[^\\/]+)/;
 
 export function isFullyQualified(path, flavor = hostFlavor()) {

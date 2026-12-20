@@ -29,7 +29,17 @@ test("isPlainObject accepts objects only", () => {
   assert.equal(isPlainObject("x"), false);
 });
 
+test("parseInput strips a leading UTF-8 BOM", () => {
+  assert.deepEqual(parseInput('\uFEFF{"a":1}'), { ok: true, value: { a: 1 } });
+});
+
 test("formatOutput returns one line of JSON", () => {
   const out = formatOutput({ x: "é" });
   assert.equal(out, '{"x":"é"}\n');
+});
+
+test("formatOutput rejects anything but a plain object", () => {
+  for (const v of [undefined, null, [], "x", 42, true]) {
+    assert.throws(() => formatOutput(v), TypeError, String(v));
+  }
 });
