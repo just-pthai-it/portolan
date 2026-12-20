@@ -705,8 +705,8 @@ test("setup-check reports a repository without commits", (t) => {
 
 // The cook layout: ignore lines committed in the base, the plan in plans/ (local), a decision record
 // in the base, an edited tracked note (a snapshot input), and the worktree on portolan/demo.
-function cookSetup(t) {
-  const r = repo(t, { ...IGNORED, "docs/dr.md": "# dr\n", "notes.md": "# notes\n" });
+function cookSetup(t, config = {}) {
+  const r = repo(t, { ...IGNORED, "docs/dr.md": "# dr\n", "notes.md": "# notes\n" }, config);
   write(r.dir, "plans/demo/plan.md", "# plan\n");
   write(r.dir, "notes.md", "# notes, edited\n");
   const rep = reportsFor(r);
@@ -736,6 +736,21 @@ test("copy-inputs copies only inputs outside plans/ and the base, read-only, and
   const drift = cli(verify(pin.setId));
   assert.equal(drift.code, 3);
   assert.match(drift.json.problems.join("\n"), /plans\/demo\/plan\.md.*source/);
+});
+
+test("verify-inputs compares an input read in the worktree as git sees it, so core.autocrlf is no drift", (t) => {
+  const { r, pin, copy, wt } = cookSetup(t, { "core.autocrlf": "true" });
+  assert.deepEqual(pin.inputs.map((i) => [i.path, i.read]), [["docs/dr.md", "worktree"], ["notes.md", "snapshot"], ["plans/demo/plan.md", "main"]]);
+  assert.equal(readFileSync(join(wt, "docs", "dr.md"), "utf8"), "# dr\r\n", "the worktree checkout converted the line endings");
+  const verify = ["verify-inputs", "--manifest", copy.manifest, "--expect-set", pin.setId, "--repo", r.dir, "--worktree", wt];
+  const ok = cli(verify);
+  assert.equal(ok.code, 0, JSON.stringify(ok.json));
+  write(wt, "docs/dr.md", "# dr\n");
+  assert.equal(cli(verify).code, 0, "a line-ending-only change is no change to git");
+  write(wt, "docs/dr.md", "# dr, edited by a worker\r\n");
+  const drift = cli(verify);
+  assert.equal(drift.code, 3);
+  assert.deepEqual(drift.json.problems, ['"docs/dr.md": worktree copy changed']);
 });
 
 test("verify-inputs ties the input set to the approved branch and base", (t) => {

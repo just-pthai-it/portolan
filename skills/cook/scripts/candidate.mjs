@@ -221,8 +221,18 @@ export function unsafeInput(root, rel) {
 
 const setIdOf = (m) => sha256(Buffer.from(JSON.stringify({ version: m.version, base: m.base, repo: m.repo, branch: m.branch, inputs: m.inputs }))).slice(0, 16);
 
+// The blob id of a regular, non-executable file at exactly `path` in commit `sha`, or null.
+function baseBlob(cwd, sha, path) {
+  const listed = splitNul(git(cwd, ["ls-tree", "-z", "--full-tree", sha, "--", path]).stdout);
+  const m = listed.length === 1 ? /^(\d+) (\w+) ([0-9a-f]+)\t/.exec(listed[0].toString("latin1")) : null;
+  return m && m[1] === "100644" && m[2] === "blob" && decodePath(listed[0].subarray(m[0].length)) === path ? m[3] : null;
+}
+
 // Pins each approved input's content (sha256) and whether that exact content is in the base commit,
-// together with the repository, the base and the branch the owner approves. Writes nothing.
+// together with the repository, the base and the branch the owner approves. Writes nothing. "In the
+// base" means the approved bytes themselves are the base blob (no line-ending conversion or filter
+// applied), so a main-checkout file that differs from the blob only by CRLF line endings is read from
+// a snapshot of the bytes the owner approved.
 export function pinInputs(repo, base, branch, paths) {
   if (paths.length === 0) throw new CandidateError("no input paths given");
   requireRoot(repo);
@@ -234,12 +244,8 @@ export function pinInputs(repo, base, branch, paths) {
     const why = unsafeInput(repo, path);
     if (why) throw new CandidateError(`input ${show(path)} rejected: ${why}`, 3);
     const hash = sha256(readFileSync(abs(repo, path)));
-    let inBase = false;
-    const listed = splitNul(git(repo, ["ls-tree", "-z", "--full-tree", baseSha, "--", path]).stdout);
-    const m = listed.length === 1 ? /^(\d+) (\w+) ([0-9a-f]+)\t/.exec(listed[0].toString("latin1")) : null;
-    if (m && m[1] === "100644" && m[2] === "blob" && decodePath(listed[0].subarray(m[0].length)) === path) {
-      inBase = out(git(repo, ["hash-object", "--no-filters", "--", path])).trim() === m[3];
-    }
+    const blob = baseBlob(repo, baseSha, path);
+    const inBase = blob !== null && out(git(repo, ["hash-object", "--no-filters", "--", path])).trim() === blob;
     // Where workers read it: in the worktree (exact content in the base), in place in the main
     // checkout (under plans/, which is local), or from a read-only copy in the reports directory.
     const read = inBase ? "worktree" : path.startsWith("plans/") ? "main" : "snapshot";
@@ -313,9 +319,12 @@ export function copyInputs(repo, base, branch, reports, expectSet, paths) {
   return { setId: manifest.setId, manifest: join(target, "manifest.json"), copied, inWorktree: count("worktree"), inPlace: count("main") };
 }
 
-// Re-hashes every input (the source in the main checkout, plus the worktree copy for inputs in the
-// base or the read-only copy for snapshot inputs) and checks that the worktree belongs to the approved
-// repository, is on the approved branch and still has the base as HEAD.
+// Re-hashes every input (the source in the main checkout and the read-only copy for snapshot inputs,
+// by their bytes; the worktree copy for inputs in the base, as git sees it) and checks that the
+// worktree belongs to the approved repository, is on the approved branch and still has the base as
+// HEAD. A worktree copy is checked out with the worktree's line-ending conversion (core.autocrlf,
+// .gitattributes), so its bytes can differ from the blob: it is unchanged when the blob id git gives
+// it there (`hash-object --path`, with that conversion and any clean filter) is the base blob.
 export function verifyInputs(manifestPath, expectSet, repo, worktree) {
   const manifest = loadManifest(manifestPath, expectSet);
   const setDir = dirname(manifestPath);
@@ -325,15 +334,20 @@ export function verifyInputs(manifestPath, expectSet, repo, worktree) {
   const head = git(worktree, ["symbolic-ref", "-q", "HEAD"], [0, 1]);
   if (head.status !== 0 || out(head).trim() !== `refs/heads/${manifest.branch}`) problems.push("the worktree is not on the approved branch");
   if (resolveCommit(worktree, "HEAD") !== manifest.base) problems.push("the worktree HEAD is not the approved base");
-  const check = (root, input, where) => {
+  const check = (root, input, where, same) => {
     const why = unsafeInput(root, input.path);
     if (why) return problems.push(`${show(input.path)}: ${where} ${why}`);
-    if (sha256(readFileSync(abs(root, input.path))) !== input.sha256) problems.push(`${show(input.path)}: ${where} changed`);
+    if (!same()) problems.push(`${show(input.path)}: ${where} changed`);
+  };
+  const bytesOf = (root, input) => () => sha256(readFileSync(abs(root, input.path))) === input.sha256;
+  const asGitSees = (input) => () => {
+    const blob = baseBlob(worktree, manifest.base, input.path);
+    return blob !== null && out(git(worktree, ["hash-object", `--path=${input.path}`, "--", input.path])).trim() === blob;
   };
   for (const input of manifest.inputs) {
-    check(repo, input, "source (needs reapproval if it changed)");
-    if (input.read === "worktree") check(worktree, input, "worktree copy");
-    else if (input.read === "snapshot") check(join(setDir, "files"), input, "snapshot copy");
+    check(repo, input, "source (needs reapproval if it changed)", bytesOf(repo, input));
+    if (input.read === "worktree") check(worktree, input, "worktree copy", asGitSees(input));
+    else if (input.read === "snapshot") check(join(setDir, "files"), input, "snapshot copy", bytesOf(join(setDir, "files"), input));
   }
   return { setId: manifest.setId, ok: problems.length === 0, problems };
 }
