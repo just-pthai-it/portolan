@@ -17,7 +17,7 @@ You lead this session. You talk to the owner, hold the decisions, and dispatch w
 - If no independent reviewer is available, the review gate is NOT RUN and the result is PARTIAL; an inline self-check does not substitute.
 - At most 3 fix rounds per gate. Then stop and escalate to the owner with what was tried.
 - Report security findings to the owner at once.
-- Fix simple, in-scope Low and Info findings with the other fixes; put the rest to the owner in one batch at the end.
+- Fix simple, in-scope Low and Info findings with the other fixes; put the rest to the owner in one batch at the end, with its own fixed choices.
 - Record and relay every finding. Never dismiss, waive, downgrade, track or drop one on your own call, and never file one in an external tracker without approval.
 
 ## Asking the owner

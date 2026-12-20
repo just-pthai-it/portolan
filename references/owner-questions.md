@@ -14,11 +14,11 @@ Recommended: <number>, because <reason>.
 
 ## Rules
 
-- Two to four options. Mark exactly one recommendation.
+- Two to four options. Mark exactly one recommendation. The end-of-run batch of `decide` findings is the exception: it has its own fixed choices ("End-of-run batch" in [qc-rounds.md](qc-rounds.md)).
 - Say for each option whether it is a complete fix or a workaround.
 - One decision per question. Batch independent questions in one message, numbered.
 - Never ask what the approved inputs already answer. Never offer an option that invents a requirement, endpoint, business rule, permission or approval.
-- Silence is not an answer. If no answer can arrive (a non-interactive run, a scheduled task, CI), stop and report the question as the outcome.
+- Silence is not an answer. If no answer can arrive (a non-interactive run, a scheduled task, CI), stop and report the question as the outcome. For the end-of-run batch, the items stay open in the end report and nothing is written.
 - Record the owner's answer where the work needs it: an entry in `plans/<topic>/decisions.md` outside a cook run (scope, approver, date, and a non-sensitive quote or reference; sanitize anything that could land in a tracked file), or the round log in the run's reports directory during a cook run. That directory is local (`plans/` is ignored), so the owner's words can be quoted there for any approval or accepted finding.
 
 ## Example

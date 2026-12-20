@@ -26,6 +26,7 @@ Run steps 2 and 3 again immediately before any dispatch that follows an owner pa
   - a gate that has used its 3 rounds fails again on a candidate made in the other gate's fix round.
 - **Check for an exhausted gate before writing a fix list.** If any gate that failed has used its 3 rounds, escalate first. Its items never go into a fix list, not even one started for the other gate.
 - **At the ceiling no further fix runs for the review gate.** Once it has used its 3 rounds, its open `fix-now` items become `decide` (recorded as "fix-now, rounds used") and go to the owner's batch at the end of the run.
+- **A `fix-now` item that does not get fixed leaves the fix list.** If the builder reports it not fixed or disputed, or the recheck does not confirm it closed, it becomes `decide` (recorded as "fix-now, not fixed: <reason>") and goes to the end-of-run batch; it never rides into another round on its own.
 - Escalation gives what failed, what the rounds tried, the current evidence, and two to four options in the owner-question format ([owner-questions.md](owner-questions.md)).
 - Only the owner can allow more rounds. Record it as "round 4, allowed by the owner: <quoted words>". The lead never extends the limit on its own.
 
@@ -89,7 +90,7 @@ The lead keeps a ledger and writes a new version each round (`findings-r<N>.md` 
 |---|---|---|---|---|---|---|
 | R0-1 | review | High | blocking | r0 <candidate> | open / fix claimed r1 / closed r1 (reviewer confirmed) / disputed / accepted by the owner: "<quoted words>" | <report path> |
 | R0-2 | review | Low | fix-now | r0 <candidate> | open / fix claimed r1 / closed r1 (reviewer confirmed) | <report path> |
-| R1-1 | review | Info | decide (late, outside the recheck focus) / decide (workaround: <what stays unsolved>) / decide (fix-now, rounds used) | r1 <candidate> | open / owner chose <choice>: "<quoted words>" | <report path> |
+| R1-1 | review | Info | decide (late, outside the recheck focus) / decide (workaround: <what stays unsolved>) / decide (fix-now, rounds used) / decide (fix-now, not fixed: <reason>) | r1 <candidate> | open / owner chose <choice>: "<quoted words>" | <report path> |
 | R0-3 | review | Medium | security | r0 <candidate> | open, run paused for the owner / <the owner's direction>: "<quoted words>" | <report path> |
 | T0-1 | test | n/a | blocking | r0 <candidate> | open / closed r1 (tester PASS) | <report path> |
 ```
