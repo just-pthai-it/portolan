@@ -2,10 +2,11 @@
 // Real-git fixture tests for skills/cook/scripts/candidate.mjs. Each test gets its own temporary
 // repository with a local identity, so the user's git config and home directory are never touched.
 // Line-ending settings are left to git's defaults except in the tests that set them on purpose.
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import fs, { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -313,21 +314,38 @@ test("an embedded repository is NOT RUN with an explicit reason", (t) => {
   assert.match(res.stderr, /"nested".*embedded repository/);
 });
 
-test("a tracked symlink whose target leaves the worktree is NOT RUN", (t) => {
-  const config = POSIX ? {} : { "core.symlinks": "false" };
+// A base with a.txt and a symlink "link" to the given target. Without POSIX symlinks, git keeps
+// the link as a plain file holding the target text and keeps mode 120000 when it changes.
+function repoWithLink(t, target) {
   const dir = tempDir(t, "portolan-cand-");
-  init(dir, config);
+  init(dir, POSIX ? {} : { "core.symlinks": "false" });
   write(dir, "a.txt", "a\n");
   sh(dir, ["add", "a.txt"]);
-  const target = sh(dir, ["hash-object", "-w", "--stdin"], Buffer.from("../../outside/secret")).trim();
-  sh(dir, ["update-index", "-z", "--index-info"], Buffer.from(`120000 ${target}\tlink\0`));
+  const oid = sh(dir, ["hash-object", "-w", "--stdin"], Buffer.from(target)).trim();
+  sh(dir, ["update-index", "-z", "--index-info"], Buffer.from(`120000 ${oid}\tlink\0`));
   sh(dir, ["commit", "-q", "-m", "base"]);
   sh(dir, ["reset", "-q", "--hard"]);
-  const r = { dir, base: sh(dir, ["rev-parse", "HEAD"]).trim() };
-  write(r.dir, "a.txt", "a2\n");
+  return { dir, base: sh(dir, ["rev-parse", "HEAD"]).trim() };
+}
+
+test("a changed symlink whose target leaves the worktree is NOT RUN", (t) => {
+  const r = repoWithLink(t, "a.txt");
+  if (POSIX) {
+    unlinkSync(join(r.dir, "link"));
+    symlinkSync("../../outside/secret", join(r.dir, "link"));
+  } else {
+    writeFileSync(join(r.dir, "link"), "../../outside/secret");
+  }
   const res = buildFails(t, r);
   assert.equal(res.code, 2);
   assert.match(res.stderr, /"link".*outside the worktree/);
+});
+
+test("an unchanged symlink in the base whose target leaves the worktree does not stop the build", (t) => {
+  const r = repoWithLink(t, "../../outside/secret");
+  write(r.dir, "a.txt", "a2\n");
+  const { cand } = build(t, r);
+  assert.deepEqual(paths(cand), ["modified:a.txt"]);
 });
 
 test("a path that is not valid UTF-8 is NOT RUN, never decoded lossily", (t) => {
@@ -419,6 +437,19 @@ test("check catches a record, list and patch replaced together with a fresh cohe
   assert.match(res.json.problems.join("\n"), /candidate\.patch: the file on disk is not the expected evidence/);
 });
 
+test("check is stable when the user's diff settings change between build and check", (t) => {
+  const lines = Array.from({ length: 20 }, (_, i) => (i === 1 ? "" : `line ${i + 1}`));
+  const r = repo(t, { "long.txt": `${lines.join("\n")}\n` });
+  lines[0] = "line 1, changed";
+  lines[14] = "line 15, changed";
+  write(r.dir, "long.txt", `${lines.join("\n")}\n`);
+  const { out, C, patch } = build(t, r);
+  assert.equal(patch.split("\n@@ ").length - 1, 2, "two hunks");
+  for (const [k, v] of [["diff.algorithm", "patience"], ["diff.indentHeuristic", "false"], ["diff.suppressBlankEmpty", "true"], ["diff.interHunkContext", "10"]]) sh(r.dir, ["config", k, v]);
+  const res = cli(checkArgs(r, out, C));
+  assert.equal(res.code, 0, JSON.stringify(res.json?.problems ?? res.stderr));
+});
+
 test("check lists ignored files that exist now without failing", (t) => {
   const r = repo(t, { ".gitignore": "*.log\n" });
   write(r.dir, "a.txt", "a2\n");
@@ -443,6 +474,17 @@ test("pin-inputs hashes inputs, says where each is read, ties them to repo, base
   assert.notEqual(cli(args("portolan/other")).json.setId, res.json.setId);
   assert.equal(cli(args("bad..name")).code, 3);
   assert.equal(sh(r.dir, ["status", "--porcelain", "--untracked-files=all", "--ignored"]), before);
+});
+
+test("pin-inputs reads an input from a snapshot when its mode or its bytes differ from the base", (t) => {
+  const r = repo(t, { "crlf.md": "c\r\n", "tool.sh": "echo\n" }, { "core.autocrlf": "true" });
+  sh(r.dir, ["update-index", "--chmod=+x", "tool.sh"]);
+  sh(r.dir, ["commit", "-q", "-m", "executable"]);
+  const base = sh(r.dir, ["rev-parse", "HEAD"]).trim();
+  assert.equal(sh(r.dir, ["show", `${base}:crlf.md`]), "c\n", "the base holds LF");
+  const res = cli(["pin-inputs", "--repo", r.dir, "--base", base, "--branch", "portolan/demo", "--", "a.txt", "crlf.md", "tool.sh"]);
+  assert.equal(res.code, 0, res.stderr);
+  assert.deepEqual(res.json.inputs.map((i) => [i.path, i.inBase, i.read]), [["a.txt", true, "worktree"], ["crlf.md", false, "snapshot"], ["tool.sh", false, "snapshot"]]);
 });
 
 test("pin-inputs rejects unsafe paths", (t) => {
@@ -530,6 +572,21 @@ test("path-check checks the actual paths: a partial rule or a negation that fool
   assert.equal(cli(["path-check", "--repo", r.dir, "--", "../outside/"]).code, 3);
 });
 
+test("path-check accepts a name inside the repository that starts with two dots", (t) => {
+  const r = repo(t, { ".gitignore": "/..foo/\n" });
+  const res = cli(["path-check", "--repo", r.dir, "--", "..foo/", join(r.dir, "..foo") + "/"]);
+  assert.equal(res.code, 0, res.stderr);
+  assert.deepEqual(res.json.paths.map((p) => p.path), ["..foo/", "..foo/"]);
+  assert.equal(cli(["path-check", "--repo", r.dir, "--", "../foo/"]).code, 3);
+});
+
+test("path-check reads a leading colon literally, never as pathspec magic", { skip: POSIX ? false : "Windows does not allow a colon in a name" }, (t) => {
+  const r = repo(t, IGNORED);
+  const res = cli(["path-check", "--repo", r.dir, "--", ":/plans/demo/", ":(top)plans/demo/plan.md"]);
+  assert.equal(res.code, 3);
+  assert.deepEqual(res.json.paths.map((p) => [p.path, p.problem]), [[":/plans/demo/", "not ignored by git"], [":(top)plans/demo/plan.md", "not ignored by git"]]);
+});
+
 test("ignore-check reports tracked files under .portolan/ and plans/, and path-check refuses them", (t) => {
   const r = repo(t, { ".portolan/notes.md": "x\n", "plans/demo/plan.md": "# old\n" });
   write(r.dir, ".gitignore", "/.portolan/\n/plans/\n");
@@ -587,6 +644,22 @@ test("ignore-add keeps local changes and CRLF line endings, and reports a dirty 
   assert.deepEqual([add.json.eol, add.json.dirtyBefore], ["crlf", true]);
   assert.equal(readFileSync(join(r.dir, ".gitignore"), "utf8"), "node_modules\r\ndist\r\n# Portolan: local plans, reports and worktrees\r\n/.portolan/\r\n/plans/\r\n");
   assert.equal(cli(["ignore-check", "--repo", r.dir]).code, 0);
+});
+
+test("ignore-add stops on a partial edit when git does not apply the appended lines", (t) => {
+  const r = repo(t);
+  // Recent git skips a pattern file over 100 MiB, so the appended lines have no effect there.
+  writeFileSync(join(r.dir, ".gitignore"), Buffer.alloc(100 * 1024 * 1024 + 1, 0x0a));
+  const check = cli(["ignore-check", "--repo", r.dir]).json;
+  assert.deepEqual(check.missing, ["/.portolan/", "/plans/"]);
+  const add = cli(["ignore-add", "--repo", r.dir, "--lines", check.missing.join(","), "--expect-gitignore", check.gitignoreId]);
+  if (spawnSync("git", ["check-ignore", "-q", "--no-index", "--", "plans/probe/plan.md"], { cwd: r.dir }).status === 0) {
+    t.skip("this git reads a .gitignore over 100 MiB, so the edit is complete");
+    return;
+  }
+  assert.equal(add.code, 3, add.stderr);
+  assert.match(add.json.problems.join("\n"), /partial edit: added \[\/\.portolan\/, \/plans\/\] but git still does not ignore/);
+  assert.notEqual(statSync(join(r.dir, ".gitignore")).size, 100 * 1024 * 1024 + 1, "the lines were appended");
 });
 
 test("setup-check reports the ignore state and tells an absent branch from an existing one, creating nothing", (t) => {
@@ -682,6 +755,46 @@ test("build and check bind the confirmed input set and flag a changed input", (t
   assert.deepEqual(res.json.excluded, [{ status: "modified", path: "docs/dr.md" }]);
 });
 
+test("an input changed in the worktree before the build is excluded, and check stops until it is reverted", (t) => {
+  const { pin, copy, wt, r } = cookSetup(t);
+  const w = { dir: wt, base: r.base };
+  const set = ["--manifest", copy.manifest, "--expect-set", pin.setId];
+  write(wt, "a.txt", "a2\n");
+  write(wt, "docs/dr.md", "# dr, edited by a worker\n");
+  const { res, cand, out, C } = build(t, w, set);
+  assert.deepEqual(res.json.excluded, [{ status: "modified", path: "docs/dr.md" }]);
+  assert.deepEqual(paths(cand), ["modified:a.txt"], "the input is reset to the base in the candidate");
+  const stop = cli(checkArgs(w, out, C, set));
+  assert.equal(stop.code, 3);
+  assert.deepEqual([stop.json.same, stop.json.evidenceOk, stop.json.indexClean], [true, true, true]);
+  assert.deepEqual(stop.json.excluded, [{ status: "modified", path: "docs/dr.md" }]);
+  write(wt, "docs/dr.md", "# dr\n");
+  assert.equal(cli(checkArgs(w, out, C, set)).code, 0);
+});
+
+test("copy-inputs removes its partial work, read-only copies included, when a copy fails", async (t) => {
+  const { copyInputs } = await import(pathToFileURL(helper).href);
+  const r = repo(t, { ...IGNORED, "one.md": "# one\n", "two.md": "# two\n" });
+  write(r.dir, "one.md", "# one, edited\n");
+  write(r.dir, "two.md", "# two, edited\n");
+  const rep = reportsFor(r);
+  const pin = cli(["pin-inputs", "--repo", r.dir, "--base", r.base, "--branch", "portolan/demo", "--", "one.md", "two.md"]).json;
+  let calls = 0;
+  mock.method(fs, "copyFileSync", (src, dest, mode) => {
+    if (++calls === 2) throw Object.assign(new Error("simulated copy failure"), { code: "EIO" });
+    return copyFileSync(src, dest, mode);
+  });
+  syncBuiltinESMExports();
+  try {
+    assert.throws(() => copyInputs(r.dir, r.base, "portolan/demo", rep.reports, pin.setId, ["one.md", "two.md"]), /simulated copy failure/);
+  } finally {
+    mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+  assert.equal(calls, 2, "the first copy was made, read-only, before the failure");
+  assert.deepEqual(readdirSync(join(rep.reports, "inputs")), []);
+});
+
 test("copy-inputs refuses inputs that changed since confirmation and writes nothing", (t) => {
   const r = repo(t, IGNORED);
   write(r.dir, "plan.md", "# v1\n");
@@ -756,4 +869,22 @@ test("tripwire catches a worker's main-checkout edit even when its report is mal
   const res = trip(r, ["--against", baseline, ...skip]);
   assert.equal(res.code, 3);
   assert.deepEqual(res.json.changed, ["status", "files"]);
+});
+
+test("the helper runs when it is reached through a symlink or a junction", (t) => {
+  const r = repo(t);
+  const base = tempDir(t, "portolan-link-");
+  // The link points at a copy, so nothing can touch the real script through it.
+  mkdirSync(join(base, "real"));
+  copyFileSync(helper, join(base, "real", "candidate.mjs"));
+  const link = join(base, "via");
+  try {
+    symlinkSync(join(base, "real"), link, POSIX ? "dir" : "junction");
+  } catch (err) {
+    t.skip(`cannot create a symlink or junction here (${err.code})`);
+    return;
+  }
+  const res = spawnSync(process.execPath, [join(link, "candidate.mjs"), "ignore-check", "--repo", r.dir], { encoding: "utf8" });
+  assert.equal(res.status, 3, res.stderr);
+  assert.deepEqual(JSON.parse(res.stdout).missing, ["/.portolan/", "/plans/"]);
 });

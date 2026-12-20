@@ -22,16 +22,19 @@
 // repository, as every `git add` does; `git worktree add`, which cook runs, can run checkout hooks.
 // No ref and no real index is changed by this helper.
 //
-// Git is started without a shell (argument arrays). Every git call uses literal pathspecs, an
-// explicit `--` before paths, `--end-of-options` before a user-supplied revision, NUL-delimited
-// output decoded as strict UTF-8, no external diff drivers, no textconv, no optional index locks, and
-// no colors. Paths are sorted by their UTF-8 bytes. Outputs are written to a fresh temporary
+// Git is started without a shell (argument arrays). Every git call uses literal pathspecs (paths
+// given to check-ignore, which refuses that setting, start with "./" so a leading ":" is never read
+// as pathspec magic), an explicit `--` before paths, `--end-of-options` before a user-supplied
+// revision, NUL-delimited output decoded as strict UTF-8, no external diff drivers, no textconv, no
+// optional index locks, and no colors. The patch is rendered with pinned diff settings, so the user's
+// diff configuration cannot change its bytes between build and check. Paths are sorted by their UTF-8 bytes. Outputs are written to a fresh temporary
 // directory and renamed into place, so a failed run leaves no partial or stale output.
 //
 // Supported paths: valid UTF-8; no empty, "." or ".." segment; nothing under .git; regular files,
-// executable files and symlinks. A symlink whose target is absolute or lexically leaves the worktree
-// is NOT RUN; this lexical check is not real containment, so reviewers never follow symlinks and read
-// the git tree or the patch text instead. On Windows, also no character Windows forbids (including
+// executable files and symlinks. A changed symlink (added, modified or turned into one) whose target
+// is absolute or lexically leaves the worktree is NOT RUN; a symlink the candidate leaves as it is in
+// the base is not checked. This lexical check is not real containment, so reviewers never follow
+// symlinks and read the git tree or the patch text instead. On Windows, also no character Windows forbids (including
 // the NTFS stream colon), no name ending in a dot or a space, and no reserved device name. A changed
 // submodule or embedded repository (a gitlink) is not supported. Anything else is NOT RUN with an
 // explicit reason.
@@ -42,7 +45,7 @@
 // error line, at most 200 characters.
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { appendFileSync, chmodSync, constants, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, constants, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -63,6 +66,7 @@ const GIT_CONFIG = [
   "-c", "diff.noprefix=false",
   "-c", "diff.mnemonicPrefix=false",
   "-c", "diff.relative=false",
+  "-c", "diff.suppressBlankEmpty=false",
   "-c", "advice.addEmbeddedRepo=false",
   ...(WINDOWS ? ["-c", "core.protectNTFS=true"] : []),
 ];
@@ -82,7 +86,7 @@ function gitEnv(literal, index) {
 }
 
 // Runs git in cwd; exit codes outside `allow` are hard failures (NOT RUN). Pathspecs are literal
-// unless `literal` is false (check-ignore rejects the literal magic; it gets fixed paths only).
+// unless `literal` is false (check-ignore rejects the literal magic; use ignoredByGit for it).
 // `index` points git at a temporary index file.
 export function git(cwd, args, allow = [0], { literal = true, index = null } = {}) {
   const r = spawnSync("git", [...GIT_CONFIG, ...args], { cwd, env: gitEnv(literal, index), maxBuffer: 1024 * 1024 * 1024 });
@@ -137,6 +141,13 @@ export function unsupportedPath(path, windows = WINDOWS) {
     if (RESERVED.test(s.split(".")[0].trimEnd())) return "a reserved Windows device name";
   }
   return null;
+}
+
+// Whether git ignores a repository-relative path. check-ignore refuses literal pathspecs, so the
+// path is given as "./<path>": magic is only read at the start of a pathspec, and check-ignore does
+// not match pathspecs as globs.
+function ignoredByGit(repo, rel) {
+  return git(repo, ["check-ignore", "-q", "--no-index", "--", `./${rel}`], [0, 1], { literal: false }).status === 0;
 }
 
 function lstatOrNull(p) {
@@ -332,7 +343,7 @@ export function verifyInputs(manifestPath, expectSet, repo, worktree) {
 function relInRepo(repo, p) {
   const full = resolve(repo, p);
   const r = relative(resolve(repo), full);
-  if (r === "" || r.startsWith("..") || isAbsolute(r)) return null;
+  if (r === "" || r === ".." || r.startsWith(`..${sep}`) || r.startsWith("../") || isAbsolute(r)) return null;
   return r.split(sep).join("/");
 }
 
@@ -369,7 +380,7 @@ export function pathCheck(repo, paths) {
       continue;
     }
     const probes = isDir ? [`${rel}/`, `${rel}/portolan-probe`] : [rel];
-    const ignored = probes.every((q) => git(repo, ["check-ignore", "-q", "--no-index", "--", q], [0, 1], { literal: false }).status === 0);
+    const ignored = probes.every((q) => ignoredByGit(repo, q));
     const tracked = splitNul(git(repo, ["ls-files", "-z", "--", rel]).stdout).length;
     const problem = !ignored ? "not ignored by git" : tracked ? `${tracked} tracked file(s) under it` : null;
     results.push({ path: rel + (isDir ? "/" : ""), ok: !problem, ignored, tracked, ...(problem ? { problem } : {}) });
@@ -424,7 +435,7 @@ export function gitignoreId(repo) {
 // .gitignore and whether it has local changes. Writes nothing.
 export function ignoreCheck(repo) {
   requireRoot(repo);
-  const missing = IGNORE_LINES.filter((e) => git(repo, ["check-ignore", "-q", "--no-index", "--", e.probe], [0, 1], { literal: false }).status !== 0).map((e) => e.line);
+  const missing = IGNORE_LINES.filter((e) => !ignoredByGit(repo, e.probe)).map((e) => e.line);
   const tracked = {
     portolan: splitNul(git(repo, ["ls-files", "-z", "--", ".portolan"]).stdout).length,
     plans: splitNul(git(repo, ["ls-files", "-z", "--", "plans"]).stdout).length,
@@ -512,7 +523,8 @@ function writeCandidateTree(worktree, baseSha, exclusions, index) {
 }
 
 // The changed files between base and tree, checked against the supported path subset, plus a check
-// of every symlink in the tree.
+// of the target of every changed symlink. Symlinks the candidate leaves as they are in the base are
+// not checked: they are not part of the change.
 function describeTree(dir, baseSha, tree) {
   const parts = splitNul(git(dir, ["diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", baseSha, tree, "--"]).stdout);
   const files = [];
@@ -528,14 +540,11 @@ function describeTree(dir, baseSha, tree) {
     if (!STATUS[letter]) throw new CandidateError(`unsupported change status ${letter} for ${show(path)}`);
     files.push({ status: STATUS[letter], path, oldMode, newMode, blob: newMode === NO_MODE ? null : newOid });
   }
-  for (const entry of splitNul(git(dir, ["ls-tree", "-r", "-z", "--full-tree", tree]).stdout)) {
-    const m = /^120000 blob ([0-9a-f]+)\t/.exec(entry.toString("latin1"));
-    if (!m) continue;
-    const path = decodePath(entry.subarray(m[0].length));
-    const target = decodePath(git(dir, ["cat-file", "blob", m[1]]).stdout);
-    const joined = posix.normalize(posix.join(posix.dirname(path), target));
+  for (const f of files.filter((x) => x.newMode === "120000")) {
+    const target = decodePath(git(dir, ["cat-file", "blob", f.blob]).stdout);
+    const joined = posix.normalize(posix.join(posix.dirname(f.path), target));
     if (target.startsWith("/") || target.includes("\\") || /^[A-Za-z]:/.test(target) || joined === ".." || joined.startsWith("../") || joined.split("/")[0].toLowerCase() === ".git") {
-      throw new CandidateError(`unsupported path ${show(path)}: a symlink whose target resolves outside the worktree (reviewers must not follow it)`);
+      throw new CandidateError(`unsupported path ${show(f.path)}: a symlink whose target resolves outside the worktree (reviewers must not follow it)`);
     }
   }
   return files.sort(byPath);
@@ -545,7 +554,7 @@ const listLine = (f) => `${f.status}\t${f.newMode === NO_MODE ? f.oldMode : f.ne
 
 function renderEvidence(dir, baseSha, tree, files) {
   const filesTxt = Buffer.from(files.map(listLine).join("\n") + (files.length ? "\n" : ""));
-  const patch = git(dir, ["diff", "--binary", "--no-ext-diff", "--no-textconv", "--no-renames", "--full-index", "--no-color", "-U3", "-O/dev/null", "--src-prefix=a/", "--dst-prefix=b/", baseSha, tree, "--"]).stdout;
+  const patch = git(dir, ["diff", "--binary", "--no-ext-diff", "--no-textconv", "--no-renames", "--full-index", "--no-color", "-U3", "--inter-hunk-context=0", "--diff-algorithm=myers", "--indent-heuristic", "-O/dev/null", "--src-prefix=a/", "--dst-prefix=b/", baseSha, tree, "--"]).stdout;
   return { filesTxt, patch };
 }
 
@@ -788,6 +797,15 @@ function main() {
   }
 }
 
-const self = fileURLToPath(import.meta.url);
-const invoked = process.argv[1] ? resolve(process.argv[1]) : "";
+// Runs main() when this file is the script node was started with. Node resolves symlinks and
+// junctions in import.meta.url but not in process.argv[1], so both are compared as real paths.
+function realOrResolved(p) {
+  try {
+    return realpathSync(p);
+  } catch {
+    return resolve(p);
+  }
+}
+const self = realOrResolved(fileURLToPath(import.meta.url));
+const invoked = process.argv[1] ? realOrResolved(process.argv[1]) : "";
 if (WINDOWS ? invoked.toLowerCase() === self.toLowerCase() : invoked === self) main();
