@@ -3,6 +3,8 @@
 // Limits (by design): a pattern starting with "!" is an exclusion and is skipped; globs are not
 // parsed (a segment such as "{dist,src}" is not expanded); a search with no explicit path whose
 // cwd is already inside a heavy directory is not detected.
+// When CLAUDE_PROJECT_DIR is unset and the cwd itself is inside a heavy directory, reads below that
+// cwd get no heads-up (the cwd becomes the project root).
 // Project root: when `root` is given and the path is the root or lies under it, only the
 // segments after the root are scanned, so a project that itself lives under a directory named
 // "build" (or similar) is not flagged. The prefix match is case-insensitive on win32 (either

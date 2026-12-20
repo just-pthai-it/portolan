@@ -5,11 +5,20 @@ import { homedir } from "node:os";
 import { hostFlavor, isFullyQualified } from "./platform.mjs";
 import { stripBom } from "./io.mjs";
 
+// homedir() can throw in rare environments; a failure counts as a missing home ("").
+export function safeHomedir(provider = homedir) {
+  try {
+    return provider();
+  } catch {
+    return "";
+  }
+}
+
 // CLAUDE_CONFIG_DIR is honored only when it is fully qualified for the host flavor
 // (posix: starts with "/"; win32: drive letter + separator, or UNC). Anything else
 // (unset, empty, relative, or a drive-less "/x" on Windows) falls back to <home>/.claude.
 // If the home directory is not fully qualified either, there is no config path: null.
-export function configPath(env = process.env, home = homedir(), flavor = hostFlavor()) {
+export function configPath(env = process.env, home = safeHomedir(), flavor = hostFlavor()) {
   const override = env.CLAUDE_CONFIG_DIR;
   if (isFullyQualified(override, flavor)) return flavor.join(override, "portolan.json");
   if (!isFullyQualified(home, flavor)) return null;

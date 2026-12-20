@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix, win32 } from "node:path";
-import { configPath, isEnabled } from "../../hooks/lib/config.mjs";
+import { configPath, isEnabled, safeHomedir } from "../../hooks/lib/config.mjs";
 
 const dirs = [];
 after(() => {
@@ -58,6 +58,15 @@ test("configPath is null when home is not fully qualified and no override applie
   assert.equal(configPath({}, "", win32), null);
   assert.equal(configPath({}, "\\Users\\u", win32), null);
   assert.equal(configPath({ CLAUDE_CONFIG_DIR: "/x/cfg" }, "", posix), "/x/cfg/portolan.json");
+});
+
+test("a throwing home provider counts as a missing home", () => {
+  const throwing = () => {
+    throw new Error("no home");
+  };
+  assert.equal(safeHomedir(throwing), "");
+  assert.equal(configPath({}, safeHomedir(throwing), posix), null);
+  assert.equal(configPath({ CLAUDE_CONFIG_DIR: "/x/cfg" }, safeHomedir(throwing), posix), "/x/cfg/portolan.json");
 });
 
 test("null config path: enabled", () => {
