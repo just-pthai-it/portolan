@@ -416,6 +416,7 @@ export function reportsInit(repo, topic) {
   return { reports, runId };
 }
 
+const IGNORE_COMMENT = "# Portolan: local plans, reports and worktrees";
 const IGNORE_LINES = [
   { line: "/.portolan/", probe: ".portolan/worktrees/probe/" },
   { line: "/plans/", probe: "plans/probe/plan.md" },
@@ -446,12 +447,17 @@ export function ignoreCheck(repo) {
   return { ok: missing.length === 0 && tracked.portolan === 0 && tracked.plans === 0, missing, tracked, gitignore, gitignoreId: id, gitignoreDirty };
 }
 
-// Appends exactly the confirmed missing lines to the root .gitignore (creating it if absent). The
-// owner confirmed a line set and the file's identity at that moment; if either differs now, nothing
-// is written and the owner must reconfirm. Existing content, including local changes, is kept, and
-// the file's line endings are followed. Nothing is written while anything is tracked under
-// .portolan/ or plans/. Never commits. A partial result is reported as a stop.
+// Appends exactly the confirmed missing lines to the root .gitignore (creating it if absent), under
+// one comment line, IGNORE_COMMENT, that the owner is shown with them. The owner confirmed a line
+// set and the file's identity at that moment; if either differs now, nothing is written and the
+// owner must reconfirm. A line that Git Bash path conversion rewrote (MSYS turns "/plans/" into a
+// Windows path such as "C:/Program Files/Git/plans/") cannot run and is refused before anything
+// else. Existing content, including local changes, is kept, and the file's line endings are
+// followed. Nothing is written while anything is tracked under .portolan/ or plans/. Never commits.
+// A partial result is reported as a stop.
 export function ignoreAdd(repo, lines, expectId) {
+  const converted = lines.find((l) => /^[A-Za-z]:|:[\\/]|\\/.test(l));
+  if (converted !== undefined) throw new CandidateError(`the line ${show(converted)} looks converted to a Windows path by Git Bash; run the helper with MSYS_NO_PATHCONV=1 in Git Bash`);
   const before = ignoreCheck(repo);
   if (before.tracked.portolan || before.tracked.plans) throw new CandidateError("files are tracked under .portolan/ or plans/; ignoring does not untrack them; resolve this with the owner first", 3);
   const want = [...new Set(lines)].sort().join("\n");
@@ -463,7 +469,7 @@ export function ignoreAdd(repo, lines, expectId) {
   const current = before.gitignore === "file" ? readFileSync(path) : Buffer.alloc(0);
   const eol = current.includes("\r\n") ? "\r\n" : "\n";
   const lead = current.length && current[current.length - 1] !== 0x0a ? eol : "";
-  appendFileSync(path, [lead, "# Portolan: local plans, reports and worktrees", eol, ...before.missing.flatMap((l) => [l, eol])].join(""));
+  appendFileSync(path, [lead, IGNORE_COMMENT, eol, ...before.missing.flatMap((l) => [l, eol])].join(""));
   const after = ignoreCheck(repo);
   if (after.missing.length) throw new CandidateError(`partial edit: added [${before.missing.join(", ")}] but git still does not ignore [${after.missing.join(", ")}]; the .gitignore now differs from what the owner confirmed`, 3);
   return { added: before.missing, created: before.gitignore === "absent", eol: eol === "\r\n" ? "crlf" : "lf", before: expectId, after: after.gitignoreId, dirtyBefore: before.gitignoreDirty };

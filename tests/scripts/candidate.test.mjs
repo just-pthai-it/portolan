@@ -634,6 +634,16 @@ test("ignore-add refuses a stale plan: other lines missing, or a .gitignore chan
   assert.equal(readFileSync(join(r.dir, ".gitignore"), "utf8"), "node_modules\ndist\n");
 });
 
+test("ignore-add refuses lines that Git Bash path conversion rewrote, and writes nothing", (t) => {
+  const r = repo(t);
+  for (const lines of ["C:/Program Files/Git/.portolan/,C:/Program Files/Git/plans/", "/.portolan/,C:\\Program Files\\Git\\plans\\"]) {
+    const add = cli(["ignore-add", "--repo", r.dir, "--lines", lines, "--expect-gitignore", "absent"]);
+    assert.equal(add.code, 2, add.stderr);
+    assert.match(add.stderr, /converted to a Windows path.*MSYS_NO_PATHCONV=1/);
+  }
+  assert.equal(existsSync(join(r.dir, ".gitignore")), false);
+});
+
 test("ignore-add keeps local changes and CRLF line endings, and reports a dirty .gitignore", (t) => {
   const r = repo(t, { ".gitignore": "node_modules\r\n" });
   write(r.dir, ".gitignore", "node_modules\r\ndist");
