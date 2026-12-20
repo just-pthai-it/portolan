@@ -12,7 +12,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 function copyRepo(t) {
   const dir = mkdtempSync(join(tmpdir(), "portolan-check-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  for (const p of [".claude-plugin", "hooks", "core"]) cpSync(join(root, p), join(dir, p), { recursive: true });
+  for (const p of [".claude-plugin", "hooks", "core", "agents", "skills", "references"]) {
+    cpSync(join(root, p), join(dir, p), { recursive: true });
+  }
   return dir;
 }
 
@@ -23,7 +25,20 @@ function addSkill(dir, name) {
 
 function addAgent(dir, skillsLines) {
   mkdirSync(join(dir, "agents"), { recursive: true });
-  writeFileSync(join(dir, "agents", "x.md"), `---\nname: x\ndescription: y\n${skillsLines}\n---\nbody\n`);
+  writeFileSync(join(dir, "agents", "x.md"), `---\nname: x\ndescription: Test agent dispatched by the Portolan lead.\n${skillsLines}\n---\nbody\n`);
+}
+
+function writeFile(dir, rel, text) {
+  mkdirSync(dirname(join(dir, rel)), { recursive: true });
+  writeFileSync(join(dir, rel), text);
+}
+
+// Replaces one exact substring in a copied file; throws if it is absent, so a stale fixture fails loudly.
+function editFile(dir, rel, from, to) {
+  const file = join(dir, rel);
+  const text = readFileSync(file, "utf8");
+  if (!text.includes(from)) throw new Error(`${rel} does not contain ${from}`);
+  writeFileSync(file, text.replace(from, to));
 }
 
 function editHooks(dir, from, to) {
@@ -64,9 +79,11 @@ test("block list passes", (t) => {
 
 test("skill directory without SKILL.md is reported", (t) => {
   const dir = copyRepo(t);
-  mkdirSync(join(dir, "skills", "plan"), { recursive: true });
-  addAgent(dir, "skills: [portolan:plan]");
-  assert.ok(hasError(checkPlugin(dir), "skills/plan/SKILL.md"));
+  mkdirSync(join(dir, "skills", "nope"), { recursive: true });
+  addAgent(dir, "skills: [portolan:nope]");
+  const errors = checkPlugin(dir);
+  assert.ok(hasError(errors, "skills/nope has no SKILL.md"));
+  assert.ok(hasError(errors, "preloaded skill portolan:nope does not exist (no skills/nope/SKILL.md)"));
 });
 
 test("unsupported skills syntax is reported", (t) => {
@@ -207,4 +224,228 @@ test("agent frontmatter after a UTF-8 BOM is parsed", (t) => {
   mkdirSync(join(dir, "agents"), { recursive: true });
   writeFileSync(join(dir, "agents", "x.md"), "\uFEFF---\nname: x\ndescription: y\nskills: [portolan:nope]\n---\nbody\n");
   assert.ok(hasError(checkPlugin(dir), "preloaded skill portolan:nope does not exist"));
+});
+
+// --- Slice 2: skills, agents and links (D13) ---
+
+test("an agent name with a colon is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "agents/tester.md", "name: tester", "name: portolan:tester");
+  assert.ok(hasError(checkPlugin(dir), 'agents/tester.md: name "portolan:tester" is not a valid agent name'));
+});
+
+test("an agent name that differs from its file name is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "agents/tester.md", "name: tester", "name: checker");
+  assert.ok(hasError(checkPlugin(dir), 'agents/tester.md: name "checker" does not match the file name "tester"'));
+});
+
+test("an agent description that does not name the Portolan lead is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "agents/builder.md", "Dispatched by the Portolan lead", "Used by anyone");
+  assert.ok(hasError(checkPlugin(dir), "agents/builder.md: description must say the agent is dispatched by the Portolan lead"));
+});
+
+test("an agent with isolation is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "agents/builder.md", "name: builder", "name: builder\nisolation: worktree");
+  assert.ok(hasError(checkPlugin(dir), "agents/builder.md: isolation must not be set"));
+});
+
+test("an agent field that plugin agents ignore is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "agents/tester.md", "name: tester", "name: tester\npermissionMode: acceptEdits");
+  assert.ok(hasError(checkPlugin(dir), "agents/tester.md: plugin agents ignore permissionMode"));
+});
+
+test("a code-reviewer with an extra tool is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "agents/code-reviewer.md", "tools: Read, Grep, Glob", "tools: Read, Grep, Glob, Bash");
+  assert.ok(hasError(checkPlugin(dir), "agents/code-reviewer.md: tools must be exactly Read, Grep, Glob"));
+});
+
+test("a code-reviewer without a tools field is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "agents/code-reviewer.md", "tools: Read, Grep, Glob\n", "");
+  assert.ok(hasError(checkPlugin(dir), "agents/code-reviewer.md: tools must be exactly Read, Grep, Glob"));
+});
+
+test("code-reviewer tools as a YAML list in another order pass", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "agents/code-reviewer.md", "tools: Read, Grep, Glob", "tools:\n  - Glob\n  - Read\n  - Grep");
+  assert.deepEqual(checkPlugin(dir), []);
+});
+
+test("unsupported tools syntax is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "agents/code-reviewer.md", "tools: Read, Grep, Glob", "tools: Read Grep Glob");
+  assert.ok(hasError(checkPlugin(dir), "agents/code-reviewer.md: unsupported tools: syntax"));
+});
+
+test("a missing required agent is reported", (t) => {
+  const dir = copyRepo(t);
+  rmSync(join(dir, "agents", "tester.md"));
+  assert.ok(hasError(checkPlugin(dir), "missing agent agents/tester.md"));
+});
+
+test("a preload without the plugin prefix is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "agents/planner.md", "skills: [portolan:plan]", "skills: [plan]");
+  assert.ok(hasError(checkPlugin(dir), "agents/planner.md: preloaded skill plan is not a full portolan:<name> skill name"));
+});
+
+test("a required agent preloading the wrong skill is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "agents/planner.md", "skills: [portolan:plan]", "skills: [portolan:test]");
+  assert.ok(hasError(checkPlugin(dir), "agents/planner.md: must preload exactly [portolan:plan]"));
+});
+
+test("preloading a user-only skill is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "agents/debugger.md", "skills: [portolan:debug]", "skills: [portolan:debug, portolan:cook]");
+  assert.ok(hasError(checkPlugin(dir), "agents/debugger.md: preloaded skill portolan:cook sets disable-model-invocation and cannot be preloaded"));
+});
+
+test("a skill name that differs from its directory is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "skills/fix/SKILL.md", "name: fix", "name: repair");
+  assert.ok(hasError(checkPlugin(dir), 'skills/fix/SKILL.md: name "repair" does not match its directory "fix"'));
+});
+
+test("a skill without a description is reported", (t) => {
+  const dir = copyRepo(t);
+  writeFile(dir, "skills/extra/SKILL.md", "---\nname: extra\n---\nbody\n");
+  assert.ok(hasError(checkPlugin(dir), "skills/extra/SKILL.md: description is missing"));
+});
+
+test("a SKILL.md without frontmatter is reported", (t) => {
+  const dir = copyRepo(t);
+  writeFile(dir, "skills/extra/SKILL.md", "# Extra\n");
+  assert.ok(hasError(checkPlugin(dir), "skills/extra/SKILL.md: no frontmatter block"));
+});
+
+test("cook without disable-model-invocation is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "skills/cook/SKILL.md", "disable-model-invocation: true\n", "");
+  assert.ok(hasError(checkPlugin(dir), 'skills/cook/SKILL.md: disable-model-invocation must be "true"'));
+});
+
+test("a build-loop skill made user-only is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "skills/plan/SKILL.md", "name: plan", "name: plan\ndisable-model-invocation: true");
+  assert.ok(hasError(checkPlugin(dir), "skills/plan/SKILL.md: must stay model-invocable"));
+});
+
+test("a build-loop skill hidden from the user is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "skills/test/SKILL.md", "name: test", "name: test\nuser-invocable: false");
+  assert.ok(hasError(checkPlugin(dir), "skills/test/SKILL.md: must stay user-invocable"));
+});
+
+test("scout without context fork is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "skills/scout/SKILL.md", "context: fork\n", "");
+  assert.ok(hasError(checkPlugin(dir), 'skills/scout/SKILL.md: context must be "fork"'));
+});
+
+test("scout on another agent is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "skills/scout/SKILL.md", "agent: Explore", "agent: general-purpose");
+  assert.ok(hasError(checkPlugin(dir), 'skills/scout/SKILL.md: agent must be "Explore"'));
+});
+
+test("a missing required skill is reported", (t) => {
+  const dir = copyRepo(t);
+  rmSync(join(dir, "skills", "fix"), { recursive: true, force: true });
+  assert.ok(hasError(checkPlugin(dir), "missing skill skills/fix/SKILL.md"));
+});
+
+test("a plain frontmatter value with a colon and space is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "skills/fix/SKILL.md", "description: Apply", "description: Fixes: apply");
+  assert.ok(hasError(checkPlugin(dir), "skills/fix/SKILL.md: description: plain value needs quoting"));
+});
+
+test("a quoted frontmatter value with a colon and space passes", (t) => {
+  const dir = copyRepo(t);
+  writeFile(dir, "skills/extra/SKILL.md", '---\nname: extra\ndescription: "Extra: a test skill"\nargument-hint: "[x]"\n---\nbody\n');
+  assert.deepEqual(checkPlugin(dir), []);
+});
+
+test("a broken relative link in a SKILL.md is reported", (t) => {
+  const dir = copyRepo(t);
+  rmSync(join(dir, "skills", "plan", "references", "plan-template.md"));
+  assert.ok(hasError(checkPlugin(dir), "skills/plan/SKILL.md: link references/plan-template.md is missing"));
+});
+
+test("a broken relative link in an agent file is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "agents/tester.md", "Follow the preloaded", "See [notes](notes.md). Follow the preloaded");
+  assert.ok(hasError(checkPlugin(dir), "agents/tester.md: link notes.md is missing"));
+});
+
+test("a broken link in a reference file is reported, with its anchor ignored", (t) => {
+  const dir = copyRepo(t);
+  writeFile(dir, "references/extra.md", "See [gates](gates.md#output-gates) and [nope](nope.md#top).\n");
+  const errors = checkPlugin(dir);
+  assert.ok(hasError(errors, "references/extra.md: link nope.md#top is missing"));
+  assert.ok(!hasError(errors, "gates.md#output-gates"));
+});
+
+test("a link that leaves the plugin root is reported", (t) => {
+  const dir = copyRepo(t);
+  writeFile(dir, "references/extra.md", "See [outside](../../outside.md).\n");
+  assert.ok(hasError(checkPlugin(dir), "references/extra.md: link ../../outside.md points outside the plugin root"));
+});
+
+test("an absolute link is reported", (t) => {
+  const dir = copyRepo(t);
+  writeFile(dir, "references/extra.md", "See [root](/references/gates.md).\n");
+  assert.ok(hasError(checkPlugin(dir), "references/extra.md: link /references/gates.md must be relative"));
+});
+
+test("URLs, anchors and links inside code are not checked", (t) => {
+  const dir = copyRepo(t);
+  writeFile(
+    dir,
+    "references/extra.md",
+    "See [docs](https://code.claude.com/docs/en/skills), [top](#top) and `[x](nope.md)`.\n\n```markdown\n[y](nope.md)\n```\n",
+  );
+  assert.deepEqual(checkPlugin(dir), []);
+});
+
+test("CLAUDE_PLUGIN_ROOT inside a reference file is reported", (t) => {
+  const dir = copyRepo(t);
+  writeFile(dir, "skills/plan/references/extra.md", "Read ${CLAUDE_PLUGIN_ROOT}/references/gates.md first.\n");
+  assert.ok(hasError(checkPlugin(dir), "skills/plan/references/extra.md: ${CLAUDE_PLUGIN_ROOT} is not expanded in reference files"));
+});
+
+test("a quoted true does not make cook user-only", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "skills/cook/SKILL.md", "disable-model-invocation: true", 'disable-model-invocation: "true"');
+  const errors = checkPlugin(dir);
+  assert.ok(hasError(errors, "skills/cook/SKILL.md: disable-model-invocation must be an unquoted true or false"));
+  assert.ok(hasError(errors, 'skills/cook/SKILL.md: disable-model-invocation must be "true"'));
+});
+
+test("scout without background false is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "skills/scout/SKILL.md", "background: false\n", "");
+  assert.ok(hasError(checkPlugin(dir), 'skills/scout/SKILL.md: background must be "false"'));
+});
+
+test("a quoted background value is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "skills/scout/SKILL.md", "background: false", "background: 'false'");
+  assert.ok(hasError(checkPlugin(dir), "skills/scout/SKILL.md: background must be an unquoted true or false"));
+});
+
+test("a nested agent file is reported even when its name is unique", (t) => {
+  const dir = copyRepo(t);
+  mkdirSync(join(dir, "agents", "team"));
+  cpSync(join(dir, "agents", "planner.md"), join(dir, "agents", "team", "planner.md"));
+  rmSync(join(dir, "agents", "planner.md"));
+  const errors = checkPlugin(dir);
+  assert.ok(hasError(errors, "agents/team/planner.md: agents must be flat (agents/<name>.md)"));
+  assert.ok(hasError(errors, "missing agent agents/planner.md"));
 });
