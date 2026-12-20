@@ -30,10 +30,16 @@ export function formatOutput(obj) {
   return JSON.stringify(obj) + "\n";
 }
 
-export async function readStdin() {
+export async function readStdin(stream = process.stdin) {
   const chunks = [];
-  for await (const chunk of process.stdin) chunks.push(chunk);
+  for await (const chunk of stream) chunks.push(chunk);
   return Buffer.concat(chunks).toString("utf8");
+}
+
+// For hooks that do not need their input. An interactive terminal is never read (it would wait
+// for a person); piped stdin is drained, and the hook's timeout in hooks.json bounds a stalled writer.
+export async function readStdinIfPiped(stream = process.stdin) {
+  return stream.isTTY ? "" : readStdin(stream);
 }
 
 export function writeOutput(obj) {

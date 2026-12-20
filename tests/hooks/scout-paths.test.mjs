@@ -31,9 +31,18 @@ test("exact segment only", () => {
   assert.equal(heavyDirIn("/repo/my_node_modules_notes.md"), null);
 });
 
-test("case-insensitive", () => {
-  assert.equal(heavyDirIn("/repo/Pods/x"), "pods");
-  assert.equal(heavyDirIn("/repo/NODE_MODULES/x"), "node_modules");
+test("win32: case-insensitive, returns the canonical name", () => {
+  assert.equal(heavyDirIn("C:\\repo\\Pods\\x", undefined, win32), "Pods");
+  assert.equal(heavyDirIn("C:\\repo\\pods\\x", undefined, win32), "Pods");
+  assert.equal(heavyDirIn("C:\\repo\\NODE_MODULES\\x", undefined, win32), "node_modules");
+  assert.equal(heavyDirIn("C:\\repo\\Build\\x", undefined, win32), "build");
+});
+
+test("posix: exact case only", () => {
+  assert.equal(heavyDirIn("/repo/Pods/x", undefined, posix), "Pods");
+  assert.equal(heavyDirIn("/repo/pods/x", undefined, posix), null);
+  assert.equal(heavyDirIn("/repo/NODE_MODULES/x", undefined, posix), null);
+  assert.equal(heavyDirIn("/repo/Build/x", undefined, posix), null);
 });
 
 test("normal source path", () => {
@@ -58,7 +67,7 @@ test("win32: the root prefix matches case-insensitively, with either separator",
 });
 
 test("posix: the root prefix matches exactly", () => {
-  assert.equal(heavyDirIn("/X/BUILD/myrepo/src/a.ts", "/x/build/myrepo", posix), "build");
+  assert.equal(heavyDirIn("/X/build/myrepo/src/a.ts", "/x/build/myrepo", posix), "build");
 });
 
 test("a sibling that shares the root's text prefix is outside the project", () => {

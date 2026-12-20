@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { posix, win32 } from "node:path";
-import { isProtectedPath } from "../../hooks/lib/secret-paths.mjs";
+import { isProtectedPath, isProtectedGlob } from "../../hooks/lib/secret-paths.mjs";
 
 const posixProtected = [
   ".env",
@@ -105,4 +105,15 @@ test("non-string input is not protected", () => {
   assert.equal(isProtectedPath(undefined), false);
   assert.equal(isProtectedPath(null), false);
   assert.equal(isProtectedPath(42), false);
+});
+
+test("isProtectedGlob checks a literal last segment only", () => {
+  for (const flavor of [posix, win32]) {
+    for (const g of [".env", "**/.env", "config\\.env.local", "keys/id_rsa", "**/server.pem"]) {
+      assert.equal(isProtectedGlob(g, flavor), true, g);
+    }
+    for (const g of ["*.ts", ".env.example", "**/*.env", "{.env,x}", "id_rsa?", "[.]env", "src/", "", undefined, 5]) {
+      assert.equal(isProtectedGlob(g, flavor), false, String(g));
+    }
+  }
 });

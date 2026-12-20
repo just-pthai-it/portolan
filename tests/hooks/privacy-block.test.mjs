@@ -64,6 +64,22 @@ test("Grep without a path passes and is never resolved against cwd", () => {
   assertPass(runHook(hook, { stdin: input("Grep", { pattern: "KEY" }, { cwd: abs("repo", ".env") }) }));
 });
 
+test("Grep with a glob naming .env asks", () => {
+  assertAsk(runHook(hook, { stdin: input("Grep", { pattern: "KEY", glob: ".env" }) }));
+});
+
+test("Grep with a glob **/.env asks, even over a directory", () => {
+  assertAsk(runHook(hook, { stdin: input("Grep", { pattern: "KEY", path: abs("repo"), glob: "**/.env" }) }));
+});
+
+test("Grep with a wildcard glob passes", () => {
+  assertPass(runHook(hook, { stdin: input("Grep", { pattern: "KEY", glob: "*.ts" }) }));
+});
+
+test("Grep with a non-string glob fails closed", () => {
+  assertFailClosed(runHook(hook, { stdin: input("Grep", { pattern: "KEY", glob: 5 }) }));
+});
+
 test("normal Read passes with no output", () => {
   assertPass(runHook(hook, { stdin: input("Read", { file_path: abs("repo", "src", "app.ts") }) }));
 });

@@ -31,10 +31,8 @@ test("Grep with path in dist gets a heads-up", () => {
   assert.match(r.json?.hookSpecificOutput?.additionalContext ?? "", /dist/);
 });
 
-test("Read inside .venv gets a heads-up", () => {
-  const r = runHook(hook, { stdin: input("Read", { file_path: "/repo/.venv/x.py" }) });
-  assert.equal(r.code, 0);
-  assert.match(r.json?.hookSpecificOutput?.additionalContext ?? "", /\.venv/);
+test("Read is not a scan: no heads-up even inside .venv", () => {
+  assertNoOutput(runHook(hook, { stdin: input("Read", { file_path: "/repo/.venv/x.py" }) }));
 });
 
 test("normal path: no output", () => {
@@ -43,15 +41,15 @@ test("normal path: no output", () => {
 
 test("project under a build ancestor: no output for its source, heads-up for its own dist (root from cwd)", () => {
   const cwd = { cwd: "/x/build/myrepo" };
-  assertNoOutput(runHook(hook, { stdin: input("Read", { file_path: "/x/build/myrepo/src/a.ts" }, cwd) }));
-  const r = runHook(hook, { stdin: input("Read", { file_path: "/x/build/myrepo/dist/a.js" }, cwd) });
+  assertNoOutput(runHook(hook, { stdin: input("Grep", { pattern: "x", path: "/x/build/myrepo/src" }, cwd) }));
+  const r = runHook(hook, { stdin: input("Grep", { pattern: "x", path: "/x/build/myrepo/dist" }, cwd) });
   assert.equal(r.code, 0);
   assert.match(r.json?.hookSpecificOutput?.additionalContext ?? "", /"dist"/);
 });
 
 test("CLAUDE_PROJECT_DIR is the project root when set", () => {
   const r = runHook(hook, {
-    stdin: input("Read", { file_path: "/x/build/myrepo/src/a.ts" }),
+    stdin: input("Grep", { pattern: "x", path: "/x/build/myrepo/src" }),
     env: { CLAUDE_PROJECT_DIR: "/x/build/myrepo" },
   });
   assertNoOutput(r);

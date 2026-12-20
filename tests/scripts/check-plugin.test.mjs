@@ -1,9 +1,9 @@
 // tests/scripts/check-plugin.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
+import { basename, join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkPlugin } from "../../scripts/lib/check-plugin.mjs";
 
@@ -149,4 +149,62 @@ test("files outside runtime directories are not scanned", (t) => {
   mkdirSync(join(dir, "docs"));
   writeFileSync(join(dir, "docs", "notes.md"), "Example: ${CLAUDE_PLUGIN_ROOT}/hooks/<name>.mjs\n");
   assert.deepEqual(checkPlugin(dir), []);
+});
+
+test("a required hook without a numeric timeout is reported", (t) => {
+  const dir = copyRepo(t);
+  editHooks(dir, '"timeout": 10', '"timeout": "10"');
+  assert.ok(hasError(checkPlugin(dir), 'SessionStart "startup|resume|clear|compact" -> hooks/session-start.mjs needs a numeric timeout of at most 30 seconds'));
+});
+
+test("a required hook with a timeout above 30 seconds is reported", (t) => {
+  const dir = copyRepo(t);
+  editHooks(dir, '"timeout": 10', '"timeout": 60');
+  assert.ok(hasError(checkPlugin(dir), "hooks/session-start.mjs needs a numeric timeout of at most 30 seconds"));
+});
+
+test("an async privacy-block registration is reported", (t) => {
+  const dir = copyRepo(t);
+  editHooks(dir, '"onFailure": "block"', '"onFailure": "block", "async": true');
+  assert.ok(hasError(checkPlugin(dir), "hooks/privacy-block.mjs must not set async or asyncRewake"));
+});
+
+test("a reference with the wrong letter case is reported", (t) => {
+  const dir = copyRepo(t);
+  writeFileSync(join(dir, "core", "extra.md"), "Read ${CLAUDE_PLUGIN_ROOT}/CORE/Lead.md first.\n");
+  assert.ok(hasError(checkPlugin(dir), "core/extra.md: CORE/Lead.md differs in letter case from the file on disk"));
+});
+
+test("trailing sentence punctuation after a reference is ignored", (t) => {
+  const dir = copyRepo(t);
+  writeFileSync(join(dir, "core", "extra.md"), "Read ${CLAUDE_PLUGIN_ROOT}/core/lead.md.\n");
+  assert.deepEqual(checkPlugin(dir), []);
+});
+
+test("Markdown emphasis around a reference is ignored", (t) => {
+  const dir = copyRepo(t);
+  writeFileSync(join(dir, "core", "extra.md"), "Read **${CLAUDE_PLUGIN_ROOT}/core/lead.md** first.\n");
+  assert.deepEqual(checkPlugin(dir), []);
+});
+
+test("a missing reference in a shell-form command is reported", (t) => {
+  const dir = copyRepo(t);
+  editHooks(dir, '"PreToolUse": [', '"PreToolUse": [\n      { "matcher": "Edit", "hooks": [{ "type": "command", "command": "node \\"${CLAUDE_PLUGIN_ROOT}/hooks/nope.mjs\\"" }] },');
+  assert.ok(hasError(checkPlugin(dir), "command: hooks/nope.mjs is missing"));
+});
+
+test("a directory that cannot be listed is reported, not thrown", (t) => {
+  const dir = copyRepo(t);
+  const readdir = (p) => {
+    if (basename(p) === "core") throw Object.assign(new Error("permission denied"), { code: "EACCES" });
+    return readdirSync(p);
+  };
+  assert.ok(hasError(checkPlugin(dir, { readdir }), "core: directory cannot be read"));
+});
+
+test("agent frontmatter after a UTF-8 BOM is parsed", (t) => {
+  const dir = copyRepo(t);
+  mkdirSync(join(dir, "agents"), { recursive: true });
+  writeFileSync(join(dir, "agents", "x.md"), "\uFEFF---\nname: x\ndescription: y\nskills: [portolan:nope]\n---\nbody\n");
+  assert.ok(hasError(checkPlugin(dir), "preloaded skill portolan:nope does not exist"));
 });

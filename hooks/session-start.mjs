@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// SessionStart: inject the lead core (decision D7). stdin is read but not required.
-import { readStdin, writeOutput, diag } from "./lib/io.mjs";
+// SessionStart: inject the lead core (decision D7). stdin is not required (see readStdinIfPiped).
+import { readStdinIfPiped, writeOutput, diag } from "./lib/io.mjs";
 import { isEnabled } from "./lib/config.mjs";
 import { readCore } from "./lib/core.mjs";
 
 async function main() {
   try {
-    await readStdin();
+    // Not needed: a terminal is skipped; piped input is drained (the 10 s timeout bounds it).
+    await readStdinIfPiped();
   } catch {
     // stdin is not needed by this hook; ignore read errors.
   }

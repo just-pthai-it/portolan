@@ -33,3 +33,16 @@ export function isProtectedPath(path, flavor = hostFlavor()) {
   if (base === "credentials" && parts.at(-2) === ".aws") return true;
   return false;
 }
+
+// Does a Grep glob name a protected file? Only the last segment is checked, as a bare file name
+// (split on "/" and "\" for this check only, whatever the flavor). A last segment containing a
+// wildcard character (* ? [ ] { }) is not analysed: "*.env" or "{.env,x}" is a documented gap.
+// A parent-directory rule (.aws/credentials) does not apply to a bare name.
+const GLOB_WILDCARD = /[*?[\]{}]/;
+
+export function isProtectedGlob(glob, flavor = hostFlavor()) {
+  if (typeof glob !== "string" || glob === "") return false;
+  const last = glob.split(/[\\/]/).at(-1);
+  if (last === "" || GLOB_WILDCARD.test(last)) return false;
+  return isProtectedPath(last, flavor);
+}

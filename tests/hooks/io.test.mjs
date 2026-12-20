@@ -1,7 +1,8 @@
 // tests/hooks/io.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseInput, formatOutput, isPlainObject } from "../../hooks/lib/io.mjs";
+import { Readable } from "node:stream";
+import { parseInput, formatOutput, isPlainObject, readStdinIfPiped } from "../../hooks/lib/io.mjs";
 
 test("parseInput parses a JSON object", () => {
   assert.deepEqual(parseInput('{"a":1}'), { ok: true, value: { a: 1 } });
@@ -42,4 +43,18 @@ test("formatOutput rejects anything but a plain object", () => {
   for (const v of [undefined, null, [], "x", 42, true]) {
     assert.throws(() => formatOutput(v), TypeError, String(v));
   }
+});
+
+test("readStdinIfPiped never reads an interactive terminal", async () => {
+  const tty = {
+    isTTY: true,
+    [Symbol.asyncIterator]() {
+      throw new Error("a terminal must not be read");
+    },
+  };
+  assert.equal(await readStdinIfPiped(tty), "");
+});
+
+test("readStdinIfPiped drains piped input", async () => {
+  assert.equal(await readStdinIfPiped(Readable.from([Buffer.from('{"a":'), Buffer.from("1}")])), '{"a":1}');
 });

@@ -51,7 +51,7 @@ test("subagent-start disabled by config emits nothing", () => {
   assert.equal(r.stdout, "");
 });
 
-test("hooks work from a plugin path with spaces", (t) => {
+test("session-start runs as a script copied to a path with spaces (no ${CLAUDE_PLUGIN_ROOT} substitution involved)", (t) => {
   const base = mkdtempSync(join(tmpdir(), "portolan copy "));
   t.after(() => rmSync(base, { recursive: true, force: true }));
   const copy = join(base, "plugin with spaces");

@@ -10,18 +10,25 @@
 // "build" (or similar) is not flagged. The prefix match is case-insensitive on win32 (either
 // separator) and exact on posix. Paths outside the root, relative paths and globs are scanned whole.
 // Separators follow the flavor: win32 splits on "\" and "/", posix only on "/".
+// Letter case follows the flavor too: segments match case-insensitively on win32 and exactly on
+// posix (so "Build/" is not flagged there). The canonical name is returned.
 import { win32 } from "node:path";
 import { hostFlavor, pathSegments } from "./platform.mjs";
 
-const HEAVY = new Set([
+const HEAVY = [
   "node_modules", "dist", "build", "out", ".next", ".nuxt", "coverage", "target",
-  "vendor", ".venv", "venv", "__pycache__", ".git", ".gradle", "pods",
-]);
+  "vendor", ".venv", "venv", "__pycache__", ".git", ".gradle", "Pods",
+];
+const EXACT = new Map(HEAVY.map((name) => [name, name]));
+const FOLDED = new Map(HEAVY.map((name) => [name.toLowerCase(), name]));
 
 export function heavyDirIn(path, root, flavor = hostFlavor()) {
   if (typeof path !== "string" || path === "" || path.startsWith("!")) return null;
-  for (const seg of pathSegments(afterRoot(path, root, flavor).toLowerCase(), flavor)) {
-    if (HEAVY.has(seg)) return seg;
+  const isWin = flavor === win32;
+  const names = isWin ? FOLDED : EXACT;
+  for (const seg of pathSegments(afterRoot(path, root, flavor), flavor)) {
+    const name = names.get(isWin ? seg.toLowerCase() : seg);
+    if (name) return name;
   }
   return null;
 }

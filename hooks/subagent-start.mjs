@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // SubagentStart (matcher ^portolan:): inject the worker core (decision D7).
-import { readStdin, writeOutput, diag } from "./lib/io.mjs";
+import { readStdinIfPiped, writeOutput, diag } from "./lib/io.mjs";
 import { isEnabled } from "./lib/config.mjs";
 import { readCore } from "./lib/core.mjs";
 
 async function main() {
   try {
-    await readStdin();
+    // Not needed: a terminal is skipped; piped input is drained (the 10 s timeout bounds it).
+    await readStdinIfPiped();
   } catch {
     // stdin is not needed by this hook; ignore read errors.
   }

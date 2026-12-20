@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// PreToolUse (Read|Grep|Glob): heads-up when a scan goes into a heavy directory. Never blocks.
+// PreToolUse (Grep|Glob): heads-up when a scan goes into a heavy directory. Never blocks.
+// A single-file Read is deliberate and is not registered (decision D3).
 // Lexical heuristic only (see hooks/lib/scout-paths.mjs): "!" exclusion patterns are skipped,
 // globs are not parsed, and a search with no explicit path inside a heavy cwd is not detected.
 // Only the part of a path below the project root (CLAUDE_PROJECT_DIR, else the payload cwd) is
@@ -32,7 +33,6 @@ async function main() {
   }
 
   const candidates =
-    tool === "Read" ? [args.file_path] :
     tool === "Grep" ? [args.path, args.glob] :
     tool === "Glob" ? [args.path, args.pattern] : [];
 

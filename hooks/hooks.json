@@ -4,7 +4,12 @@
       {
         "matcher": "startup|resume|clear|compact",
         "hooks": [
-          { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/session-start.mjs"] }
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/session-start.mjs"],
+            "timeout": 10
+          }
         ]
       }
     ],
@@ -12,7 +17,12 @@
       {
         "matcher": "^portolan:",
         "hooks": [
-          { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/subagent-start.mjs"] }
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/subagent-start.mjs"],
+            "timeout": 10
+          }
         ]
       }
     ],
@@ -24,17 +34,19 @@
             "type": "command",
             "command": "node",
             "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/privacy-block.mjs"],
+            "timeout": 10,
             "onFailure": "block"
           }
         ]
       },
       {
-        "matcher": "Read|Grep|Glob",
+        "matcher": "Grep|Glob",
         "hooks": [
           {
             "type": "command",
             "command": "node",
             "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/scout-block.mjs"],
+            "timeout": 10,
             "onFailure": "continue"
           }
         ]
