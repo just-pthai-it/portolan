@@ -1,0 +1,142 @@
+# Report formats
+
+Every worker ends with exactly one report in the format its brief names. Evidence is the command, its exit code and the relevant lines of its output from this run, redacted: never include secrets, tokens, environment dumps or unrelated local paths. Keep reports short: no narrative, no restated brief. Reports live in the run's reports directory under the ignored `plans/`; never copy them or raw transcripts into tracked files.
+
+## Result rule
+
+Each required check, and each gate, is PASS, FAIL or NOT RUN. Precedence, highest first:
+
+1. Any required check or gate FAIL: the result is FAIL.
+2. Otherwise, any required check or gate NOT RUN (including a stale or invalid result, a missing worker, or a comparison that could not run): the result is PARTIAL.
+3. Otherwise, a blocking finding the owner explicitly accepted: the result is PASS, listed with "accepted by the owner" and the owner's quoted words.
+4. Otherwise: PASS.
+
+Optional checks are reported separately and never change the result. A file that went missing or a check that could not run is never a PASS.
+
+## Builder report
+
+```text
+Location: <output of git rev-parse --show-toplevel> @ <output of git rev-parse HEAD> on <output of git symbolic-ref --short HEAD>
+Status: DONE | PARTIAL | BLOCKED
+Changed files (new files included):
+- <path>: added | modified | deleted; <one line on why>
+Self-checks (labelled; they never replace the test or review gate):
+- <command>: <exit code>; <key output lines>
+Not done: <scope items not done and why, or "none">
+Fix items (fix skill only):
+- <item id>: fixed (<files>) | not fixed (<why>) | disputed (<why>)
+Missing inputs and questions: <for the lead to relay, or "none">
+```
+
+## Tester report
+
+```text
+Location: <toplevel> @ <HEAD> on <branch>
+Candidate: <C from the brief, as "<tree first 12>/<evidence id>">
+Declared generated outputs: <paths the plan says the checks write (they must be ignored by git, and are not part of the candidate identity), or "none">
+Checks:
+| # | Check | Required | Command | Result | Evidence |
+|---|---|---|---|---|---|
+| 1 | <name> | yes/no | <exact command> | PASS/FAIL/NOT RUN | <exit code; key output lines> |
+Result: PASS | PARTIAL | FAIL (by the result rule)
+Not run: <check: reason, and what would let it run>
+Failures: <check: first failing assertion or error, with file:line when known>
+Files created or changed by the checks that git does not ignore: <paths, or "none">; never delete or revert them
+Edits: none. No test or source file was edited.
+```
+
+## Review report
+
+Severity scale:
+
+- **Critical**: data loss, a security hole, or the change cannot work.
+- **High**: an acceptance criterion is not met, or behavior is wrong in a common case.
+- **Medium**: wrong in an edge case, a missing test for new behavior, or a scope or contract deviation.
+- **Low**: maintainability or clarity problem with no behavior impact.
+- **Info**: an observation; no change needed.
+
+Critical, High and Medium block the review gate. Low and Info do not block; they are listed in every report until fixed, and they are never treated as accepted by the owner. A security finding of any severity is reported to the owner at once.
+
+```text
+Reviewer: portolan:code-reviewer (independent) | self-check by <author> (not the review gate)
+Location (supplied by the lead; the reviewer runs no git): base <full SHA>; branch <branch>; candidate <C as "<tree first 12>/<evidence id>">
+Paths read: <absolute paths of the diff file, the file list and every other file read>
+Not read: <refused or failed reads, which make the review NOT RUN, or "none">
+Files reviewed: <n> of <m> in the changed-file list; not reviewed: <paths and why, or "none">
+Findings:
+| ID | Severity | Category | File:line | Finding | Evidence | Suggested fix |
+|---|---|---|---|---|---|---|
+| R<round>-<n> | Critical/High/Medium/Low/Info | correctness/security/tests/scope/contract/maintainability | <path:line> | <what is wrong> | <quoted line or reasoning> | <smallest fix> |
+Previous findings (from the ledger): <id: closed (confirmed on this candidate) | not resolved | partly resolved, or "none">
+Security findings: <ids, any severity, or "none"> (listed first when the lead reads the report)
+Verdict: PASS (no open Critical, High or Medium) | FAIL
+```
+
+## Debugger report
+
+```text
+Location: <toplevel> @ <HEAD> on <branch>
+Symptom: <as reported, with the reproduction command>
+Reproduced: yes (<command>; <key output>) | no (<what was tried>)
+Hypotheses tested:
+- <hypothesis>: <command or file:line read>; confirmed | ruled out
+Root cause: <file:line and mechanism>; confirmed by <evidence> | hypothesis only
+Fix: applied (<files>; within the brief's scope) | proposed (<sketch>) | none
+Verification: <command>: <result>
+Missing inputs and questions: <or "none">
+```
+
+## Planner report
+
+```text
+Plan: <path> (not committed)
+Phases:
+1. <phase>: <one line>
+Open questions (owner-question format):
+1. <question>
+Assumptions:
+- <assumption>: reversible | needs owner approval
+Scout: used (<one-line summary>) | failed (<questions the lead should scout>) | not needed
+```
+
+## Cook end report
+
+```text
+Topic: <topic>
+Base: <full SHA> (<what it is, such as HEAD of feature-x>)
+Branch and worktree: <branch> at <path>
+Ignore lines added to .gitignore: <lines, or "none">; .gitignore dirty before cook: yes | no; not committed, and stays out of commits unless the owner separately authorizes it
+Input set: <set id>; each input: <path>, sha256 <first 12>, read in the worktree | in place | from a copy <path>
+Reports directory: <path> (local: plans/ is ignored; never staged)
+Candidate C: base <full SHA>; tree <full id>; evidence id <id>; candidate.patch sha256 <full>; files.txt sha256 <full>
+Candidate files: <n> (list: <files.txt path>); excluded input paths: <list or "none">
+Index audit: clean | <staged entries>
+Ignored outputs created by the checks (not part of the candidate identity): <paths, or "none">
+Final checks: tripwire against the baseline <exit code>; verify-inputs <exit code>; candidate check against C <exit code>
+Setup check: tripwire against the pre-setup snapshot <exit code>
+Gates:
+| Gate | Result | Fix rounds used | Evidence |
+|---|---|---|---|
+| test | PASS/FAIL/NOT RUN | <n>/3 | <report path> |
+| review | PASS/FAIL/NOT RUN | <n>/3 | <report path> |
+Result: PASS | PARTIAL | FAIL (by the result rule)
+Outstanding findings: <id, severity, status, one line; Low and Info included; or "none">
+Accepted by the owner: <blocking finding id and the owner's quoted words; or "none">
+Handoff: <handoff file in the reports directory> (read-only; it grants nothing); commit eligibility, commit, push, merge, pull request and cleanup belong to a separate, owner-authorized git workflow
+Questions for the owner: <or "none">
+```
+
+## Cook NOT RUN report
+
+Used when cook ends without a gated candidate. It has no candidate, no gate table and no handoff.
+
+```text
+Topic: <topic>
+Result: NOT RUN
+Stopped at: <step>; reason: setup problem | path or branch collision | tracked files under .portolan/ or plans/ | ignore setup not possible or changed since confirmation | actual path not ignored | no authorizer | access refused | tripwire or input check failed or could not run | unsupported path | no candidate
+What failed: <the access, check or command, its exit code, and the helper's one-line reason, redacted>
+Created so far: <nothing | .gitignore lines, W, BR and the reports directory, all kept and uncommitted; nothing belonging to another run was touched>
+Base and inputs: <B and the set id if pinned, or "not pinned">
+What would let it run: <one or two lines>
+Questions for the owner: <or "none">
+```

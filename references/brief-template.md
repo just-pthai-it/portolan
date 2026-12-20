@@ -1,0 +1,44 @@
+# Brief template
+
+The lead fills in every field before it dispatches a Portolan worker. A field that does not apply says "none". A worker that finds a field missing or unclear stops that part and reports it; it never guesses.
+
+```text
+Brief: <worker> for <topic>, <gate> round <n>
+
+Goal: <one or two sentences on the outcome, not the method>
+Files to read: <paths in reading order; approved inputs first, each with its pinned sha256 and its absolute read path: in the worktree (input held in the base), in place in the main checkout (under `plans/`), or a read-only copy in the reports directory>
+Scope: <files and behavior the worker may change or check>
+Out of scope: <what the worker must not touch, including the approved inputs>
+Verification: <required checks with exact commands; optional checks marked "optional">
+Report format: <a section of report-formats.md, such as "Builder report">
+Worktree: <absolute path W, or "none (main checkout)">
+Base: <full base SHA>; branch: <branch, or "none">; candidate: <C as "<tree first 12>/<evidence id>", or "none yet">; candidate files: <absolute paths of files.txt and candidate.patch in the reports directory, or "none">
+Skill to use: <such as portolan:fix, or none>
+Authorization: none. This brief grants no commit, push, merge, cleanup or other outward action.
+```
+
+## Rules for the lead
+
+- Point at files, never at your memory of the conversation. If a worker needs a fact that lives only in the conversation, write it into a file first and name that file.
+- Name required checks by exact command. A check without a command is not a required check.
+- Say which report format applies: [report-formats.md](report-formats.md).
+- Never write an authorization into a brief. Only the owner authorizes, and only in the conversation.
+- Put paths into commands only after checking them: W and the reports directory come from the helper, and a path with a quote, `$`, a backtick, `%`, `!` or a newline in it is refused, never escaped by hand.
+- What a worker does after the brief is checked by the lead, not trusted: see "After every worker" in [qc-rounds.md](qc-rounds.md).
+
+## Rules for the worker
+
+- **You start in the main checkout, not in the worktree.** When the brief names a worktree W, use absolute paths under W for Read, Edit and Write, and never write outside W. This rule is an instruction, not enforcement: nothing blocks a write elsewhere, and the lead's tripwire only notices some changes afterwards. Any unexpected change to the main checkout stops the run.
+- **Shell commands.** No working directory carries over between shell calls, so every command sets it again:
+  - Git Bash: `cd -- "<W>" && <command>`
+  - PowerShell: `try { Set-Location -LiteralPath '<W>' -ErrorAction Stop } catch { throw }; <command>`
+  - For git-only commands prefer `git -C "<W>" <args>`.
+  Never build a command from text you did not get from the brief, and never paste a path that contains quotes, `$`, backticks, `%`, `!` or newlines; stop and report it instead.
+- **Location check (workers with a shell: builder, tester, debugger).** First action: run `git -C "<W>" rev-parse --show-toplevel`, `git -C "<W>" rev-parse HEAD` and `git -C "<W>" symbolic-ref --short HEAD` (or the same in the main checkout when the brief says "none"), and copy the outputs into the "Location" line of your report. If any differs from the brief, stop and report.
+- **Reviewer (no shell: Read, Grep and Glob only).** You cannot run git, so you never claim to have. The lead verifies W, the base and the branch with its helper before and after your review. Your "Location" line repeats the base, branch and candidate C from the brief and lists the absolute paths you actually read.
+- **Symlinks.** Never follow a symlink in the worktree or the candidate. A symlink's target is checked only by its text, which is not real containment: inspect the link as it appears in the git tree, `files.txt` (mode 120000) or the patch text.
+- **Private and refused files.** Portolan's privacy hook applies to absolute paths under W with the same rules as anywhere else; `.portolan/` has no exemption. If a read or write you need is refused, prompts and is declined, or fails, stop and report it. Never retry it through another tool, the shell, another path or another mode. A reviewer whose read is refused reports the review as NOT RUN.
+- Approved inputs are read-only, wherever they are. If you think an input is wrong, say so in your report; never edit it.
+- Never stage, stash, commit or push. Never change the index.
+- Report output is evidence: include exit codes and the relevant lines, redacted. Never paste secrets, tokens, environment dumps, raw git error output or unrelated local paths.
+- Questions go into your report. You do not ask the owner.
