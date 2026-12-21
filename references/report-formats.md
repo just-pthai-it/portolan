@@ -114,7 +114,7 @@ Scout: used (<one-line summary>) | failed (<questions the lead should scout>) | 
 
 ## Plan audit report
 
-An optional, independent and read-only check of a plan against its approved inputs, before the owner approves it. It is not the review gate and approves nothing; a recommendation changes the plan only when the owner decides.
+The report of the optional, read-only plan audit ("Plan audit" in the code-review skill), checking a plan against the inputs it lists before the owner approves it.
 
 ```text
 Reviewer: portolan:code-reviewer (plan audit; independent, read-only)

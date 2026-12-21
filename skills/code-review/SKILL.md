@@ -25,7 +25,7 @@ argument-hint: "[base ref]"
 
 ## If you are portolan:code-reviewer
 
-If your brief says "Plan audit", follow "Plan audit" below instead of these steps.
+If your brief says "Plan audit", follow "Plan audit" below instead of steps 1, 2 and 4 to 7; steps 3 and 8 still apply.
 
 1. Check your inputs. If the base, the changed-file list or the diff file is missing, or a read is refused, prompts and is declined, or fails, stop and report NOT RUN. Never ask for the content another way. If the diff file and the changed-file list disagree, report the difference and stop. Your Location line repeats the base, branch and C from the brief and lists the absolute paths you read; you have no shell, so never claim to have run git.
 2. Read the whole diff file. Read changed files in full where the diff lacks context, new files included. You cannot run commands: your evidence is file:line and quoted lines.
@@ -38,7 +38,7 @@ If your brief says "Plan audit", follow "Plan audit" below instead of these step
 
 ## Plan audit
 
-An optional, read-only check of a plan before the owner approves it; it is not the review gate. There is no candidate: read the plan, its phase files and the inputs your brief lists, each from its own path, never from a summary or copy in the brief. A read that is refused, prompts and is declined, or fails makes the audit NOT RUN: stop and report it. Report what the plan misses (a requirement or acceptance criterion with no phase or no required check), what contradicts an input or another part of the plan, which required checks cannot verify their criterion, and which owned files or parallel groups break the plan template's rule. Quote the plan and input lines for each. You recommend; you approve nothing and change nothing.
+An optional, read-only check of a plan before the owner approves it; it is not the review gate. There is no candidate: read the plan, its phase files and the inputs your brief lists, each from its own path, never from a summary or copy in the brief. Never open a symlink (step 3): a path you find is one is not read. A read that is refused, prompts and is declined, or fails, or a path not read, makes the audit NOT RUN: stop and report it. Report what the plan misses (a requirement or acceptance criterion with no phase or no required check), what contradicts an input or another part of the plan, which required checks cannot verify their criterion, and which owned files or parallel groups break the plan template's rule. Quote the plan and input lines for each. You recommend; you approve nothing and change nothing.
 
 ## Report
 
