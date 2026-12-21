@@ -104,6 +104,7 @@ Phases:
 1. <phase>: <one line>
 Open questions (owner-question format):
 1. <question>
+Pending gaps (Inputs table rows): <missing input: phases that wait> | none
 Assumptions:
 - <assumption>: reversible | needs owner approval
 Scout: used (<one-line summary>) | failed (<questions the lead should scout>) | not needed

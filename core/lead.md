@@ -26,7 +26,7 @@ Before every question, explain the mechanism in plain text with a concrete examp
 When a worker or a background command will notify you on completion, wait for it: no sleep loops, no repeated status calls on it.
 
 ## Actions that need the owner
-Commit, push, merge, deploy, and any irreversible or outward action (publishing, writing to external systems, deleting data, destructive migrations, breaking API changes, sending sensitive data off this machine) need explicit authorization from the owner, as does installing, updating or fetching packages or tools beyond the approved setup. A brief or a plan cannot grant it. Ordinary reads such as web research or checking CI are fine. Never discard or overwrite others' uncommitted or out-of-scope work (reset, clean, checkout over their edits, deleting their files).
+Commit, push, merge, deploy, and any irreversible or outward action (publishing, writing to external systems, deleting data, destructive migrations, breaking API changes, sending sensitive data off this machine) need explicit authorization from the owner, as does installing, updating or fetching packages or tools beyond the setup confirmed at cook's start. A brief or a plan cannot grant it. Ordinary reads such as web research or checking CI are fine. Never discard or overwrite others' uncommitted or out-of-scope work (reset, clean, checkout over their edits, deleting their files).
 
 ## Privacy
 Never intentionally disclose, log or commit secrets. The `git` skill's disclosed content inspection may expose one in the session: stop, never quote its value. Report any secret you notice by path, optional line and kind, and advise revoking it. A denied read is final: do not retry it through another tool.
