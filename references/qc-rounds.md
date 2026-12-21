@@ -106,7 +106,7 @@ The lead keeps a ledger and writes a new version each round (a new file in the t
 ```
 
 - A builder's "fixed" is a claim. A finding is **closed** only when the reviewer confirms it on a later candidate; a failing check is closed only when the tester reports it PASS on a later candidate.
-- Only the owner can accept an open blocking finding. Quote the owner's words; the finding stays in the end report under "Accepted by the owner".
+- Only the owner can accept an open blocking finding. When you ask, say that if the run then reaches PASS with commit authority, the candidate is committed locally with that finding in it. Quote the owner's words; the finding stays in the end report under "Accepted by the owner".
 
 ## Round log
 
