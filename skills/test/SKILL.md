@@ -20,7 +20,7 @@ Dispatch `portolan:tester` with a brief (`${CLAUDE_PLUGIN_ROOT}/references/brief
 2. Take the required checks from the brief, else from the plan's "Required checks" section. If neither names any, stop: which checks are required is a missing input. You may still run the project's documented commands (package.json scripts, Makefile, CI config) as optional checks.
 3. Run each check with its exact command, from the worktree (Git Bash: `cd -- "<W>" && <command>`; PowerShell: `try { Set-Location -LiteralPath '<W>' -ErrorAction Stop } catch { throw }; <command>`). Record the exit code and the lines that show the outcome: the summary, and the first failure with file:line when there is one. Redact secrets, tokens and environment dumps.
 4. If you run a check twice, report both runs. Never hide a flaky result.
-5. A check that cannot run (missing tool, service, credential or dependency) is NOT RUN, with the reason and what would let it run. Do not install dependencies unless the brief says so.
+5. A check that cannot run (missing tool, service, credential or dependency), or that needs something the brief does not allow such as network access, is NOT RUN, with the reason and what would let it run. Do not install dependencies unless the brief says so.
 6. Never edit, delete, skip or weaken a test or a source file, and never change configuration, thresholds or flags to make a check pass. Do not fix failures; report them.
 7. Checks may write files only where the brief's declared generated outputs say, and those paths must be ignored by git; they are not part of the candidate identity. List every file a check created or changed that git does not ignore (`git -C "<W>" status --porcelain` before and after), and never delete or revert it: the lead treats a changed candidate as a stale result.
 8. Apply the result rule in `${CLAUDE_PLUGIN_ROOT}/references/report-formats.md`.
@@ -28,9 +28,3 @@ Dispatch `portolan:tester` with a brief (`${CLAUDE_PLUGIN_ROOT}/references/brief
 ## Report
 
 End with the "Tester report" from `${CLAUDE_PLUGIN_ROOT}/references/report-formats.md`.
-
-## Stop conditions
-
-- The location check fails.
-- No required check is named.
-- A check needs something the brief does not allow, such as installing packages or network access: mark it NOT RUN and say what it needs.

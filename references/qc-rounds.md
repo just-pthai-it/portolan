@@ -48,7 +48,7 @@ When the lead consolidates a round's findings into the ledger, it gives every fi
 - `decide`: every other Low or Info finding. It waits for the owner's batch at the end of the run.
 - `none`: a row that reports no defect, such as a confirmation that an acceptance criterion is met, or praise. It needs no action: it is never `decide`, never goes into a fix list or the batch, and closes at once. Reviewers list confirmations on their own line, not as findings; one that arrives in the findings table anyway is recorded as `none`. If the row names anything to change, however small, it is a finding: sort it as above.
 
-The reviewer's suggested fix is one input to this choice, not the choice itself, and the review report format does not change apart from its Confirmations line. The builder fixes only what the lead puts on its fix list. A severity is never lowered to close a round or end the run, and a Low or Info finding is never dropped by the lead: each one stays in the ledger with its evidence until it is closed or the owner has chosen what happens to it.
+The reviewer's suggested fix is one input to this choice, not the choice itself. The builder fixes only what the lead puts on its fix list. Every finding stays in the ledger with its evidence until it is closed or the owner has chosen what happens to it.
 
 **Fix now** needs all of these:
 
@@ -78,8 +78,7 @@ When no further fix round will run, and before the end report, the lead puts eve
 4. **File in an external tracker**: an outward action. The lead files only after the owner explicitly authorizes that filing, and never on its own.
 5. **Drop**.
 
-- Only the owner's choices are recorded, with the owner's quoted words, in the round log and in the next ledger version. The lead never tracks, files, drops or accepts an item on its own call. An item the owner does not answer stays open.
-- During a cook run `plans/<topic>/decisions.md` is a pinned input, so items to track are added to it only after the run's final checks.
+- Only the owner's choices are recorded, with the owner's quoted words, in the round log and in the next ledger version. An item the owner does not answer stays open.
 - When no owner can answer (a headless run), the batch is not asked: every `decide` item stays open and listed in the end report, and nothing is written for it.
 
 ## Findings ledger
@@ -98,9 +97,7 @@ The lead keeps a ledger and writes a new version each round (`findings-r<N>.md` 
 ```
 
 - A builder's "fixed" is a claim. A finding is **closed** only when the reviewer confirms it on a later candidate; a failing check is closed only when the tester reports it PASS on a later candidate.
-- The lead records and relays every finding. It never dismisses, waives or downgrades one, and never tracks, files or drops one without the owner's choice.
 - Only the owner can accept an open blocking finding. Quote the owner's words; the finding stays in the end report under "Accepted by the owner".
-- Low and Info findings do not block the review gate. They stay listed, with their evidence, until closed or until the owner has chosen what happens to them, and they are never treated as accepted by the owner.
 
 ## Round log
 

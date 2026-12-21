@@ -19,13 +19,7 @@ An input gate says what must exist, approved, before work of a given kind starts
 
 ## When an input is missing
 
-- Stop the work that depends on it, not unrelated work. Say what is missing and who can supply it.
-- Never fill the gap with a guess: no invented requirements, endpoints, business rules, permissions or approvals.
-- Ask in the owner-question format: [owner-questions.md](owner-questions.md).
-
-## What needs no approval
-
-Reversible implementation choices inside the agreed scope: internal names, file layout, helper functions, test structure. Record notable ones in the report.
+The lead core's inputs gate applies: only the dependent work stops, and nothing is guessed. Ask the owner in the owner-question format: [owner-questions.md](owner-questions.md).
 
 ## Local files: `plans/` and `.portolan/`
 
@@ -40,5 +34,5 @@ Plans, task decisions, reports and cook's worktrees are private and stay local. 
 ## Output gates
 
 - Required checks: the plan's verification commands, run by the tester on the candidate. Result rule: [report-formats.md](report-formats.md).
-- Review: an independent review by portolan:code-reviewer. The author's self-check is labelled as one and never replaces it. No reviewer means the review gate is NOT RUN; no tester means the test gate is NOT RUN.
-- Fix rounds and escalation: [qc-rounds.md](qc-rounds.md).
+- Review: an independent review by portolan:code-reviewer.
+- Fix rounds, escalation and missing workers: [qc-rounds.md](qc-rounds.md).

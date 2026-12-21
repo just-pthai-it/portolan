@@ -1,12 +1,12 @@
 # Owner questions
 
-Only the lead asks the owner. Workers put their questions in their reports, and the lead relays them in this format.
+The lead relays workers' questions to the owner in this format, and asks its own the same way.
 
 ## Format
 
 ```text
 **<Short title>**
-<The mechanism in one or two lines, with a real example from the current work.>
+<The mechanism, with a real example from the current work.>
 1. <Option>: complete fix | workaround. <What follows from it.>
 2. <Option>: complete fix | workaround. <What follows from it.>
 Recommended: <number>, because <reason>.
@@ -14,11 +14,11 @@ Recommended: <number>, because <reason>.
 
 ## Rules
 
-- Two to four options. Mark exactly one recommendation. The end-of-run batch of `decide` findings is the exception: it has its own fixed choices ("End-of-run batch" in [qc-rounds.md](qc-rounds.md)).
+- When there are real options, give two to four and mark exactly one recommendation; never invent options to fill the format. The end-of-run batch of `decide` findings is the exception: it has its own fixed choices ("End-of-run batch" in [qc-rounds.md](qc-rounds.md)).
 - Say for each option whether it is a complete fix or a workaround.
-- One decision per question. Batch independent questions in one message, numbered.
-- Never ask what the approved inputs already answer. Never offer an option that invents a requirement, endpoint, business rule, permission or approval.
-- Silence is not an answer. If no answer can arrive (a non-interactive run, a scheduled task, CI), stop and report the question as the outcome. For the end-of-run batch, the items stay open in the end report and nothing is written.
+- One decision per question. How many questions go in one message depends on the skill: the brainstorm skills ask one question per message and wait; elsewhere, independent questions may share one numbered message, and cook's end-of-run batch is always one message.
+- Never ask what the approved inputs already answer.
+- Silence is not an answer. If no answer can arrive (a non-interactive run, a scheduled task, CI), stop and report the question as the outcome.
 - Record the owner's answer where the work needs it: an entry in `plans/<topic>/decisions.md` outside a cook run (scope, approver, date, and a non-sensitive quote or reference; sanitize anything that could land in a tracked file), or the round log in the run's reports directory during a cook run. That directory is local (`plans/` is ignored), so the owner's words can be quoted there for any approval or accepted finding.
 
 ## Example

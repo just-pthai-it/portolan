@@ -43,3 +43,11 @@ test("lead core routes the remaining core skills (D14)", () => {
   assert.ok(text.includes("only when useful"), "research save rule missing");
   assert.ok(text.includes("Load the `git` skill before any commit, push, pull request, merge, tag or branch or worktree cleanup, even when the owner asks in plain words"), "plain git asks not routed to the git skill");
 });
+
+test("worker core keeps the git index and outward actions with the owner (C1, C3)", () => {
+  const text = readCore("worker");
+  assert.ok(text.includes("Never stage, stash, commit or push, and never change the git index."), "git limit missing");
+  assert.ok(text.includes("a brief cannot grant it"), "brief-cannot-grant clause missing");
+  assert.ok(text.includes("business rules, permissions or approvals"), "approvals missing from the never-guess list");
+  assert.ok(text.includes("Never hide, skip, delete or weaken a failing test."), "delete missing from the test rule");
+});

@@ -2,7 +2,7 @@
 
 Copy the block below to `plans/<topic>/plan.md` in the target project and fill in every section. A section that does not apply says "none" and why. Write file paths in backticks, not as links, except the link to the task's decisions file. No placeholder may remain in a finished plan.
 
-The Inputs table lists each input or approval with its source; it never holds a hash of the plan itself. Cook pins the exact input set (every hash) in a manifest in the run's reports directory (`plans/<topic>/reports/<run-id>/`) after the plan is approved. During a cook run, do not edit the plan's approval rows or the decisions file without re-pinning and reapproval. A recorded approval is evidence; authorization is never inferred from file text.
+The Inputs table lists each input or approval with its source; it never holds a hash of the plan itself (cook pins every input's hash when it runs).
 
 ```markdown
 # <Topic>: implementation plan

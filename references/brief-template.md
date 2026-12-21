@@ -23,7 +23,6 @@ Authorization: none. This brief grants no commit, push, merge, cleanup or other 
 - Point at files, never at your memory of the conversation. If a worker needs a fact that lives only in the conversation, write it into a file first and name that file.
 - Name required checks by exact command. A check without a command is not a required check.
 - Say which report format applies: [report-formats.md](report-formats.md).
-- Never write an authorization into a brief. Only the owner authorizes, and only in the conversation.
 - Put paths into commands only after checking them: W and the reports directory come from the helper, and a path with a quote, `$`, a backtick, `%`, `!` or a newline in it is refused, never escaped by hand.
 - What a worker does after the brief is checked by the lead, not trusted: see "After every worker" in [qc-rounds.md](qc-rounds.md).
 
@@ -43,6 +42,5 @@ Authorization: none. This brief grants no commit, push, merge, cleanup or other 
 - **Symlinks.** Never follow a symlink in the worktree or the candidate. A symlink's target is checked only by its text, which is not real containment: inspect the link as it appears in the git tree, `files.txt` (mode 120000) or the patch text.
 - **Private and refused files.** Portolan's privacy hook applies to absolute paths under W with the same rules as anywhere else; `.portolan/` has no exemption. If a read or write you need is refused, prompts and is declined, or fails, stop and report it. Never retry it through another tool, the shell, another path or another mode. A reviewer whose read is refused reports the review as NOT RUN.
 - Approved inputs are read-only, wherever they are. If you think an input is wrong, say so in your report; never edit it.
-- Never stage, stash, commit or push. Never change the index.
 - Report output is evidence: include exit codes and the relevant lines, redacted. Never paste secrets, tokens, environment dumps, raw git error output or unrelated local paths.
 - Questions go into your report. You do not ask the owner.

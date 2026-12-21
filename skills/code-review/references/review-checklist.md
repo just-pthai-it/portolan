@@ -27,8 +27,7 @@ Work through every item for the candidate. An item that does not apply needs no 
 - No secret, token or credential in code, tests, fixtures or logs.
 - Input validation at trust boundaries; no injection (SQL, shell, path traversal, template).
 - Authorization checks on every new access path.
-- A new or changed symlink (mode 120000) is reviewed from its target text in the patch: where it points, and whether anything reads or writes through it. Never open it.
-- Every security finding is marked as such; the lead reports it to the owner at once.
+- A new or changed symlink (mode 120000): where its target text points, and whether anything reads or writes through it.
 
 ## Hygiene
 - New files are intended: no debug output, scratch files, stray logs or generated artifacts.
