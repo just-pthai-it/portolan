@@ -25,6 +25,8 @@ argument-hint: "[base ref]"
 
 ## If you are portolan:code-reviewer
 
+If your brief says "Plan audit", follow "Plan audit" below instead of these steps.
+
 1. Check your inputs. If the base, the changed-file list or the diff file is missing, or a read is refused, prompts and is declined, or fails, stop and report NOT RUN. Never ask for the content another way. If the diff file and the changed-file list disagree, report the difference and stop. Your Location line repeats the base, branch and C from the brief and lists the absolute paths you read; you have no shell, so never claim to have run git.
 2. Read the whole diff file. Read changed files in full where the diff lacks context, new files included. You cannot run commands: your evidence is file:line and quoted lines.
 3. Never follow a symlink. A changed symlink (mode 120000 in the changed-file list) is reviewed from its target text in the patch; a symlink already in the worktree is not opened. The helper's target check is lexical, not real containment.
@@ -34,6 +36,10 @@ argument-hint: "[base ref]"
 7. On a re-review, state for each earlier finding id whether it is resolved, not resolved or partly resolved, then review the rest of the candidate.
 8. Do not edit or fix anything.
 
+## Plan audit
+
+An optional, read-only check of a plan before the owner approves it; it is not the review gate. There is no candidate: read the plan, its phase files and the inputs your brief lists, each from its own path, never from a summary or copy in the brief. A read that is refused, prompts and is declined, or fails makes the audit NOT RUN: stop and report it. Report what the plan misses (a requirement or acceptance criterion with no phase or no required check), what contradicts an input or another part of the plan, which required checks cannot verify their criterion, and which owned files or parallel groups break the plan template's rule. Quote the plan and input lines for each. You recommend; you approve nothing and change nothing.
+
 ## Report
 
-End with the "Review report" from `${CLAUDE_PLUGIN_ROOT}/references/report-formats.md`.
+End with the "Review report" from `${CLAUDE_PLUGIN_ROOT}/references/report-formats.md`, or the "Plan audit report" for a plan audit.

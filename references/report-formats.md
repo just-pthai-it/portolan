@@ -112,6 +112,23 @@ Assumptions:
 Scout: used (<one-line summary>) | failed (<questions the lead should scout>) | not needed
 ```
 
+## Plan audit report
+
+An optional, independent and read-only check of a plan against its approved inputs, before the owner approves it. It is not the review gate and approves nothing; a recommendation changes the plan only when the owner decides.
+
+```text
+Reviewer: portolan:code-reviewer (plan audit; independent, read-only)
+Plan: <path of plan.md> and <n> phase files
+Paths read: <absolute paths of every file read>
+Not read: <refused or failed reads, which make the audit NOT RUN, or "none">
+Findings:
+| ID | Kind | Where | Finding | Evidence | Recommendation |
+|---|---|---|---|---|---|
+| A<n> | coverage/contradiction/verifiability/ownership | <file and section> | <what is wrong> | <quoted plan and input lines> | <smallest change, for the owner to decide> |
+Confirmations (no defect; not findings): <one line each, or "none">
+Result: <n> findings; the owner decides on each recommendation
+```
+
 ## Cook end report
 
 ```text
