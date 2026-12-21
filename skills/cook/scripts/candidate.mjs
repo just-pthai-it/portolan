@@ -2,12 +2,15 @@
 // skills/cook/scripts/candidate.mjs
 // Dependency-free helper for the cook skill (decision D13). It checks and sets up the ignore lines
 // for `.portolan/` and `plans/`, checks that the actual paths Portolan writes are ignored and
-// untracked, pins approved inputs, creates the run's reports directory exclusively, builds and checks
-// the reviewed candidate, computes a tripwire token of the main checkout, and, for the git skill
+// untracked, pins approved inputs, creates the run directory exclusively, builds and checks the
+// reviewed candidate, computes a tripwire token of the main checkout, and, for the git skill
 // (decision D14), checks the real index and a new commit against a reviewed candidate
-// (`staged-check`). It never stages, commits or changes a branch. Layout: the worktree is
-// `.portolan/worktrees/<topic>/` and the run's reports directory is `plans/<topic>/reports/<run-id>/`,
-// both in the main checkout.
+// (`staged-check`). It never stages, commits or changes a branch. Layout, for a task folder
+// `plans/<task>/` named `YYMMDD-HHMM-<slug>`: the worktree is `.portolan/worktrees/<task>/`, the run
+// directory `plans/<task>/runs/<run-id>/` holds the machine data (input manifest and copies,
+// candidates, handoff), and reports go to the task's flat folder `plans/<task>/reports/`, all in the
+// main checkout. The `--reports` option of copy-inputs, tripwire and staged-check takes the run
+// directory.
 //
 // The candidate is a git tree. Git itself computes it: a temporary index in the output directory
 // is loaded from the base commit, `git add -A` records the final view of the worktree (tracked files
@@ -59,7 +62,10 @@ export class CandidateError extends Error {
 }
 
 const WINDOWS = process.platform === "win32";
-const TOPIC = /^[a-z0-9][a-z0-9-]*$/;
+// A task folder name: the local time the plan was created, then a kebab-case slug. An old-layout
+// plans/<topic>/ folder does not match and is refused, never guessed at.
+const TASK = /^[0-9]{6}-[0-9]{4}-[a-z0-9][a-z0-9-]*$/;
+const TASK_RULE = "the task must be a task folder name, YYMMDD-HHMM-<slug> (lowercase letters, digits and hyphens); an old plans/<topic>/ folder is not supported";
 const OID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const GIT_CONFIG = [
   "-c", "core.quotePath=false",
@@ -249,7 +255,7 @@ export function pinInputs(repo, base, branch, paths) {
     const blob = baseBlob(repo, baseSha, path);
     const inBase = blob !== null && out(git(repo, ["hash-object", "--no-filters", "--", path])).trim() === blob;
     // Where workers read it: in the worktree (exact content in the base), in place in the main
-    // checkout (under plans/, which is local), or from a read-only copy in the reports directory.
+    // checkout (under plans/, which is local), or from a read-only copy in the run directory.
     const read = inBase ? "worktree" : path.startsWith("plans/") ? "main" : "snapshot";
     inputs.push({ path, sha256: hash, inBase, read });
   }
@@ -296,7 +302,7 @@ function writeReadOnly(path, data) {
   chmodSync(path, 0o444);
 }
 
-// Writes the confirmed input set into the reports directory: the read-only manifest, plus read-only
+// Writes the confirmed input set into the run directory: the read-only manifest, plus read-only
 // copies of the inputs that are neither in the base nor under plans/. Re-pins first: any change since
 // the owner confirmed set `expectSet` is drift (exit 3).
 export function copyInputs(repo, base, branch, reports, expectSet, paths) {
@@ -363,8 +369,8 @@ function relInRepo(repo, p) {
   return r.split(sep).join("/");
 }
 
-// Checks the actual paths Portolan will write (the plan, the decisions file, the reports directory,
-// the worktree), not a placeholder: each must be ignored by git and hold nothing tracked, and no
+// Checks the actual paths Portolan will write (the plan, the decisions file, the reports folder, the
+// run directory, the worktree), not a placeholder: each must be ignored by git and hold nothing tracked, and no
 // existing component may be a symlink. A path given with a trailing "/" is a directory; git is asked
 // about the directory and about a child inside it, because a partial rule or a negation can ignore one
 // and not the other. Writes nothing.
@@ -404,32 +410,38 @@ export function pathCheck(repo, paths) {
   return { ok: results.every((r) => r.ok), paths: results };
 }
 
-// Creates the run's reports directory plans/<topic>/reports/<run-id>/ exclusively. Before anything is
-// created, the actual directory must pass pathCheck. Missing parents are created; none may be a
-// symlink. A collision stops; nothing that already exists is removed or reused.
-export function reportsInit(repo, topic) {
-  if (!TOPIC.test(topic)) throw new CandidateError("the topic must match ^[a-z0-9][a-z0-9-]*$");
+// Creates the run directory plans/<task>/runs/<run-id>/ exclusively, with inputs/ and candidates/,
+// and the task's flat reports folder plans/<task>/reports/ when it is missing (every run of the task
+// shares it; nothing in it is removed or reused). Before anything is created, both actual paths must
+// pass pathCheck. Missing parents are created; none may be a symlink. A collision stops.
+export function reportsInit(repo, task) {
+  if (!TASK.test(task)) throw new CandidateError(TASK_RULE);
   requireRoot(repo);
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*$/, "").replace("T", "-");
   const runId = `${stamp}-${randomBytes(2).toString("hex")}`;
-  const pc = pathCheck(repo, [`plans/${topic}/reports/${runId}/`]);
-  if (!pc.ok) throw new CandidateError(`the reports directory is not safe to write: ${pc.paths[0].problem}`, 3);
-  let cur = repo;
-  for (const seg of ["plans", topic, "reports"]) {
-    cur = join(cur, seg);
-    const st = lstatOrNull(cur);
-    if (st?.isSymbolicLink()) throw new CandidateError(`${show(seg)} in the reports path is a symlink`, 3);
-    if (st && !st.isDirectory()) throw new CandidateError(`${show(seg)} in the reports path is not a directory`, 3);
-    if (!st) mkdirSync(cur);
-  }
-  const reports = join(cur, runId);
+  const pc = pathCheck(repo, [`plans/${task}/reports/`, `plans/${task}/runs/${runId}/`]);
+  const unsafe = pc.paths.find((p) => !p.ok);
+  if (unsafe) throw new CandidateError(`${show(unsafe.path)} is not safe to write: ${unsafe.problem}`, 3);
+  const dirOf = (segs) => {
+    let cur = repo;
+    for (const seg of segs) {
+      cur = join(cur, seg);
+      const st = lstatOrNull(cur);
+      if (st?.isSymbolicLink()) throw new CandidateError(`${show(seg)} in the task folder path is a symlink`, 3);
+      if (st && !st.isDirectory()) throw new CandidateError(`${show(seg)} in the task folder path is not a directory`, 3);
+      if (!st) mkdirSync(cur);
+    }
+    return cur;
+  };
+  const reports = dirOf(["plans", task, "reports"]);
+  const run = join(dirOf(["plans", task, "runs"]), runId);
   try {
-    mkdirSync(reports);
+    mkdirSync(run);
   } catch (e) {
-    throw new CandidateError(`cannot create the reports directory (${e.code})`, e.code === "EEXIST" ? 3 : 2);
+    throw new CandidateError(`cannot create the run directory (${e.code})`, e.code === "EEXIST" ? 3 : 2);
   }
-  for (const d of ["inputs", "rounds"]) mkdirSync(join(reports, d));
-  return { reports, runId };
+  for (const d of ["inputs", "candidates"]) mkdirSync(join(run, d));
+  return { run, reports, runId };
 }
 
 const IGNORE_COMMENT = "# Portolan: local plans, reports and worktrees";
@@ -492,9 +504,9 @@ export function ignoreAdd(repo, lines, expectId) {
 }
 
 // Read-only setup checks before the owner confirms anything.
-export function setupCheck(repo, topic, branch, baseRef) {
+export function setupCheck(repo, task, branch, baseRef) {
   const problems = [];
-  if (!TOPIC.test(topic)) problems.push("the topic must match ^[a-z0-9][a-z0-9-]*$");
+  if (!TASK.test(task)) problems.push(TASK_RULE);
   requireRoot(repo);
   const [gitDir, common] = out(git(repo, ["rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir"])).trim().split("\n");
   if (resolve(gitDir) !== resolve(common)) problems.push("this checkout is a linked worktree; run cook from the main checkout");
@@ -512,7 +524,7 @@ export function setupCheck(repo, topic, branch, baseRef) {
   for (const rel of [".portolan", ".portolan/worktrees", "plans"]) {
     if (lstatOrNull(abs(repo, rel))?.isSymbolicLink()) problems.push(`${rel} is a symlink`);
   }
-  const worktreePath = abs(repo, `.portolan/worktrees/${topic}`);
+  const worktreePath = abs(repo, `.portolan/worktrees/${task}`);
   if (lstatOrNull(worktreePath)) problems.push("the worktree directory already exists");
   const norm = (p) => (WINDOWS ? resolve(p).toLowerCase() : resolve(p));
   // Line-based porcelain (git before 2.36 has no -z here); cook's worktree path has no newline.
@@ -521,7 +533,7 @@ export function setupCheck(repo, topic, branch, baseRef) {
     .filter((l) => l.startsWith("worktree "))
     .some((l) => norm(l.slice("worktree ".length)) === norm(worktreePath));
   if (registered) problems.push("a worktree is already registered at that path");
-  return { ok: problems.length === 0, problems, hasCommits, base, branchExists, worktreePath, reportsParent: abs(repo, `plans/${topic}/reports`), ignore: ignoreCheck(repo) };
+  return { ok: problems.length === 0, problems, hasCommits, base, branchExists, worktreePath, reports: abs(repo, `plans/${task}/reports`), runsParent: abs(repo, `plans/${task}/runs`), ignore: ignoreCheck(repo) };
 }
 
 // The index audit: cook expects HEAD at the base and nothing staged.
@@ -694,12 +706,12 @@ const h32 = (buf) => sha256(buf).slice(0, 32);
 // symbolic HEAD (the branch ref, or detached), a hash of the logical `git ls-files --stage` entries,
 // the status entries, a hash of every changed or untracked file's content, and the identity of the
 // root .gitignore (kept apart so that the one authorized setup edit can be allowed exactly). Entries
-// under the given skip paths (the current worktree and reports directory) are left out. The setup
+// under the given skip paths (the current worktree and run directory) are left out. The setup
 // scope also leaves out untracked entries under .portolan/ and plans/, because the authorized ignore
 // edit hides exactly those; it is used only for the snapshot before setup and the check right after
 // it, and its tokens start with "t1s" so the two scopes cannot be mixed. It reads the
 // main checkout only and writes nothing. It is a tripwire, not enforcement: it does not see ignored
-// files, `.portolan/` or the reports directories, changes made and reverted between two checks,
+// files, `.portolan/` or `plans/`, changes made and reverted between two checks,
 // sibling worktrees, ref changes other than HEAD, other sessions, or some submodule internals.
 export function tripwireState(repo, skipPaths = [], setup = false) {
   requireRoot(repo);
@@ -758,7 +770,7 @@ function indexDiff(worktree, tree) {
 // their NUL-terminated path list (`pathsSha256`), which is deterministic for (B, T). With `pathsOut`,
 // a passing check also writes that list, deletions included and sorted by bytes, to a new read-only
 // file for literal staging with `git --literal-pathspecs add --pathspec-from-file=<file>
-// --pathspec-file-nul`. The file must lie directly in `reports` (the run's reports directory, an
+// --pathspec-file-nul`. The file must lie directly in `reports` (the run directory, an
 // existing real directory, not a symlink, outside the worktree by its real path), must not exist yet,
 // and is created exclusively and made read-only (if that fails, it is removed and the result is NOT RUN); the list comes from B and T, never from the display-oriented files.txt.
 export function stagedCheck(worktree, base, tree, branch, expect, pathsOut = null, reports = null) {
@@ -766,7 +778,7 @@ export function stagedCheck(worktree, base, tree, branch, expect, pathsOut = nul
   if (!OID.test(base ?? "")) throw new CandidateError("--base needs a full commit id");
   if (!OID.test(tree ?? "")) throw new CandidateError("--tree needs a full tree id");
   if (pathsOut !== null && !isAbsolute(pathsOut)) throw new CandidateError("--paths-out needs an absolute path");
-  if (pathsOut !== null && (reports === null || !isAbsolute(reports))) throw new CandidateError("--paths-out needs --reports, the absolute path of the run's reports directory");
+  if (pathsOut !== null && (reports === null || !isAbsolute(reports))) throw new CandidateError("--paths-out needs --reports, the absolute path of the run directory");
   requireRoot(worktree);
   if (pathsOut !== null) {
     if (relInRepo(worktree, reports) !== null || relInRepo(worktree, pathsOut) !== null) throw new CandidateError("--paths-out and --reports must be outside the worktree");
@@ -891,7 +903,7 @@ export function run(argv) {
   };
   switch (cmd) {
     case "setup-check": {
-      const r = setupCheck(need("repo"), need("topic"), need("branch"), opts.base ?? "HEAD");
+      const r = setupCheck(need("repo"), need("task"), need("branch"), opts.base ?? "HEAD");
       return { result: r, code: r.ok ? 0 : 3 };
     }
     case "pin-inputs":
@@ -909,7 +921,7 @@ export function run(argv) {
       return { result: r, code: r.ok ? 0 : 3 };
     }
     case "reports-init":
-      return { result: reportsInit(need("repo"), need("topic")), code: 0 };
+      return { result: reportsInit(need("repo"), need("task")), code: 0 };
     case "copy-inputs":
       return { result: copyInputs(need("repo"), need("base"), need("branch"), need("reports"), need("expect-set"), paths), code: 0 };
     case "verify-inputs": {
