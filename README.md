@@ -46,7 +46,7 @@ After a shell update, run `/reload-plugins` in an open session, or restart it. A
 | `/portolan:fix` | you or Claude | Scoped fixes for listed failures and findings. |
 | `/portolan:debug` | you or Claude | Root cause from evidence; small bugs inline, larger ones through `portolan:debugger`. |
 | `/portolan:git` | you or Claude | Commits a reviewed cook candidate or other work, pushes, opens or merges a pull request, cleans up a cook worktree, or cuts a release in your project's own convention. Every step waits for your explicit yes; it never force-pushes, rewrites history or skips hooks. |
-| `/portolan:docs` | you or Claude | Updates the documentation a change needs, in your project's conventions. Inside cook, docs are part of the candidate and reviewed with it. |
+| `/portolan:docs` | you or Claude | Updates the documentation a change needs, in your project's conventions. Inside cook, docs are part of the candidate and reviewed with it. `/portolan:docs init` creates the missing files of a starting doc set under `docs/` from what your repository shows, never overwrites an existing doc, marks what it cannot tell as open questions, and commits nothing. |
 | `/portolan:research` | you or Claude | Web and documentation research by the built-in general-purpose agent. Queries carry no private names or paths, and every material claim comes with its source and access date. |
 | `/portolan:brainstorm-features` | you or Claude | Works out with you what to build, one question at a time, and records the decisions in `plans/<topic>/decisions.md`, then ends by suggesting `/portolan:plan` (or `brainstorm-technical` first). |
 | `/portolan:brainstorm-technical` | you or Claude | Works out with you how to build it, one question at a time, and ends by suggesting `/portolan:plan`. |
@@ -94,6 +94,8 @@ privacy-block checks this config before it reads its input: when it is turned of
 
 It is a confirmation step, not a security boundary (see the trust assumption above).
 
+In short: privacy-block covers `Read` and `Grep` only. Bash and PowerShell commands, a directory-wide `Grep` without a protected literal glob, and `Edit` or `Write` are not covered by this plugin; Claude Code's normal permissions still apply to them. Shell coverage is deferred to v0.2.
+
 - It returns "ask" in every permission mode. Whether Claude Code shows the prompt under `bypassPermissions` is not guaranteed by the docs.
 - The prompt reason is generic and never repeats the path; the permission prompt already shows the target.
 - Matching is lexical. A relative path is resolved against the session's working directory, and `.` and `..` are normalized, but the file system is not consulted: a renamed or symlinked secret file is not detected.
@@ -120,7 +122,7 @@ It is a lexical heuristic for `Grep` and `Glob` only, and its heads-up is for Cl
     npm run check     # custom static checks
     claude plugin validate . --strict
 
-`npm run check` checks that hook targets, `${CLAUDE_PLUGIN_ROOT}` paths and relative Markdown links (inline and reference-style) in the plugin's Markdown name existing files. Paths written only in inline code (backticks) or in HTML are not checked.
+`npm run check` checks that hook targets, `${CLAUDE_PLUGIN_ROOT}` paths and relative Markdown links (inline and reference-style) in the plugin's Markdown name existing files. Paths written only in inline code (backticks) or in HTML are not checked. It also reports a reference file that no core, agent, skill or other reference links; `references/skill-index.md` is the one deliberate exception, a lookup for maintainers that nothing loads.
 
 Manual checks before a release: `docs/smoke-checklist.md`.
 

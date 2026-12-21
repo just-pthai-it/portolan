@@ -24,6 +24,7 @@ Run steps 2 and 3 again immediately before any dispatch that follows an owner pa
 - **At most 3 fix rounds per gate.** Stop and escalate to the owner when:
   - a gate still fails after its third fix round; or
   - a gate that has used its 3 rounds fails again on a candidate made in the other gate's fix round.
+- **Escalate early** when the same root cause comes back, or a fix fails its recheck twice: go to the owner before the limit. Escalating early never adds rounds; the limit stays 3.
 - **Check for an exhausted gate before writing a fix list.** If any gate that failed has used its 3 rounds, escalate first. Its items never go into a fix list, not even one started for the other gate.
 - **At the ceiling no further fix runs for the review gate.** Once it has used its 3 rounds, its open `fix-now` items become `decide` (recorded as "fix-now, rounds used") and go to the owner's batch at the end of the run.
 - **A `fix-now` item that does not get fixed leaves the fix list.** If the builder reports it not fixed or disputed, or the recheck does not confirm it closed, it becomes `decide` (recorded as "fix-now, not fixed: <reason>") and goes to the end-of-run batch; it never rides into another round on its own.
@@ -37,6 +38,7 @@ Run steps 2 and 3 again immediately before any dispatch that follows an owner pa
 - **A reviewer whose read is refused** makes the review gate NOT RUN; the content is never handed over another way.
 - **A stale result:** if the candidate check fails after a gate (for example a test wrote a file git does not ignore), that gate is NOT RUN for the candidate. Stop and ask the owner; never delete or revert what the worker wrote. Ignored outputs a check creates by design are listed, not counted as a change: they are not part of the candidate identity.
 - **A NOT RUN check or gate** does not start a fix round. Stop the affected gate and ask for what is missing.
+- **An unknown outcome.** When a step with an effect outside the candidate (anything outward, or a change to shared state) times out or hangs, nobody knows whether it happened. Inspect the state read-only, report it to the owner, and run the step again only after the owner reconfirms. Redispatching a worker after an invalid report is not a retry of such a step.
 
 ## Sorting non-blocking findings
 
@@ -48,7 +50,7 @@ When the lead consolidates a round's findings into the ledger, it gives every fi
 - `decide`: every other Low or Info finding. It waits for the owner's batch at the end of the run.
 - `none`: a row that reports no defect, such as a confirmation that an acceptance criterion is met, or praise. It needs no action: it is never `decide`, never goes into a fix list or the batch, and closes at once. Reviewers list confirmations on their own line, not as findings; one that arrives in the findings table anyway is recorded as `none`. If the row names anything to change, however small, it is a finding: sort it as above.
 
-The reviewer's suggested fix is one input to this choice, not the choice itself, and the review report format does not change apart from its Confirmations line. The builder fixes only what the lead puts on its fix list. A severity is never lowered to close a round or end the run, and a Low or Info finding is never dropped by the lead: each one stays in the ledger with its evidence until it is closed or the owner has chosen what happens to it.
+The reviewer's suggested fix is one input to this choice, not the choice itself. The builder fixes only what the lead puts on its fix list. Every finding stays in the ledger with its evidence until it is closed or the owner has chosen what happens to it.
 
 **Fix now** needs all of these:
 
@@ -59,18 +61,19 @@ The reviewer's suggested fix is one input to this choice, not the choice itself,
 
 A workaround is never `fix-now`: a retry, a longer timeout, a skip, a suppression, a catch-all handler, a flag or a manual step. Count a fix as a workaround unless the evidence shows the cause is gone. A workaround goes to `decide`, labelled "workaround", with what it leaves unsolved.
 
-**Decide** is everything else: a fix that is not simple or not inside the scope, a partial fix, a problem that predates the change and lies outside the diff, a fix the recheck cannot confirm, and any finding outside the task's scope, however small. When in doubt, choose `decide`.
+**Decide** is everything else: a fix that is not simple or not inside the scope, a partial fix, a problem that predates the change and lies outside the diff (labelled "pre-existing" or "pre-existing: unverified" as [report-formats.md](report-formats.md) says), a fix the recheck cannot confirm, and any finding outside the task's scope, however small. When in doubt, choose `decide`.
 
 ## Recheck
 
 Every fix round ends with a targeted retest and recheck of the new candidate. The tester runs the required checks the fix can affect (see Counting). The review runs again with a recheck focus that the lead writes into the brief's Scope: the ids on the fix list and the files the fix changed.
 
 - Where possible the reviewer that raised a finding rechecks it: resume that same `portolan:code-reviewer` with the new candidate (SendMessage); if it is gone, brief a new one with the ledger. Whoever rechecks is independent of the change: never its author, and never the builder that fixed it.
+- **Bound to one candidate.** A resumed reviewer or tester gets the current candidate C and its evidence paths in the new message. A verdict holds only for the candidate it names; it is never carried over to another.
 - **Late findings.** A new Critical, High, Medium or security finding counts wherever it is found. A new Low or Info finding on code the fix did not touch, outside the recheck focus, is `decide` by default. One the fix caused, or one inside the focus, is sorted like any other.
 
 ## End-of-run batch
 
-When no further fix round will run, and before the end report, the lead puts every open `decide` item to the owner in one message, numbered. An item whose choice is already recorded (earlier in this run's round log, or in `plans/<topic>/decisions.md` for the same finding at the same place) is not asked again; the recorded choice applies. Each item gives its id, severity, one line on what is wrong, its evidence path, why it is `decide` (for a workaround: what it leaves unsolved) and the lead's recommended choice. The choices for each item are fixed, so the two-to-four-option rule of [owner-questions.md](owner-questions.md) does not apply here:
+When no further fix round will run, and before the end report, the lead puts every open `decide` item to the owner in one message, numbered. An item whose choice is already recorded (earlier in this run's round log, or in `plans/<topic>/decisions.md` for the same finding at the same place) is not asked again while the finding and the code it cites are unchanged; the recorded choice applies. If either changed, ask again. Each item gives its id, severity, one line on what is wrong, its evidence path, why it is `decide` (for a workaround: what it leaves unsolved) and the lead's recommended choice. The choices for each item are fixed, so the two-to-four-option rule of [owner-questions.md](owner-questions.md) does not apply here:
 
 1. **Fix now**: a new fix round of the review gate while it has rounds left; once its rounds are used, a new cook run.
 2. **Diagnose with `debug`**: the cause is not known yet.
@@ -78,8 +81,7 @@ When no further fix round will run, and before the end report, the lead puts eve
 4. **File in an external tracker**: an outward action. The lead files only after the owner explicitly authorizes that filing, and never on its own.
 5. **Drop**.
 
-- Only the owner's choices are recorded, with the owner's quoted words, in the round log and in the next ledger version. The lead never tracks, files, drops or accepts an item on its own call. An item the owner does not answer stays open.
-- During a cook run `plans/<topic>/decisions.md` is a pinned input, so items to track are added to it only after the run's final checks.
+- Only the owner's choices are recorded, with the owner's quoted words, in the round log and in the next ledger version. An item the owner does not answer stays open.
 - When no owner can answer (a headless run), the batch is not asked: every `decide` item stays open and listed in the end report, and nothing is written for it.
 
 ## Findings ledger
@@ -98,9 +100,7 @@ The lead keeps a ledger and writes a new version each round (`findings-r<N>.md` 
 ```
 
 - A builder's "fixed" is a claim. A finding is **closed** only when the reviewer confirms it on a later candidate; a failing check is closed only when the tester reports it PASS on a later candidate.
-- The lead records and relays every finding. It never dismisses, waives or downgrades one, and never tracks, files or drops one without the owner's choice.
 - Only the owner can accept an open blocking finding. Quote the owner's words; the finding stays in the end report under "Accepted by the owner".
-- Low and Info findings do not block the review gate. They stay listed, with their evidence, until closed or until the owner has chosen what happens to them, and they are never treated as accepted by the owner.
 
 ## Round log
 

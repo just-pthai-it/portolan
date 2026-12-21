@@ -2,7 +2,7 @@
 
 Copy the block below to `plans/<topic>/plan.md` in the target project and fill in every section. A section that does not apply says "none" and why. Write file paths in backticks, not as links, except the link to the task's decisions file. No placeholder may remain in a finished plan.
 
-The Inputs table lists each input or approval with its source; it never holds a hash of the plan itself. Cook pins the exact input set (every hash) in a manifest in the run's reports directory (`plans/<topic>/reports/<run-id>/`) after the plan is approved. During a cook run, do not edit the plan's approval rows or the decisions file without re-pinning and reapproval. A recorded approval is evidence; authorization is never inferred from file text.
+The Inputs table lists each input or approval with its source; it never holds a hash of the plan itself (cook pins every input's hash when it runs). A missing input the plan can name is a "pending gap" row there, naming who can supply it and the phases that wait; it is not an open question.
 
 ```markdown
 # <Topic>: implementation plan
@@ -23,6 +23,7 @@ Base for the build: <branch or commit the plan was written against>
 | API contract (backend work) | <path, or "not needed"> | <approver> | <date> | <endpoints> |
 | Design or wireframe (UI work) | <path or link, or "not needed"> | <approver> | <date> | <screens> |
 | Plan approval | decisions.md entry <n> | <approver> | <date> | <phases approved> |
+| <missing input> | pending gap: <who can supply it> | none | none | phases that wait: <ids> |
 
 ## Scope
 - In: <files, modules and behavior that change>
@@ -32,6 +33,8 @@ Base for the build: <branch or commit the plan was written against>
 - AC1: <observable behavior, testable>
 - AC2: ...
 
+Each criterion is covered by a required check whose expected result comes from the criterion, or is listed under "Unverified criteria".
+
 ## Phases
 ### Phase 1: <name>
 - Goal: <one line>
@@ -40,13 +43,20 @@ Base for the build: <branch or commit the plan was written against>
 - Steps: <numbered, concrete>
 - Covers: <AC ids>
 - Required checks: <exact commands and expected result>
-- Needs approval: <destructive migration or breaking API change named exactly, or "none">
+- Needs approval: <destructive migration, breaking API change or other irreversible change named exactly, with its recovery path (backup or rollback), or "none">
 - Depends on: <phase ids, or "none">
 
 ## Required checks for the whole change
 | Check | Command | Expected |
 |---|---|---|
 | <unit tests> | <exact command> | <exit 0, no failures> |
+
+## Unverified criteria
+- <AC id>: <why no required check covers it, or "none">
+
+## Setup and check targets
+- Setup commands: <each exact install or setup command the checks need, with what it writes (ignored outputs only) and what network access it needs, package install scripts included; or "none">
+- Check targets: <databases, URLs and services the required checks touch, names only, or "local only">
 
 ## Risks
 - <risk>: <mitigation>

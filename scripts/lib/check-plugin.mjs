@@ -1,5 +1,7 @@
 // scripts/lib/check-plugin.mjs
 // Custom checks that `claude plugin validate` does not do (decisions D10, D13 and D14).
+// Reference files must be linked from somewhere that loads them (the maintainer rule in the
+// decision record's Next step); references/skill-index.md is the declared exception.
 // Only runtime directories are scanned; symlinks are skipped (lstat, never followed), and a
 // directory that cannot be listed is reported.
 // Hook targets, ${CLAUDE_PLUGIN_ROOT} references and relative Markdown links must be regular
@@ -565,6 +567,46 @@ function checkReferenceFiles(ctx) {
   }
 }
 
+// A reference file that nothing links is never read, so it is dead text or a hidden second source of
+// truth. Every .md under references/ and skills/<name>/references/ must be named by a
+// ${CLAUDE_PLUGIN_ROOT} path or a relative Markdown link in core, agents, skills or another
+// reference file (a self-link does not count). The skill index is the declared exception: a
+// maintainer lookup that nothing loads. Its own links do not count either, so listing a file in
+// the index never hides an orphan. Only direct links are counted: two references that link only
+// each other both pass.
+const UNLINKED_REFERENCE_EXCEPTIONS = ["references/skill-index.md"];
+
+function checkOrphanReferences(ctx) {
+  const { root, errors } = ctx;
+  const referenceFiles = walk(ctx, join(root, "references"))
+    .concat(walk(ctx, join(root, "skills")).filter((f) => toRel(root, f).split("/")[2] === "references"))
+    .filter((f) => f.endsWith(".md"))
+    .map((f) => toRel(root, f));
+  const linked = new Set();
+  for (const dir of ["core", "agents", "skills", "references"]) {
+    for (const file of walk(ctx, join(root, dir)).filter((f) => f.endsWith(".md"))) {
+      const rel = toRel(root, file);
+      if (UNLINKED_REFERENCE_EXCEPTIONS.includes(rel)) continue;
+      const text = readFileSync(file, "utf8");
+      const targets = rootRefs(text);
+      for (const target of linkTargets(text)) {
+        if (URL_SCHEME.test(target) || target.startsWith("#") || target.startsWith("$")) continue;
+        try {
+          targets.push(toRel(root, resolve(dirname(file), decodeURIComponent(target.split("#")[0]))));
+        } catch {
+          // An undecodable link is reported by checkLinks.
+        }
+      }
+      for (const target of targets) if (target !== rel) linked.add(target);
+    }
+  }
+  for (const rel of referenceFiles) {
+    if (!UNLINKED_REFERENCE_EXCEPTIONS.includes(rel) && !linked.has(rel)) {
+      errors.push(`${rel}: no core, agent, skill or other reference links this file`);
+    }
+  }
+}
+
 // `readdir` is injectable so tests can simulate a directory that cannot be listed.
 export function checkPlugin(root, { readdir = readdirSync } = {}) {
   const errors = [];
@@ -605,6 +647,9 @@ export function checkPlugin(root, { readdir = readdirSync } = {}) {
   // 6. Relative Markdown links resolve; reference files do not use ${CLAUDE_PLUGIN_ROOT}.
   checkLinks(ctx);
   checkReferenceFiles(ctx);
+
+  // 7. Every reference file is linked from somewhere that loads it, except the skill index.
+  checkOrphanReferences(ctx);
 
   return errors;
 }

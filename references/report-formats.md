@@ -13,13 +13,20 @@ Each required check, and each gate, is PASS, FAIL or NOT RUN. Precedence, highes
 
 Optional checks are reported separately and never change the result. A file that went missing or a check that could not run is never a PASS.
 
+How a check's outcome counts:
+
+- A check that fails and then passes on a rerun is FAIL (flaky). Every attempt is reported.
+- A wait limit you set yourself that runs out makes the check NOT RUN (timed out), unless a failure was already seen; a test runner's own per-test timeout is a FAIL.
+- A check that cannot run because something it needs is missing (a package, tool, service, credential or input) is NOT RUN, naming what it needs, even when the attempt exits non-zero (such as a module-not-found error); never FAIL, and nothing is installed to make it run. A real assertion failure stays FAIL. A runner skip caused by a missing input, and a tool that left no readable result, are also NOT RUN. A different check never stands in for one that could not run.
+- A failure is "pre-existing" only when the same check also fails on the base; without that run it is "pre-existing: unverified".
+
 ## Builder report
 
 ```text
 Location: <output of git rev-parse --show-toplevel> @ <output of git rev-parse HEAD> on <output of git symbolic-ref --short HEAD>
 Status: DONE | PARTIAL | BLOCKED
 Changed files (new files included):
-- <path>: added | modified | deleted; <one line on why>
+- <path>: added | modified | deleted | renamed from <old path>; <one line on why>
 Self-checks (labelled; they never replace the test or review gate):
 - <command>: <exit code>; <key output lines>
 Not done: <scope items not done and why, or "none">
@@ -97,6 +104,7 @@ Phases:
 1. <phase>: <one line>
 Open questions (owner-question format):
 1. <question>
+Pending gaps (Inputs table rows): <missing input: phases that wait> | none
 Assumptions:
 - <assumption>: reversible | needs owner approval
 Scout: used (<one-line summary>) | failed (<questions the lead should scout>) | not needed

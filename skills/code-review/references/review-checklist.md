@@ -6,6 +6,7 @@ Work through every item for the candidate. An item that does not apply needs no 
 - Each acceptance criterion the change claims is met; quote the code that meets it.
 - The change stays inside the plan's scope. Files outside the changed-file list or the plan's scope are a finding.
 - The approved inputs (plan, decision record, contracts, designs) are unchanged by the candidate.
+- Nothing presented as done is a stub or a fake; a mock the plan agreed to is labelled as one.
 
 ## Contracts and gates
 - Backend: endpoints, request and response shapes, error cases and auth match the approved contract exactly.
@@ -20,15 +21,18 @@ Work through every item for the candidate. An item that does not apply needs no 
 
 ## Tests
 - New behavior has tests that would fail without the change.
+- Tests assert the promised behavior or contract, not wording, and take their expected values from the acceptance criteria, not from the code's current output. Each acceptance criterion maps to a required check or is listed as unverified.
 - No test was deleted, skipped, weakened or loosened (thresholds, timeouts, expected values) to pass.
 - No test depends on the machine, network or time without control.
+
+## Reach
+- Trace the callers, shared state and consumers of the changed code. What you could not trace goes under "not reviewed" in your report.
 
 ## Security
 - No secret, token or credential in code, tests, fixtures or logs.
 - Input validation at trust boundaries; no injection (SQL, shell, path traversal, template).
 - Authorization checks on every new access path.
-- A new or changed symlink (mode 120000) is reviewed from its target text in the patch: where it points, and whether anything reads or writes through it. Never open it.
-- Every security finding is marked as such; the lead reports it to the owner at once.
+- A new or changed symlink (mode 120000): where its target text points, and whether anything reads or writes through it.
 
 ## Hygiene
 - New files are intended: no debug output, scratch files, stray logs or generated artifacts.
