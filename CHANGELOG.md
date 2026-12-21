@@ -18,7 +18,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Your `.gitignore`.** The first time Portolan writes under `plans/`, it asks before adding `/.portolan/` and `/plans/` (under one comment line) to the root `.gitignore`, and never commits that change.
 - **Checks.** `npm run check` also validates skill and agent frontmatter, the roster and relative links. The cook helper is tested against real git repositories, including `core.autocrlf` checkouts.
 
-### Added (remaining core skills: git, docs, research and brainstorming)
+### Added (remaining core skills: git, docs, research and brainstorming; #3)
 
 - **What changes for you.** New skills `git`, `docs`, `research`, `brainstorm-features` and `brainstorm-technical`; all 12 core skills of v0.1 are now in place. Claude may suggest or load them, but nothing that changes your repository or publishes anything (a push, a pull request, a tag) happens without your explicit yes for that step.
 - **Committing a cook result.** `/portolan:git` commits a reviewed cook candidate only after re-checking it: it stages exactly the reviewed paths (deletions included), checks that the staged tree is the reviewed tree, asks you, and verifies the commit's tree and parent afterwards. A mismatch stops; it never resets, rewrites history, skips hooks or force-pushes.
