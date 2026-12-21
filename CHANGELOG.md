@@ -9,6 +9,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **What changes for you.** Installing the plugin adds four hooks: session-start gives the lead its core rules, subagent-start gives Portolan workers theirs, privacy-block asks before a Read or Grep aimed at a secret file (and blocks if the hook cannot run), and scout-block adds a heads-up when a search reaches into heavy folders such as `node_modules`.
 - **Config.** Turn a hook off in `~/.claude/portolan.json`, for example `{"hooks":{"scout-block":false}}`. Only an exact `false` turns a hook off.
 - **Requires** Claude Code 2.1.295 or later and Node 20.18.0 or later.
+- **Git approvals.** The git skill now asks for your yes to stage and to commit with a plain-text card that lists what will be staged or committed, then one question, and waits for you to type yes; it no longer uses a selection dialog for these.
 
 ### Added (build loop: skills, agents and the cook helper; #2)
 
