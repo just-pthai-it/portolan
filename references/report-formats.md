@@ -1,6 +1,6 @@
 # Report formats
 
-Every worker ends with exactly one report in the format its brief names. Evidence is the command, its exit code and the relevant lines of its output from this run, redacted: never include secrets, tokens, environment dumps or unrelated local paths. Keep reports short: no narrative, no restated brief. Reports live in the run's reports directory under the ignored `plans/`; never copy them or raw transcripts into tracked files.
+Every worker ends with exactly one report in the format its brief names. Evidence is the command, its exit code and the relevant lines of its output from this run, redacted: never include secrets, tokens, environment dumps or unrelated local paths. Keep reports short: no narrative, no restated brief. The lead saves each report as a new file in the task's `reports/` folder under the ignored `plans/`; never copy reports or raw transcripts into tracked files.
 
 ## Result rule
 
@@ -113,12 +113,12 @@ Scout: used (<one-line summary>) | failed (<questions the lead should scout>) | 
 ## Cook end report
 
 ```text
-Topic: <topic>
+Task: <task folder name>
 Base: <full SHA> (<what it is, such as HEAD of feature-x>)
 Branch and worktree: <branch> at <path>
 Ignore lines added to .gitignore: <lines, or "none">; .gitignore dirty before cook: yes | no; not committed, and stays out of commits unless the owner separately authorizes it
 Input set: <set id>; each input: <path>, sha256 <first 12>, read in the worktree | in place | from a copy <path>
-Reports directory: <path> (local: plans/ is ignored; never staged)
+Reports: <reports folder>; run directory <path> (local: plans/ is ignored; never staged)
 Candidate C: base <full SHA>; tree <full id>; evidence id <id>; candidate.patch sha256 <full>; files.txt sha256 <full>
 Candidate files: <n> (list: <files.txt path>); excluded input paths: <list or "none">
 Index audit: clean | <staged entries>
@@ -135,9 +135,9 @@ Outstanding findings: <id, severity, disposition, status, one line; Low and Info
 Decide batch: asked in one message before this report (recorded choices reused, not asked again) | not asked: no owner could answer, so every item below stays open and nothing was written | none (no decide items)
 | ID | Severity | Why decide | Owner's choice | Outcome |
 |---|---|---|---|---|
-| <id> | Low/Info | <out of scope / pre-existing, outside the diff / partial fix / recheck cannot confirm / not simple / workaround: what stays unsolved / late, outside the recheck focus / fix-now, rounds used> | fix now / debug / track locally / file externally / drop / no answer: "<quoted words>" | <closed r<N> (reviewer confirmed) / for a new cook run / debug after the run / added to plans/<topic>/decisions.md, entry <n> / to file after the run, once the owner authorizes that filing / dropped / open> |
+| <id> | Low/Info | <out of scope / pre-existing, outside the diff / partial fix / recheck cannot confirm / not simple / workaround: what stays unsolved / late, outside the recheck focus / fix-now, rounds used> | fix now / debug / track locally / file externally / drop / no answer: "<quoted words>" | <closed r<N> (reviewer confirmed) / for a new cook run / debug after the run / pending for the task's decisions.md (recorded in the step log; added after the git workflow or once the handoff is retired) / to file after the run, once the owner authorizes that filing / dropped / open> |
 Accepted by the owner: <blocking finding id and the owner's quoted words; or "none">
-Handoff: <handoff file in the reports directory> (read-only; it grants nothing); commit eligibility, commit, push, merge, pull request and cleanup belong to a separate, owner-authorized git workflow
+Handoff: <handoff file in the run directory> (read-only; it grants nothing); commit eligibility, commit, push, merge, pull request and cleanup belong to a separate, owner-authorized git workflow
 Questions for the owner: <or "none">
 ```
 
@@ -146,11 +146,11 @@ Questions for the owner: <or "none">
 Used when cook ends without a gated candidate. It has no candidate, no gate table and no handoff.
 
 ```text
-Topic: <topic>
+Task: <task folder name>
 Result: NOT RUN
-Stopped at: <step>; reason: setup problem | path or branch collision | tracked files under .portolan/ or plans/ | ignore setup not possible or changed since confirmation | actual path not ignored | no authorizer | access refused | tripwire or input check failed or could not run | unsupported path | no candidate
+Stopped at: <step>; reason: not a task folder | setup problem | path or branch collision | tracked files under .portolan/ or plans/ | ignore setup not possible or changed since confirmation | actual path not ignored | no authorizer | access refused | tripwire or input check failed or could not run | unsupported path | no candidate
 What failed: <the access, check or command, its exit code, and the helper's one-line reason, redacted>
-Created so far: <nothing | .gitignore lines, W, BR and the reports directory, all kept and uncommitted; nothing belonging to another run was touched>
+Created so far: <nothing | .gitignore lines, W, BR and the run directory, all kept and uncommitted; nothing belonging to another run was touched>
 Base and inputs: <B and the set id if pinned, or "not pinned">
 What would let it run: <one or two lines>
 Questions for the owner: <or "none">

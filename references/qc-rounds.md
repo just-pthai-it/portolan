@@ -34,7 +34,7 @@ Run steps 2 and 3 again immediately before any dispatch that follows an owner pa
 ## Worker failures and stale results
 
 - **A worker that cannot be spawned** makes its gate NOT RUN (a missing tester: test gate NOT RUN; a missing reviewer: review gate NOT RUN). The lead never substitutes its own run or review, and a self-check never fills the gap.
-- **An invalid or incomplete report** (wrong format, wrong Location, wrong or missing C, missing required fields) gets at most one redispatch with a corrected brief, per worker per round, after the checks above. A second invalid report makes that gate NOT RUN. Redispatches are not fix rounds; record them in the round log.
+- **An invalid or incomplete report** (wrong format, wrong Location, wrong or missing C, missing required fields) gets at most one redispatch with a corrected brief, per worker per round, after the checks above. A second invalid report makes that gate NOT RUN. Redispatches are not fix rounds; record them in the step log.
 - **A reviewer whose read is refused** makes the review gate NOT RUN; the content is never handed over another way.
 - **A stale result:** if the candidate check fails after a gate (for example a test wrote a file git does not ignore), that gate is NOT RUN for the candidate. Stop and ask the owner; never delete or revert what the worker wrote. Ignored outputs a check creates by design are listed, not counted as a change: they are not part of the candidate identity.
 - **A NOT RUN check or gate** does not start a fix round. Stop the affected gate and ask for what is missing.
@@ -73,20 +73,20 @@ Every fix round ends with a targeted retest and recheck of the new candidate. Th
 
 ## End-of-run batch
 
-When no further fix round will run, and before the end report, the lead puts every open `decide` item to the owner in one message, numbered. An item whose choice is already recorded (earlier in this run's round log, or in `plans/<topic>/decisions.md` for the same finding at the same place) is not asked again while the finding and the code it cites are unchanged; the recorded choice applies. If either changed, ask again. Each item gives its id, severity, one line on what is wrong, its evidence path, why it is `decide` (for a workaround: what it leaves unsolved) and the lead's recommended choice. The choices for each item are fixed, so the two-to-four-option rule of [owner-questions.md](owner-questions.md) does not apply here:
+When no further fix round will run, and before the end report, the lead puts every open `decide` item to the owner in one message, numbered. An item whose choice is already recorded (earlier in the task's step log, or in the task's `decisions.md` for the same finding at the same place) is not asked again while the finding and the code it cites are unchanged; the recorded choice applies. If either changed, ask again. Each item gives its id, severity, one line on what is wrong, its evidence path, why it is `decide` (for a workaround: what it leaves unsolved) and the lead's recommended choice. The choices for each item are fixed, so the two-to-four-option rule of [owner-questions.md](owner-questions.md) does not apply here:
 
 1. **Fix now**: a new fix round of the review gate while it has rounds left; once its rounds are used, a new cook run.
 2. **Diagnose with `debug`**: the cause is not known yet.
-3. **Track locally** in `plans/<topic>/decisions.md`.
+3. **Track locally** in the task's `decisions.md`: during the run, and while its handoff is pending, the choice is recorded in the step log only, and moves into `decisions.md` after the owner's git workflow is done or the handoff is retired (cook step 8.3).
 4. **File in an external tracker**: an outward action. The lead files only after the owner explicitly authorizes that filing, and never on its own.
 5. **Drop**.
 
-- Only the owner's choices are recorded, with the owner's quoted words, in the round log and in the next ledger version. An item the owner does not answer stays open.
+- Only the owner's choices are recorded, with the owner's quoted words, in the step log and in the next ledger version. An item the owner does not answer stays open.
 - When no owner can answer (a headless run), the batch is not asked: every `decide` item stays open and listed in the end report, and nothing is written for it.
 
 ## Findings ledger
 
-The lead keeps a ledger and writes a new version each round (`findings-r<N>.md` in the run's reports directory; earlier versions are never edited). One row per finding or failing check:
+The lead keeps a ledger and writes a new version each round (a new file in the task's `reports/` folder, role `lead`, subject `findings-r<N>`; earlier versions are never edited). One row per finding or failing check:
 
 ```text
 | ID | Gate | Severity | Disposition | First seen | Status | Evidence |
@@ -104,7 +104,7 @@ The lead keeps a ledger and writes a new version each round (`findings-r<N>.md` 
 
 ## Round log
 
-Keep this table in the cook run file and copy it into the end report:
+Keep this table in the step log (`reports/step-log.md` in the task folder), one appended row per result, and copy it into the end report:
 
 ```text
 | Gate | Round | Candidate | Items | Redispatches | Result |
