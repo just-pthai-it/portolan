@@ -32,3 +32,10 @@ test("lead core suggests /portolan:cook and names the build-loop skills (D13)", 
     assert.ok(text.includes(`\`${skill}\``), `skill ${skill} not named`);
   }
 });
+
+test("lead core routes the remaining core skills (D14)", () => {
+  const text = readCore("lead");
+  for (const skill of ["git", "docs", "research", "brainstorm-features", "brainstorm-technical"]) {
+    assert.ok(text.includes(`\`${skill}\``), `skill ${skill} not named`);
+  }
+});
