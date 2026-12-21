@@ -354,6 +354,36 @@ test("scout on another agent is reported", (t) => {
   assert.ok(hasError(checkPlugin(dir), 'skills/scout/SKILL.md: agent must be "Explore"'));
 });
 
+test("research without context fork is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "skills/research/SKILL.md", "context: fork\n", "");
+  assert.ok(hasError(checkPlugin(dir), 'skills/research/SKILL.md: context must be "fork"'));
+});
+
+test("research on another agent is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "skills/research/SKILL.md", "agent: general-purpose", "agent: Explore");
+  assert.ok(hasError(checkPlugin(dir), 'skills/research/SKILL.md: agent must be "general-purpose"'));
+});
+
+test("a missing slice-3 skill is reported", (t) => {
+  const dir = copyRepo(t);
+  rmSync(join(dir, "skills", "git"), { recursive: true, force: true });
+  assert.ok(hasError(checkPlugin(dir), "missing skill skills/git/SKILL.md"));
+});
+
+test("a slice-3 skill made user-only is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "skills/git/SKILL.md", "name: git", "name: git\ndisable-model-invocation: true");
+  assert.ok(hasError(checkPlugin(dir), "skills/git/SKILL.md: must stay model-invocable"));
+});
+
+test("a slice-3 skill hidden from the user is reported", (t) => {
+  const dir = copyRepo(t);
+  editFile(dir, "skills/brainstorm-technical/SKILL.md", "name: brainstorm-technical", "name: brainstorm-technical\nuser-invocable: false");
+  assert.ok(hasError(checkPlugin(dir), "skills/brainstorm-technical/SKILL.md: must stay user-invocable"));
+});
+
 test("a missing required skill is reported", (t) => {
   const dir = copyRepo(t);
   rmSync(join(dir, "skills", "fix"), { recursive: true, force: true });

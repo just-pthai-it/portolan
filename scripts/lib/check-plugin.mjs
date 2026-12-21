@@ -1,5 +1,5 @@
 // scripts/lib/check-plugin.mjs
-// Custom checks that `claude plugin validate` does not do (decisions D10 and D13).
+// Custom checks that `claude plugin validate` does not do (decisions D10, D13 and D14).
 // Only runtime directories are scanned; symlinks are skipped (lstat, never followed), and a
 // directory that cannot be listed is reported.
 // Hook targets, ${CLAUDE_PLUGIN_ROOT} references and relative Markdown links must be regular
@@ -48,8 +48,8 @@ const REQUIRED_HOOKS = [
   { event: "PreToolUse", matcher: "Grep|Glob", script: "hooks/scout-block.mjs", onFailure: "continue" },
 ];
 
-// The skills slice 2 must ship (decisions D6 and D13). `fields` are exact frontmatter values.
-// Every skill except cook must stay invocable by both the model and the user.
+// The 12 core skills v0.1 must ship (decisions D6, D13 and D14). `fields` are exact frontmatter
+// values. Every skill except cook must stay invocable by both the model and the user.
 const REQUIRED_SKILLS = {
   plan: {},
   scout: { fields: { context: "fork", agent: "Explore", background: "false" } },
@@ -58,6 +58,11 @@ const REQUIRED_SKILLS = {
   "code-review": {},
   fix: {},
   debug: {},
+  git: {},
+  docs: {},
+  research: { fields: { context: "fork", agent: "general-purpose" } },
+  "brainstorm-features": {},
+  "brainstorm-technical": {},
 };
 
 // The agents slice 2 must ship (decision D6). `skills` are short names, preloaded by full
@@ -366,7 +371,7 @@ function sameSet(a, b) {
 }
 
 // Skills: every skills/<dir>/ holds SKILL.md whose name matches the directory and which has a
-// description; the slice-2 skills exist with their required fields (D13).
+// description; the 12 core skills exist with their required fields (D13, D14).
 // Returns a map of skill name -> parsed facts, used by the agent checks.
 function checkSkills(ctx) {
   const { root, errors } = ctx;
@@ -591,7 +596,7 @@ export function checkPlugin(root, { readdir = readdirSync } = {}) {
   //    inside the root, exact case, with no symlink on the way.
   checkRootRefs(ctx);
 
-  // 4. Skill frontmatter and the slice-2 skill set.
+  // 4. Skill frontmatter and the v0.1 skill set.
   const skills = checkSkills(ctx);
 
   // 5. Agent frontmatter, preloads and the slice-2 roster.
