@@ -12,7 +12,7 @@ The lead runs this in the main session, with the owner. Purpose: choose how to b
 
 - Check that what to build is settled. If the problem, scope or acceptance criteria are still open, run `brainstorm-features` first.
 - Ground it in facts: the current code (the `scout` skill) and outside facts such as library or platform behavior (`research`). Say which facts are documented and which are inferred.
-- Ask one question at a time and wait for the answer. Present two to four approaches with their trade-offs, mark your recommendation, and say whether each is a complete fix or a workaround (format: `${CLAUDE_PLUGIN_ROOT}/references/owner-questions.md`).
+- **One question per message.** Ask a single question, then end your message and wait for the answer. Never bundle two questions, even short or related ones. Present two to four approaches with their trade-offs, mark your recommendation, and say whether each is a complete fix or a workaround (format: `${CLAUDE_PLUGIN_ROOT}/references/owner-questions.md`).
 - Cover what the work needs: the approach; interfaces and contracts; data, migrations and compatibility; security and privacy; how it will be tested and verified; risks and what would make you revisit the choice.
 - Name the inputs the build gates will need (`${CLAUDE_PLUGIN_ROOT}/references/gates.md`): an approved API contract for backend work, an approved design for UI work, and explicit approval of any destructive migration or breaking API change. A missing one stays an open question; never assume it.
 - Reversible implementation details inside the agreed scope need no decision; keep the owner's questions for choices that matter.

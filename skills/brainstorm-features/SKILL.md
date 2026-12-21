@@ -11,7 +11,7 @@ The lead runs this in the main session, with the owner. Purpose: settle what to 
 ## How
 
 - Start from what exists: the request, earlier decisions, and the code where it matters (the `scout` skill for a quick map, `research` for outside facts).
-- Ask one question at a time and wait for the answer. When there are real options, use the format in `${CLAUDE_PLUGIN_ROOT}/references/owner-questions.md`.
+- **One question per message.** Ask a single question, then end your message and wait for the answer. Never bundle two questions, even short or related ones. When there are real options, use the format in `${CLAUDE_PLUGIN_ROOT}/references/owner-questions.md`.
 - Cover what the work needs: the problem and who has it; the outcome that means success; what is in and out of scope; acceptance criteria someone could check; constraints such as compatibility, privacy or deadlines; what stays undecided.
 - Offer options and a recommendation, but never decide for the owner and never invent requirements, users, business rules, permissions or approvals. An unanswered point stays an open question.
 - Leave how to build it to `brainstorm-technical`.
