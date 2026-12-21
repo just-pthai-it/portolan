@@ -17,3 +17,13 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Review findings.** Critical, High and Medium block the review gate. Simple, in-scope Low and Info findings are fixed in the same round; the rest come to you in one batch at the end of the run. Security findings come to you first.
 - **Your `.gitignore`.** The first time Portolan writes under `plans/`, it asks before adding `/.portolan/` and `/plans/` (under one comment line) to the root `.gitignore`, and never commits that change.
 - **Checks.** `npm run check` also validates skill and agent frontmatter, the roster and relative links. The cook helper is tested against real git repositories, including `core.autocrlf` checkouts.
+
+### Added (remaining core skills: git, docs, research and brainstorming)
+
+- **What changes for you.** New skills `git`, `docs`, `research`, `brainstorm-features` and `brainstorm-technical`; all 12 core skills of v0.1 are now in place. Claude may suggest or load them, but nothing that changes your repository or publishes anything (a push, a pull request, a tag) happens without your explicit yes for that step.
+- **Committing a cook result.** `/portolan:git` commits a reviewed cook candidate only after re-checking it: it stages exactly the reviewed paths (deletions included), checks that the staged tree is the reviewed tree, asks you, and verifies the commit's tree and parent afterwards. A mismatch stops; it never resets, rewrites history, skips hooks or force-pushes.
+- **Releases.** The release step follows your project's own version, changelog and tag convention, asks you when there is none, keeps your signing settings and pushes only the tag object it created and checked.
+- **Other commits.** Work outside a cook run is committed only from a clean index: if something is already staged, the skill stops and asks you to unstage or commit it yourself; it then stages only the paths you name.
+- **Research.** `/portolan:research` runs in its own subagent, sends only public-safe queries, and cites a source and access date for every material claim.
+- **Pushes and pull requests.** A push sends one verified commit to one named branch on a checked push URL; a pull request is merged only if its head is still the approved commit, and "auto-merge queued" is never reported as merged.
+- **Checks.** The cook helper gains `staged-check`, tested against real git (deletions, odd file names, staged mismatches, drift before staging, `core.autocrlf`, linked worktrees, a hook that changes the commit). `npm run check` requires all 12 skills.
