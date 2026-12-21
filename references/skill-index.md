@@ -13,11 +13,11 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 | `code-review` | model or user | `portolan:code-reviewer` | Independent review with findings by severity. | yes |
 | `fix` | model or user | `portolan:builder`, or the lead for a small fix | Scoped fixes for listed failures and findings. | yes |
 | `debug` | model or user | lead inline, or `portolan:debugger` | Root cause from evidence before changing code. | yes |
-| `research` | model or user | forked general-purpose subagent | Web and doc research with sources. | not yet (later v0.1 slice) |
-| `git` | model or user | lead | Git conventions and the release step. | not yet (later v0.1 slice) |
-| `docs` | model or user | lead | Project documentation updates. | not yet (later v0.1 slice) |
-| `brainstorm-features` | model or user | lead | Explore what to build with the owner. | not yet (later v0.1 slice) |
-| `brainstorm-technical` | model or user | lead | Explore how to build it with the owner. | not yet (later v0.1 slice) |
+| `research` | model or user | forked general-purpose subagent | Web and doc research with public-safe queries; every material claim sourced and dated. | yes |
+| `git` | model or user | lead | Commit a cook candidate (checked with `staged-check`) or other work, push, pull request, merge, cleanup and release; each step on the owner's yes. | yes |
+| `docs` | model or user | lead, or `portolan:builder` in cook | Documentation a change needs, reviewed with the candidate. | yes |
+| `brainstorm-features` | model or user | lead | What to build, with the owner, one question at a time; ends by suggesting `plan`. | yes |
+| `brainstorm-technical` | model or user | lead | How to build it, with the owner, one question at a time; ends by suggesting `plan`. | yes |
 
 If a skill is not installed, say so and do the work inline rather than substituting another skill or agent silently.
 

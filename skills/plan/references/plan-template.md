@@ -36,6 +36,7 @@ Base for the build: <branch or commit the plan was written against>
 ### Phase 1: <name>
 - Goal: <one line>
 - Files: <create / modify paths>
+- Docs: <documentation this phase changes, in the repository's conventions (it is reviewed with the code), or "none">
 - Steps: <numbered, concrete>
 - Covers: <AC ids>
 - Required checks: <exact commands and expected result>

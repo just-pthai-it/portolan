@@ -5,6 +5,7 @@
 import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs, { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
@@ -918,4 +919,349 @@ test("the helper runs when it is reached through a symlink or a junction", (t) =
   const res = spawnSync(process.execPath, [join(link, "candidate.mjs"), "ignore-check", "--repo", r.dir], { encoding: "utf8" });
   assert.equal(res.status, 3, res.stderr);
   assert.deepEqual(JSON.parse(res.stdout).missing, ["/.portolan/", "/plans/"]);
+});
+
+// staged-check (D14): the git skill's commit from a cook handoff. The lead stages C's paths with
+// exactly the command the git skill gives, from the NUL-separated list staged-check writes.
+const stagedArgs = (r, C, expect, extra = []) => ["staged-check", "--worktree", r.dir, "--base", C.base, "--tree", C.tree, "--branch", "main", "--expect", expect, ...extra];
+const stageFromList = (r, list) => sh(r.dir, ["--literal-pathspecs", "add", `--pathspec-from-file=${list}`, "--pathspec-file-nul"]);
+const nulList = (file) => readFileSync(file).toString("utf8").split("\0").slice(0, -1);
+
+// A repository on branch main with one base commit, ready for staged-check. Returns { dir, base }.
+function mainRepo(t, files = {}, config = {}) {
+  const r = repo(t, files, config);
+  sh(r.dir, ["branch", "-M", "main"]);
+  return r;
+}
+
+test("staged-check: base, staging from the list, candidate and commit pass for a change with a deletion", (t) => {
+  const r = mainRepo(t);
+  write(r.dir, "a.txt", "a2\n");
+  unlinkSync(join(r.dir, "b.txt"));
+  write(r.dir, "new/c.txt", "c\n");
+  const { C, outRoot } = build(t, r);
+  const list = join(outRoot, "commit.paths");
+  const before = cli(stagedArgs(r, C, "base", ["--paths-out", list, "--reports", outRoot]));
+  assert.equal(before.code, 0, before.stderr);
+  assert.equal(before.json.paths, 3);
+  assert.equal(before.json.deletions, 1);
+  assert.deepEqual(nulList(list), ["a.txt", "b.txt", "new/c.txt"]);
+  assert.equal(before.json.pathsFile.count, 3);
+  // The list is read-only: no write bits on POSIX; on Windows Node reports the read-only attribute as a cleared write bit.
+  assert.equal(statSync(list).mode & (POSIX ? 0o222 : 0o200), 0);
+  stageFromList(r, list);
+  const staged = cli(stagedArgs(r, C, "candidate"));
+  assert.equal(staged.code, 0, JSON.stringify(staged.json));
+  assert.equal(staged.json.indexTree, C.tree);
+  sh(r.dir, ["commit", "-q", "-m", "candidate"]);
+  const after = cli(stagedArgs(r, C, "commit"));
+  assert.equal(after.code, 0, JSON.stringify(after.json));
+  assert.deepEqual(after.json.commit.parents, [r.base]);
+  assert.equal(after.json.commit.tree, C.tree);
+  assert.equal(sh(r.dir, ["ls-tree", "--name-only", "HEAD", "--", "b.txt"]), "");
+});
+
+test("staged-check: odd names are listed NUL-separated and staged literally", (t) => {
+  const r = mainRepo(t, { "x.txt": "x\n", "gone [1].txt": "g\n" });
+  const names = ["a b.txt", "[x].txt", "\u00fc-\u00e9.txt", "-dash.txt", ...(POSIX ? ["tab\there.txt", "new\nline.txt", ":colon.txt", "star*.txt", 'quote".txt'] : [])];
+  for (const n of names) write(r.dir, n, `${n}\n`);
+  write(r.dir, "x.txt", "x2\n");
+  unlinkSync(join(r.dir, "gone [1].txt"));
+  const { C, outRoot } = build(t, r);
+  const list = join(outRoot, "commit.paths");
+  const res = cli(stagedArgs(r, C, "base", ["--paths-out", list, "--reports", outRoot]));
+  assert.equal(res.code, 0, res.stderr);
+  const expected = [...names, "x.txt", "gone [1].txt"].sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
+  assert.deepEqual(nulList(list), expected);
+  stageFromList(r, list);
+  const staged = cli(stagedArgs(r, C, "candidate"));
+  assert.equal(staged.code, 0, JSON.stringify(staged.json));
+});
+
+test("staged-check: core.autocrlf=true, a CRLF worktree stages to the candidate tree", (t) => {
+  const r = mainRepo(t, {}, { "core.autocrlf": "true" });
+  write(r.dir, "a.txt", "a\r\nmore\r\n");
+  write(r.dir, "crlf.txt", "one\r\ntwo\r\n");
+  const { C, outRoot } = build(t, r);
+  const list = join(outRoot, "commit.paths");
+  assert.equal(cli(stagedArgs(r, C, "base", ["--paths-out", list, "--reports", outRoot])).code, 0);
+  stageFromList(r, list);
+  const staged = cli(stagedArgs(r, C, "candidate"));
+  assert.equal(staged.code, 0, JSON.stringify(staged.json));
+  assert.equal(sh(r.dir, ["cat-file", "blob", `${C.tree}:crlf.txt`]), "one\ntwo\n");
+});
+
+test("staged-check: a staged mismatch stops and names the path", (t) => {
+  const r = mainRepo(t);
+  write(r.dir, "a.txt", "a2\n");
+  const { C, outRoot } = build(t, r);
+  const list = join(outRoot, "commit.paths");
+  assert.equal(cli(stagedArgs(r, C, "base", ["--paths-out", list, "--reports", outRoot])).code, 0);
+  stageFromList(r, list);
+  write(r.dir, "a.txt", "a3\n");
+  sh(r.dir, ["add", "a.txt"]);
+  const res = cli(stagedArgs(r, C, "candidate"));
+  assert.equal(res.code, 3);
+  assert.deepEqual(res.json.mismatched, [{ status: "modified", path: "a.txt" }]);
+  assert.deepEqual(res.json.extra, []);
+  assert.ok(res.json.problems.includes("the index is not the candidate tree"));
+});
+
+test("staged-check: an extra staged path stops, before staging and after it", (t) => {
+  const r = mainRepo(t);
+  write(r.dir, "a.txt", "a2\n");
+  const { C, outRoot } = build(t, r);
+  write(r.dir, "extra.txt", "x\n");
+  sh(r.dir, ["add", "extra.txt"]);
+  const list = join(outRoot, "commit.paths");
+  const before = cli(stagedArgs(r, C, "base", ["--paths-out", list, "--reports", outRoot]));
+  assert.equal(before.code, 3);
+  assert.deepEqual(before.json.staged, [{ status: "added", path: "extra.txt" }]);
+  assert.equal(existsSync(list), false, "no path list after a failed check");
+  sh(r.dir, ["add", "a.txt"]);
+  const after = cli(stagedArgs(r, C, "candidate"));
+  assert.equal(after.code, 3);
+  assert.deepEqual(after.json.extra, [{ status: "added", path: "extra.txt" }]);
+  assert.deepEqual(after.json.mismatched, []);
+});
+
+test("staged-check: an empty candidate stops and writes no list", (t) => {
+  const r = mainRepo(t);
+  const { C, outRoot } = build(t, r);
+  const list = join(outRoot, "commit.paths");
+  const res = cli(stagedArgs(r, C, "base", ["--paths-out", list, "--reports", outRoot]));
+  assert.equal(res.code, 3);
+  assert.match(res.stderr, /candidate is empty/);
+  assert.equal(existsSync(list), false);
+});
+
+test("staged-check: a hook that changes the commit is caught after the commit", (t) => {
+  const r = mainRepo(t);
+  write(r.dir, "a.txt", "a2\n");
+  const { C, outRoot } = build(t, r);
+  const list = join(outRoot, "commit.paths");
+  assert.equal(cli(stagedArgs(r, C, "base", ["--paths-out", list, "--reports", outRoot])).code, 0);
+  stageFromList(r, list);
+  assert.equal(cli(stagedArgs(r, C, "candidate")).code, 0);
+  // A local core.hooksPath, so a global hooks setting cannot replace the fixture's hook.
+  const hooks = tempDir(t, "portolan-hooks-");
+  writeFileSync(join(hooks, "pre-commit"), "#!/bin/sh\necho hook > hook-added.txt\ngit add hook-added.txt\n");
+  chmodSync(join(hooks, "pre-commit"), 0o755);
+  sh(r.dir, ["config", "core.hooksPath", hooks]);
+  sh(r.dir, ["commit", "-q", "-m", "candidate"]);
+  const res = cli(stagedArgs(r, C, "commit"));
+  assert.equal(res.code, 3);
+  assert.ok(res.json.problems.includes("the commit's tree is not the candidate tree"));
+  assert.deepEqual(res.json.commit.parents, [r.base]);
+  assert.deepEqual(res.json.commit.changed, [{ status: "added", path: "hook-added.txt" }]);
+});
+
+test("staged-check: HEAD that moved before or after the commit stops", (t) => {
+  const r = mainRepo(t);
+  write(r.dir, "a.txt", "a2\n");
+  const { C, outRoot } = build(t, r);
+  const list = join(outRoot, "commit.paths");
+  assert.equal(cli(stagedArgs(r, C, "base", ["--paths-out", list, "--reports", outRoot])).code, 0);
+  stageFromList(r, list);
+  sh(r.dir, ["commit", "-q", "-m", "candidate"]);
+  assert.equal(cli(stagedArgs(r, C, "commit")).code, 0);
+  const notBase = cli(stagedArgs(r, C, "candidate"));
+  assert.equal(notBase.code, 3);
+  assert.ok(notBase.json.problems.includes("HEAD is not the base"));
+  sh(r.dir, ["commit", "-q", "--allow-empty", "-m", "another"]);
+  const twice = cli(stagedArgs(r, C, "commit"));
+  assert.equal(twice.code, 3);
+  assert.ok(twice.json.problems.some((p) => p.startsWith("the commit's parent is not the base")));
+});
+
+test("staged-check: the real index is checked, never an inherited GIT_INDEX_FILE", (t) => {
+  const r = mainRepo(t);
+  write(r.dir, "a.txt", "a2\n");
+  const { C, outRoot } = build(t, r);
+  const fake = join(outRoot, "fake-index");
+  spawnSync("git", ["read-tree", C.tree], { cwd: r.dir, env: { ...process.env, GIT_INDEX_FILE: fake } });
+  assert.ok(existsSync(fake));
+  const res = spawnSync(process.execPath, [helper, ...stagedArgs(r, C, "candidate")], { encoding: "utf8", env: { ...process.env, GIT_INDEX_FILE: fake } });
+  assert.equal(res.status, 3);
+  const json = JSON.parse(res.stdout);
+  assert.equal(json.indexTree, json.baseTree);
+  assert.deepEqual(json.mismatched, [{ status: "modified", path: "a.txt" }]);
+});
+
+test("staged-check: unmerged entries, an operation in progress and another branch stop", (t) => {
+  const r = mainRepo(t);
+  write(r.dir, "a.txt", "a2\n");
+  const { C } = build(t, r);
+  const blob = sh(r.dir, ["rev-parse", `${r.base}:a.txt`]).trim();
+  writeFileSync(join(r.dir, ".git", "MERGE_HEAD"), `${r.base}\n`);
+  sh(r.dir, ["update-index", "--index-info"], `0 ${"0".repeat(40)}\ta.txt\n100644 ${blob} 1\ta.txt\n100644 ${blob} 2\ta.txt\n`);
+  const res = cli(stagedArgs(r, C, "base"));
+  assert.equal(res.code, 3);
+  assert.ok(res.json.problems.includes("the index has unmerged entries"));
+  assert.ok(res.json.problems.includes("an operation is in progress (MERGE_HEAD)"));
+  assert.equal(res.json.indexTree, null);
+  const other = cli([...stagedArgs(r, C, "base").slice(0, 7), "--branch", "feature", "--expect", "base"]);
+  assert.equal(other.code, 3);
+  assert.ok(other.json.problems.includes("HEAD is not on the branch feature"));
+});
+
+test("staged-check: bad arguments are NOT RUN, an existing list is a stop, and a list that cannot be made read-only is removed", async (t) => {
+  const r = mainRepo(t);
+  write(r.dir, "a.txt", "a2\n");
+  const { C, outRoot } = build(t, r);
+  const list = join(outRoot, "commit.paths");
+  const notRun = [
+    [["--expect", "staged"], /--expect is base, candidate or commit/],
+    [["--tree", "HEAD"], /--tree needs a full tree id/],
+    [["--tree", "0".repeat(40)], /not a tree object/],
+    [["--base", "-x"], /--base needs a full commit id/],
+    [["--branch", "-main"], /branch name is not valid/],
+    [["--paths-out", "relative.paths", "--reports", outRoot], /needs an absolute path/],
+    [["--paths-out", list], /needs --reports/],
+    [["--paths-out", join(outRoot, "sub", "commit.paths"), "--reports", outRoot], /directly in --reports/],
+    [["--paths-out", join(r.dir, "inside.paths"), "--reports", r.dir], /must be outside the worktree/],
+    [["--paths-out", join(outRoot, "missing", "commit.paths"), "--reports", join(outRoot, "missing")], /existing real directory/],
+  ];
+  for (const [pairs, reason] of notRun) {
+    const args = stagedArgs(r, C, "base");
+    for (let i = 0; i < pairs.length; i += 2) {
+      if (args.includes(pairs[i])) args[args.indexOf(pairs[i]) + 1] = pairs[i + 1];
+      else args.push(pairs[i], pairs[i + 1]);
+    }
+    const res = cli(args);
+    assert.equal(res.code, 2, `${pairs.join(" ")}: ${res.stderr}`);
+    assert.match(res.stderr, reason);
+  }
+  assert.equal(existsSync(join(r.dir, "inside.paths")), false);
+  assert.equal(existsSync(list), false);
+  writeFileSync(list, "old");
+  const exists = cli(stagedArgs(r, C, "base", ["--paths-out", list, "--reports", outRoot]));
+  assert.equal(exists.code, 3);
+  assert.equal(readFileSync(list, "utf8"), "old");
+  const { stagedCheck } = await import(pathToFileURL(helper).href);
+  const unprotected = join(outRoot, "chmod-fails.paths");
+  mock.method(fs, "chmodSync", () => {
+    throw Object.assign(new Error("simulated chmod failure"), { code: "EPERM" });
+  });
+  syncBuiltinESMExports();
+  try {
+    assert.throws(() => stagedCheck(r.dir, C.base, C.tree, "main", "base", unprotected, outRoot), /cannot make the path list read-only \(EPERM\); the list was removed/);
+  } finally {
+    mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+  assert.equal(existsSync(unprotected), false);
+});
+
+test("staged-check: a reports directory that is a symlink or junction, or that reaches into the worktree through one, is NOT RUN", (t) => {
+  const r = mainRepo(t);
+  write(r.dir, "a.txt", "a2\n");
+  const { C, outRoot } = build(t, r);
+  const real = join(outRoot, "real");
+  mkdirSync(real);
+  const link = join(outRoot, "link");
+  try {
+    symlinkSync(real, link, POSIX ? "dir" : "junction");
+  } catch (err) {
+    t.skip(`cannot create a symlink or junction here (${err.code})`);
+    return;
+  }
+  const res = cli(stagedArgs(r, C, "base", ["--paths-out", join(link, "commit.paths"), "--reports", link]));
+  assert.equal(res.code, 2);
+  assert.match(res.stderr, /existing real directory, not a symlink/);
+  assert.deepEqual(readdirSync(real), []);
+  // A real directory whose ancestor is a link into the worktree is inside the worktree.
+  mkdirSync(join(r.dir, "rd"));
+  const intoW = join(outRoot, "intoW");
+  symlinkSync(r.dir, intoW, POSIX ? "dir" : "junction");
+  const viaLink = join(intoW, "rd");
+  const inside = cli(stagedArgs(r, C, "base", ["--paths-out", join(viaLink, "commit.paths"), "--reports", viaLink]));
+  assert.equal(inside.code, 2);
+  assert.match(inside.stderr, /must be outside the worktree/);
+  assert.deepEqual(readdirSync(join(r.dir, "rd")), []);
+});
+
+test("staged-check: drift between the owner's approval and staging is caught by the fresh list check", (t) => {
+  const r = mainRepo(t);
+  write(r.dir, "a.txt", "a2\n");
+  unlinkSync(join(r.dir, "b.txt"));
+  const { C, outRoot } = build(t, r);
+  // At approval: no file is written; the lead shows pathsSha256 and the changes.
+  const approved = cli(stagedArgs(r, C, "base"));
+  assert.equal(approved.code, 0, approved.stderr);
+  assert.deepEqual(approved.json.changes, [{ status: "modified", mode: "100644", path: "a.txt" }, { status: "deleted", mode: "100644", path: "b.txt" }]);
+  // After the yes, with no drift: the fresh list has the approved sha256.
+  const fresh = cli(stagedArgs(r, C, "base", ["--paths-out", join(outRoot, "commit-1.paths"), "--reports", outRoot]));
+  assert.equal(fresh.code, 0, fresh.stderr);
+  assert.equal(fresh.json.pathsFile.sha256, approved.json.pathsSha256);
+  assert.equal(fresh.json.pathsFile.sha256, createHash("sha256").update(readFileSync(join(outRoot, "commit-1.paths"))).digest("hex"));
+  // Index drift: something staged meanwhile.
+  write(r.dir, "late.txt", "x\n");
+  sh(r.dir, ["add", "late.txt"]);
+  const staged = cli(stagedArgs(r, C, "base", ["--paths-out", join(outRoot, "commit-2.paths"), "--reports", outRoot]));
+  assert.equal(staged.code, 3);
+  assert.equal(existsSync(join(outRoot, "commit-2.paths")), false);
+  sh(r.dir, ["rm", "-q", "--cached", "late.txt"]);
+  // HEAD drift: a commit made meanwhile on the branch.
+  sh(r.dir, ["commit", "-q", "--allow-empty", "-m", "meanwhile"]);
+  const moved = cli(stagedArgs(r, C, "base", ["--paths-out", join(outRoot, "commit-3.paths"), "--reports", outRoot]));
+  assert.equal(moved.code, 3);
+  assert.ok(moved.json.problems.includes("HEAD is not the base"));
+  assert.equal(existsSync(join(outRoot, "commit-3.paths")), false);
+});
+
+test("staged-check: the full flow works in a real linked worktree on its own branch", (t) => {
+  const r = mainRepo(t);
+  const wtRoot = tempDir(t, "portolan-wt-");
+  const W = join(wtRoot, "w");
+  sh(r.dir, ["worktree", "add", "-q", "-b", "portolan/demo", "--", W, r.base]);
+  const w = { dir: W, base: r.base };
+  write(W, "a.txt", "a2\n");
+  unlinkSync(join(W, "b.txt"));
+  const { C, outRoot } = build(t, w);
+  const args = (expect, extra = []) => ["staged-check", "--worktree", W, "--base", C.base, "--tree", C.tree, "--branch", "portolan/demo", "--expect", expect, ...extra];
+  const list = join(outRoot, "commit.paths");
+  const before = cli(args("base", ["--paths-out", list, "--reports", outRoot]));
+  assert.equal(before.code, 0, before.stderr);
+  stageFromList(w, list);
+  assert.equal(cli(args("candidate")).code, 0);
+  writeFileSync(join(sh(W, ["rev-parse", "--path-format=absolute", "--git-dir"]).trim(), "MERGE_HEAD"), `${r.base}\n`);
+  const merging = cli(args("candidate"));
+  assert.equal(merging.code, 3);
+  assert.ok(merging.json.problems.includes("an operation is in progress (MERGE_HEAD)"));
+  unlinkSync(join(sh(W, ["rev-parse", "--path-format=absolute", "--git-dir"]).trim(), "MERGE_HEAD"));
+  sh(W, ["commit", "-q", "-m", "candidate"]);
+  const after = cli(args("commit"));
+  assert.equal(after.code, 0, JSON.stringify(after.json));
+  assert.equal(sh(r.dir, ["rev-parse", "main"]).trim(), r.base, "the main checkout's branch did not move");
+});
+
+test("staged-check: other work needs a clean index, then is pinned by its HEAD and index tree", (t) => {
+  const r = mainRepo(t);
+  const cleanIndex = () => spawnSync("git", ["diff", "--cached", "--quiet"], { cwd: r.dir }).status;
+  // Something already staged: the git skill's clean-index check exits 1, so the flow stops there.
+  write(r.dir, "b.txt", "staged earlier\n");
+  sh(r.dir, ["add", "b.txt"]);
+  assert.equal(cleanIndex(), 1);
+  // The owner unstages it; only then does the flow stage the named paths, literally.
+  sh(r.dir, ["reset", "-q", "--", "b.txt"]);
+  assert.equal(cleanIndex(), 0);
+  write(r.dir, "a.txt", "a2\n");
+  write(r.dir, "new.txt", "n\n");
+  const named = ["a.txt", "new.txt"];
+  sh(r.dir, ["--literal-pathspecs", "add", "--", ...named]);
+  const head = sh(r.dir, ["rev-parse", "HEAD"]).trim();
+  const tree = sh(r.dir, ["write-tree"]).trim();
+  const pin = { base: head, tree };
+  const shown = cli(stagedArgs(r, pin, "candidate"));
+  assert.equal(shown.code, 0, JSON.stringify(shown.json));
+  assert.deepEqual(shown.json.changes.map((c) => c.path), named);
+  // Drift before the commit: a path staged meanwhile is named under extra.
+  sh(r.dir, ["add", "b.txt"]);
+  const drift = cli(stagedArgs(r, pin, "candidate"));
+  assert.equal(drift.code, 3);
+  assert.deepEqual(drift.json.extra, [{ status: "modified", path: "b.txt" }]);
+  sh(r.dir, ["reset", "-q", "--", "b.txt"]);
+  sh(r.dir, ["commit", "-q", "-m", "other work"]);
+  assert.equal(cli(stagedArgs(r, pin, "commit")).code, 0);
 });

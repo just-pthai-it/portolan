@@ -32,3 +32,14 @@ test("lead core suggests /portolan:cook and names the build-loop skills (D13)", 
     assert.ok(text.includes(`\`${skill}\``), `skill ${skill} not named`);
   }
 });
+
+test("lead core routes the remaining core skills (D14)", () => {
+  const text = readCore("lead");
+  for (const skill of ["git", "docs", "research", "brainstorm-features", "brainstorm-technical"]) {
+    assert.ok(text.includes(`\`${skill}\``), `skill ${skill} not named`);
+  }
+  assert.ok(text.includes("suggestion of `/portolan:plan` is not an approval"), "brainstorm suggestion not marked as no approval");
+  assert.ok(text.includes("dispatched only on the owner's go-ahead"), "planner dispatch not tied to the owner's go-ahead");
+  assert.ok(text.includes("only when useful"), "research save rule missing");
+  assert.ok(text.includes("Load the `git` skill before any commit, push, pull request, merge, tag or branch or worktree cleanup, even when the owner asks in plain words"), "plain git asks not routed to the git skill");
+});
