@@ -37,6 +37,9 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Leaner rules.** Repeated sentences across skills, agents and references were removed, each rule now has one home, and the lead's start-up rules are shorter than before.
 - **Privacy-block scope.** The README now says plainly that privacy-block covers `Read` and `Grep` only; shell commands, a directory-wide `Grep` without a protected literal glob and `Edit` or `Write` are not covered by this plugin (normal Claude Code permissions still apply), and shell coverage is deferred to v0.2.
 
+- **Questions.** Independent owner questions may share one numbered message; brainstorming still asks one at a time. The `git` skill writes the stage and commit details (fields, change list, `git diff --cached --stat`, full message) as plain text in its reply before asking, and does not ask while one is missing.
+- **Missing inputs.** A check that lacks a package, tool, service, credential or input is NOT RUN, not FAIL.
+
 ### Added (docs init)
 
 - **What changes for you.** `/portolan:docs init` creates the missing files of a starting doc set under `docs/` (overview, codebase summary, code standards, architecture, deployment guide, roadmap, and a changelog only if your repository has none) from what the repository shows. It follows your existing doc layout when there is one, never overwrites a doc, marks what it cannot tell as open questions, and commits nothing.

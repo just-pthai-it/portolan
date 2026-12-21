@@ -12,7 +12,7 @@ Out of scope: <what the worker must not touch, including the approved inputs>
 Verification: <required checks with exact commands; optional checks marked "optional">
 Report format: <a section of report-formats.md, such as "Builder report">
 Worktree: <absolute path W, or "none (main checkout)">
-Tools and paths: read files only with Read (or Grep, Glob) at the absolute paths above; change files only with Edit or Write at absolute paths under W; use the shell only for checks, git and a file deletion or rename the plan requires, as `cd -- "<W>" && <command>` (Git Bash) or the PowerShell form, never `cd` anywhere else; the lead, not you, checks input hashes. ("Rules for the worker" below.)
+Tools and paths: read files only with Read (or Grep, Glob) at the absolute paths above; change files only with Edit or Write at absolute paths under W; use the shell only for checks, git and (builder only; the tester never deletes or renames) a file deletion or rename the plan requires, as `cd -- "<W>" && <command>` (Git Bash) or the PowerShell form, never `cd` anywhere else; the lead, not you, checks input hashes. ("Rules for the worker" below.)
 Base: <full base SHA>; branch: <branch, or "none">; candidate: <C as "<tree first 12>/<evidence id>", or "none yet">; candidate files: <absolute paths of files.txt and candidate.patch in the reports directory, or "none">
 Skill to use: <such as portolan:fix, or none>
 Authorization: none. This brief grants no commit, push, merge, cleanup or other outward action.
