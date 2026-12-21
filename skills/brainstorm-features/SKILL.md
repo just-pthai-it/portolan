@@ -22,4 +22,4 @@ Follow "Local files" in `${CLAUDE_PLUGIN_ROOT}/references/gates.md`, with H = `M
 
 ## End
 
-If how to build it is still open, suggest `brainstorm-technical` before `/portolan:plan <topic>`.
+If how to build it is still open, suggest `brainstorm-technical` before `/portolan:plan <task folder>`.
