@@ -50,6 +50,12 @@ function hasError(errors, text) {
   return errors.some((e) => e.includes(text));
 }
 
+// For fixtures that add or replace files only to test something else: drops the unlinked-reference
+// errors those files cause, and nothing else.
+function ignoringOrphans(errors) {
+  return errors.filter((e) => !e.endsWith("no core, agent, skill or other reference links this file"));
+}
+
 test("the real repo passes", () => {
   assert.deepEqual(checkPlugin(root), []);
 });
@@ -58,7 +64,7 @@ test("valid agent preloading an existing skill passes", (t) => {
   const dir = copyRepo(t);
   addSkill(dir, "plan");
   addAgent(dir, "skills: [portolan:plan]");
-  assert.deepEqual(checkPlugin(dir), []);
+  assert.deepEqual(ignoringOrphans(checkPlugin(dir)), []);
 });
 
 test("quoted inline list passes", (t) => {
@@ -66,7 +72,7 @@ test("quoted inline list passes", (t) => {
   addSkill(dir, "plan");
   addSkill(dir, "test");
   addAgent(dir, `skills: ["portolan:plan", 'portolan:test']`);
-  assert.deepEqual(checkPlugin(dir), []);
+  assert.deepEqual(ignoringOrphans(checkPlugin(dir)), []);
 });
 
 test("block list passes", (t) => {
@@ -74,7 +80,7 @@ test("block list passes", (t) => {
   addSkill(dir, "plan");
   addSkill(dir, "test");
   addAgent(dir, "skills:\n  - portolan:plan\n  - \"portolan:test\"");
-  assert.deepEqual(checkPlugin(dir), []);
+  assert.deepEqual(ignoringOrphans(checkPlugin(dir)), []);
 });
 
 test("skill directory without SKILL.md is reported", (t) => {
@@ -425,13 +431,13 @@ test("a broken reference-style link definition is reported, and a valid one pass
 test("reference-style definitions inside code, footnotes and URLs are not checked", (t) => {
   const dir = copyRepo(t);
   writeFile(dir, "references/extra.md", "Text[^1].\n\n[^1]: nope.md\n[docs]: https://code.claude.com/docs\n\n```text\n[x]: nope.md\n```\n");
-  assert.deepEqual(checkPlugin(dir), []);
+  assert.deepEqual(ignoringOrphans(checkPlugin(dir)), []);
 });
 
 test("a link inside a fenced block indented in a list item is not checked", (t) => {
   const dir = copyRepo(t);
   writeFile(dir, "references/extra.md", "1. Step one:\n\n   ```markdown\n   [y](nope.md)\n   ```\n\n2. Step two.\n");
-  assert.deepEqual(checkPlugin(dir), []);
+  assert.deepEqual(ignoringOrphans(checkPlugin(dir)), []);
 });
 
 test("a fence closes only with a fence at least as long as the one that opened it", (t) => {
@@ -476,7 +482,7 @@ test("URLs, anchors and links inside code are not checked", (t) => {
     "references/extra.md",
     "See [docs](https://code.claude.com/docs/en/skills), [top](#top) and `[x](nope.md)`.\n\n```markdown\n[y](nope.md)\n```\n",
   );
-  assert.deepEqual(checkPlugin(dir), []);
+  assert.deepEqual(ignoringOrphans(checkPlugin(dir)), []);
 });
 
 test("CLAUDE_PLUGIN_ROOT inside a reference file is reported", (t) => {
@@ -513,4 +519,27 @@ test("a nested agent file is reported even when its name is unique", (t) => {
   const errors = checkPlugin(dir);
   assert.ok(hasError(errors, "agents/team/planner.md: agents must be flat (agents/<name>.md)"));
   assert.ok(hasError(errors, "missing agent agents/planner.md"));
+});
+
+test("a shared reference that nothing links is reported", (t) => {
+  const dir = copyRepo(t);
+  writeFile(dir, "references/orphan.md", "# Orphan\n");
+  assert.ok(hasError(checkPlugin(dir), "references/orphan.md: no core, agent, skill or other reference links this file"));
+});
+
+test("a skill-local reference that nothing links is reported, and linking it from its skill passes", (t) => {
+  const dir = copyRepo(t);
+  writeFile(dir, "skills/plan/references/unused.md", "# Unused\n");
+  assert.ok(hasError(checkPlugin(dir), "skills/plan/references/unused.md: no core, agent, skill or other reference links this file"));
+  editFile(dir, "skills/plan/SKILL.md", "# Plan\n", "# Plan\n\nSee `${CLAUDE_PLUGIN_ROOT}/skills/plan/references/unused.md`.\n");
+  assert.deepEqual(checkPlugin(dir), []);
+});
+
+test("the skill index is the declared exception, and its own links never count", (t) => {
+  const dir = copyRepo(t);
+  writeFile(dir, "references/only-in-index.md", "# Only in the index\n");
+  editFile(dir, "references/skill-index.md", "## Shared references\n", "## Shared references\n\n- [only-in-index.md](only-in-index.md)\n");
+  const errors = checkPlugin(dir);
+  assert.ok(hasError(errors, "references/only-in-index.md: no core, agent, skill or other reference links this file"));
+  assert.ok(!hasError(errors, "references/skill-index.md:"));
 });

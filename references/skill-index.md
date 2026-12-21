@@ -17,7 +17,7 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 | `debug` | model or user | lead inline, or `portolan:debugger` | Root cause from evidence before changing code. |
 | `research` | model or user | forked general-purpose subagent | Web and doc research with public-safe queries; every material claim sourced and dated. |
 | `git` | model or user | lead | Commit a cook candidate (checked with `staged-check`) or other work, push, pull request, merge, cleanup and release; each step on the owner's yes. |
-| `docs` | model or user | lead, or `portolan:builder` in cook | Documentation a change needs, reviewed with the candidate. |
+| `docs` | model or user | lead, or `portolan:builder` in cook | Documentation a change needs, reviewed with the candidate; `init` creates a starting doc set from what the repository shows (lead, standalone). |
 | `brainstorm-features` | model or user | lead | What to build, with the owner, one question per message; ends by suggesting `plan`. |
 | `brainstorm-technical` | model or user | lead | How to build it, with the owner, one question per message; ends by suggesting `plan`. |
 
