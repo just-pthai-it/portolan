@@ -831,6 +831,50 @@ test("an input changed in the worktree before the build is excluded, and check s
   assert.equal(cli(checkArgs(w, out, C, set)).code, 0);
 });
 
+test("changed lists every path changed since a given view, an edit to an already-changed file included", (t) => {
+  const { pin, copy, wt, r } = cookSetup(t);
+  const changed = (since) => cli(["changed", "--worktree", wt, "--base", r.base, "--manifest", copy.manifest, "--expect-set", pin.setId, "--since", since]);
+  write(wt, "a.txt", "a2\n");
+  const before = changed(r.base);
+  assert.equal(before.code, 0, before.stderr);
+  assert.deepEqual(before.json.changed, [{ status: "modified", path: "a.txt" }]);
+  write(wt, "a.txt", "a3\n");
+  write(wt, "c.txt", "c\n");
+  rmSync(join(wt, "b.txt"));
+  const after = changed(before.json.tree);
+  assert.equal(after.code, 0, after.stderr);
+  assert.equal(after.json.since, before.json.tree);
+  assert.deepEqual(after.json.changed, [{ status: "modified", path: "a.txt" }, { status: "deleted", path: "b.txt" }, { status: "added", path: "c.txt" }]);
+  assert.deepEqual(changed(after.json.tree).json.changed, [], "nothing changed since the last view");
+  assert.equal(sh(wt, ["diff", "--cached", "--name-only"]), "", "the real index is never touched");
+});
+
+test("changed resets approved inputs, and stops on input drift or staging", (t) => {
+  const { pin, copy, wt, r } = cookSetup(t);
+  const args = ["changed", "--worktree", wt, "--base", r.base, "--manifest", copy.manifest, "--expect-set", pin.setId, "--since", r.base];
+  write(wt, "docs/dr.md", "# dr, edited by a worker\n");
+  const drift = cli(args);
+  assert.equal(drift.code, 3);
+  assert.deepEqual(drift.json.changed, [], "the input is reset to the base");
+  assert.deepEqual(drift.json.excluded, [{ status: "modified", path: "docs/dr.md" }]);
+  write(wt, "docs/dr.md", "# dr\n");
+  write(wt, "a.txt", "a2\n");
+  sh(wt, ["add", "a.txt"]);
+  const staged = cli(args);
+  assert.equal(staged.code, 3);
+  assert.equal(staged.json.indexClean, false);
+});
+
+test("changed needs the confirmed input set and a view that resolves to a tree", (t) => {
+  const { pin, copy, wt, r } = cookSetup(t);
+  const base = ["changed", "--worktree", wt, "--base", r.base];
+  const set = ["--manifest", copy.manifest, "--expect-set", pin.setId];
+  assert.equal(cli([...base, "--since", r.base]).code, 2, "no input set");
+  assert.equal(cli([...base, "--manifest", copy.manifest, "--expect-set", "0000000000000000", "--since", r.base]).code, 3, "another input set");
+  assert.equal(cli([...base, ...set, "--since", "--all"]).code, 2);
+  assert.equal(cli([...base, ...set, "--since", "0".repeat(40)]).code, 2);
+});
+
 test("copy-inputs removes its partial work, read-only copies included, when a copy fails", async (t) => {
   const { copyInputs } = await import(pathToFileURL(helper).href);
   const r = repo(t, { ...IGNORED, "one.md": "# one\n", "two.md": "# two\n" });

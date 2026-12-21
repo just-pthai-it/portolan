@@ -51,6 +51,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { appendFileSync, chmodSync, constants, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -691,6 +692,29 @@ export function checkCandidate(worktree, manifestPath, expectSet, dir, C) {
   };
 }
 
+// Lists the paths whose content, mode or presence differs between a tree or commit (`since`) and the
+// worktree's candidate view now, built as `build` builds it (approved inputs reset to the base). Cook
+// takes a view before a parallel group of builders and compares after it, to see every path the group
+// changed. Like build, it writes unreferenced git objects and runs clean filters; it writes no file in
+// the repository and changes no ref and no real index. The temporary index lives in the system's
+// temporary directory and is removed.
+export function changedSince(worktree, base, manifestPath, expectSet, since) {
+  const manifest = loadManifest(manifestPath, expectSet);
+  requireRoot(worktree);
+  const r = git(worktree, ["rev-parse", "--verify", "--quiet", "--end-of-options", `${since}^{tree}`], [0, 1, 128]);
+  const sinceTree = r.status === 0 ? out(r).trim() : "";
+  if (!OID.test(sinceTree)) throw new CandidateError("--since does not resolve to a tree");
+  const tmp = mkdtempSync(join(tmpdir(), "portolan-changed-"));
+  let now;
+  try {
+    now = collectCandidate(worktree, base, manifest.inputs.map((i) => i.path), tmp);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+  const changed = now.tree === sinceTree ? [] : parseNameStatus(git(worktree, ["diff-tree", "-r", "-z", "--no-renames", "--name-status", sinceTree, now.tree, "--"]).stdout);
+  return { since: sinceTree, tree: now.tree, changed, indexClean: now.indexClean, staged: now.staged, excluded: now.excluded };
+}
+
 // Content digest of a status entry: a file's sha256, a symlink's target, or a marker.
 function entryDigest(path) {
   const st = lstatOrNull(path);
@@ -934,6 +958,10 @@ export function run(argv) {
       const C = { base: need("base"), tree: need("tree"), evidence: need("evidence"), patch: need("patch-sha256"), files: need("files-sha256") };
       const r = checkCandidate(need("worktree"), opts.manifest, opts["expect-set"], need("dir"), C);
       return { result: r, code: r.same && r.evidenceOk && r.indexClean && r.excluded.length === 0 ? 0 : 3 };
+    }
+    case "changed": {
+      const r = changedSince(need("worktree"), need("base"), need("manifest"), need("expect-set"), need("since"));
+      return { result: r, code: r.indexClean && r.excluded.length === 0 ? 0 : 3 };
     }
     case "tripwire": {
       const skip = [opts.worktree, opts.reports].filter(Boolean);
