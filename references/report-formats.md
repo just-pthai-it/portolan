@@ -13,6 +13,13 @@ Each required check, and each gate, is PASS, FAIL or NOT RUN. Precedence, highes
 
 Optional checks are reported separately and never change the result. A file that went missing or a check that could not run is never a PASS.
 
+How a check's outcome counts:
+
+- A check that fails and then passes on a rerun is FAIL (flaky). Every attempt is reported.
+- A wait limit you set yourself that runs out makes the check NOT RUN (timed out), unless a failure was already seen; a test runner's own per-test timeout is a FAIL.
+- A runner skip caused by a missing input, and a tool that left no readable result, are NOT RUN. A different check never stands in for one that could not run.
+- A failure is "pre-existing" only when the same check also fails on the base; without that run it is "pre-existing: unverified".
+
 ## Builder report
 
 ```text

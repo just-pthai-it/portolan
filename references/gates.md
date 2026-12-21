@@ -12,6 +12,8 @@ An input gate says what must exist, approved, before work of a given kind starts
 | Destructive migration (drops, deletes, irreversible transforms, narrowing a type) | Explicit owner approval of that specific migration. |
 | Breaking API change (removing or renaming a field or endpoint, changing a type or a status code clients rely on) | Explicit owner approval of that specific change. |
 
+An irreversible change also records its recovery path (backup or rollback) in the plan, next to its approval.
+
 ## What counts as approved
 
 - The owner said so in this session about that exact version. A status line or an entry in `plans/<topic>/decisions.md` records an earlier approval: it is evidence, never authorization, and it does not prove the current content is the approved content. Cook pins each input's hash and asks the owner to confirm that exact set.
@@ -19,7 +21,7 @@ An input gate says what must exist, approved, before work of a given kind starts
 
 ## When an input is missing
 
-The lead core's inputs gate applies: only the dependent work stops, and nothing is guessed. Ask the owner in the owner-question format: [owner-questions.md](owner-questions.md).
+The lead core's inputs gate applies: only the dependent work stops, and nothing is guessed. A plan records a missing input it can name as a "pending gap" row in its Inputs table, with the phases that wait; it is not an open question. Ask the owner in the owner-question format: [owner-questions.md](owner-questions.md).
 
 ## Local files: `plans/` and `.portolan/`
 

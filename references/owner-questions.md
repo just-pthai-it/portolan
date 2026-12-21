@@ -6,7 +6,7 @@ The lead relays workers' questions to the owner in this format, and asks its own
 
 ```text
 **<Short title>**
-<The mechanism, with a real example from the current work.>
+<How it works, in plain text, with a concrete example from the current work: enough to follow without any dialog.>
 1. <Option>: complete fix | workaround. <What follows from it.>
 2. <Option>: complete fix | workaround. <What follows from it.>
 Recommended: <number>, because <reason>.
@@ -14,6 +14,7 @@ Recommended: <number>, because <reason>.
 
 ## Rules
 
+- The lead core's "Asking the owner" applies to every question: explain first, include one bounded structural option when the design causes the problem, and a dismissed dialog is never approval.
 - When there are real options, give two to four and mark exactly one recommendation; never invent options to fill the format. The end-of-run batch of `decide` findings is the exception: it has its own fixed choices ("End-of-run batch" in [qc-rounds.md](qc-rounds.md)).
 - Say for each option whether it is a complete fix or a workaround.
 - One decision per question. How many questions go in one message depends on the skill: the brainstorm skills ask one question per message and wait; elsewhere, independent questions may share one numbered message, and cook's end-of-run batch is always one message.

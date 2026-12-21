@@ -17,8 +17,9 @@ argument-hint: "[fix list path]"
 1. Location check, path rule and shell rule as in `${CLAUDE_PLUGIN_ROOT}/references/brief-template.md`. If the location differs from the brief, stop and report.
 2. For each item, in order:
    1. Read the cited file:line and the evidence. Re-run the failing check if you can, to see the failure yourself.
-   2. Make the smallest change that resolves the item, inside the scope.
-   3. Re-run the item's check as a self-check, and record the command and its result.
+   2. Name the cause the evidence shows. If it shows none, change nothing for this item and report it "not fixed, cause unknown"; the lead puts it to the owner, who can choose to diagnose it with `debug`.
+   3. Make the smallest change that removes that cause, inside the scope. A new or regression test you add must be seen failing before the fix; if you could not see that, write "fails-before-fix: unverified" on the item's line. Never stash or reset to prove it.
+   4. Re-run the item's check as a self-check, and record the command and its result.
 3. Change a test only when the item says the test itself is wrong.
 4. If an item needs a change outside the scope, or would change an approved input, do not make it: report the item as not fixed, with the reason. The same applies when the only fix you find is a workaround (a retry, a longer timeout, a skip, a suppression, a catch-all handler, a flag or a manual step): report it as not fixed, "workaround only", with what it would leave unsolved.
 5. If you believe an item is wrong, do not change code for it: report it as disputed, with your evidence. Never skip an item silently.

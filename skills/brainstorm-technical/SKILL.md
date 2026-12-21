@@ -17,7 +17,6 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/brainstorming.md` before the first questi
 - Present two to four approaches with their trade-offs for each real choice.
 - Cover what the work needs: the approach; interfaces and contracts; data, migrations and compatibility; security and privacy; how it will be tested and verified; risks and what would make you revisit the choice.
 - Name the inputs the build gates will need (`${CLAUDE_PLUGIN_ROOT}/references/gates.md`): an approved API contract for backend work, an approved design for UI work, and explicit approval of any destructive migration or breaking API change. A missing one stays an open question; never assume it.
-- Reversible implementation details inside the agreed scope need no decision; keep the owner's questions for choices that matter.
 
 ## Before writing under `plans/`
 

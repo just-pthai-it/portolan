@@ -14,7 +14,8 @@ Purpose: documentation that says what the code really does, in the place the rep
 - Follow the repository's conventions: where docs live, their format and tone, how changelog entries are written. Never impose a structure it does not use, such as an `[Unreleased]` section.
 - Describe only what the change does. Never invent behavior, options, endpoints, limits or guarantees; a gap is a question for the owner (a worker puts it in its report).
 - Keep secrets, local paths, private names, internal reports and transcripts out of documentation.
-- Update what the change makes wrong, not only what it adds; remove text that no longer holds.
+- Update what the change makes wrong, not only what it adds; remove text that no longer holds. Find the affected docs by searching for what changed (names, flags, paths, commands); edit those inside your scope, and list other affected docs in your report without editing them.
+- Check that every identifier, path, command and link a doc names exists.
 
 ## Inside a cook run
 
