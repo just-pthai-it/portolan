@@ -82,7 +82,7 @@ When no further fix round will run, and before the end report, the lead puts eve
 
 1. **Fix now**: a new fix round of the review gate while it has rounds left; once its rounds are used, a new cook run.
 2. **Diagnose with `debug`**: the cause is not known yet.
-3. **Track locally** in the task's `decisions.md`: during the run, and while its handoff is pending, the choice is recorded in the step log only, and moves into `decisions.md` after the owner's git workflow is done or the handoff is retired (cook step 8.3).
+3. **Track locally** in the task's `decisions.md`: during the run the choice is recorded in the step log only, and moves into `decisions.md` once cook's commit step is over: after the commit is verified, or at the end of a run that made no commit (cook step 8.3).
 4. **File in an external tracker**: an outward action. The lead files only after the owner explicitly authorizes that filing, and never on its own.
 5. **Drop**.
 

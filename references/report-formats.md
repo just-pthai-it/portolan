@@ -156,9 +156,11 @@ Outstanding findings: <id, severity, disposition, status, one line; Low and Info
 Decide batch: asked in one message before this report (recorded choices reused, not asked again) | not asked: no owner could answer, so every item below stays open and nothing was written | none (no decide items)
 | ID | Severity | Why decide | Owner's choice | Outcome |
 |---|---|---|---|---|
-| <id> | Low/Info | <out of scope / pre-existing, outside the diff / partial fix / recheck cannot confirm / not simple / workaround: what stays unsolved / late, outside the recheck focus / fix-now, rounds used> | fix now / debug / track locally / file externally / drop / no answer: "<quoted words>" | <closed r<N> (reviewer confirmed) / for a new cook run / debug after the run / pending for the task's decisions.md (recorded in the step log; added after the git workflow or once the handoff is retired) / to file after the run, once the owner authorizes that filing / dropped / open> |
+| <id> | Low/Info | <out of scope / pre-existing, outside the diff / partial fix / recheck cannot confirm / not simple / workaround: what stays unsolved / late, outside the recheck focus / fix-now, rounds used> | fix now / debug / track locally / file externally / drop / no answer: "<quoted words>" | <closed r<N> (reviewer confirmed) / for a new cook run / debug after the run / pending for the task's decisions.md (recorded in the step log; added once cook's commit step is over) / to file after the run, once the owner authorizes that filing / dropped / open> |
 Accepted by the owner: <blocking finding id and the owner's quoted words; or "none">
-Handoff: <handoff file in the run directory> (read-only; it grants nothing); commit eligibility, commit, push, merge, pull request and cleanup belong to a separate, owner-authorized git workflow
+Commit: committed and verified: <SHA>, tree <id>, parent <B>, files <n>, `git diff --stat B..SHA`: <summary> | not committed: <reason: the result is not PASS, a phase was not built, or no commit authority> | stopped: <what was seen>; BR observed at <SHA or B>; <outcome known / outcome unknown>
+The Result line is the gates' outcome and the Commit line the commit's: a PASS whose commit stopped has no verified commit, and nothing is published from it.
+Handoff: <end-of-run record in the run directory> (read-only; it grants nothing); push, pull request, merge and cleanup are separate git steps the owner authorizes one by one, starting only from a commit that is committed and verified
 Questions for the owner: <or "none">
 ```
 
