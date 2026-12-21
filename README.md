@@ -48,7 +48,7 @@ After a shell update, run `/reload-plugins` in an open session, or restart it. A
 | `/portolan:git` | you or Claude | Commits a reviewed cook candidate or other work, pushes, opens or merges a pull request, cleans up a cook worktree, or cuts a release in your project's own convention. Every step waits for your explicit yes; it never force-pushes, rewrites history or skips hooks. |
 | `/portolan:docs` | you or Claude | Updates the documentation a change needs, in your project's conventions. Inside cook, docs are part of the candidate and reviewed with it. |
 | `/portolan:research` | you or Claude | Web and documentation research by the built-in general-purpose agent. Queries carry no private names or paths, and every material claim comes with its source and access date. |
-| `/portolan:brainstorm-features` | you or Claude | Works out with you what to build, one question at a time, and records the decisions in `plans/<topic>/decisions.md`. |
+| `/portolan:brainstorm-features` | you or Claude | Works out with you what to build, one question at a time, and records the decisions in `plans/<topic>/decisions.md`, then ends by suggesting `/portolan:plan` (or `brainstorm-technical` first). |
 | `/portolan:brainstorm-technical` | you or Claude | Works out with you how to build it, one question at a time, and ends by suggesting `/portolan:plan`. |
 
 The agents (`portolan:planner`, `portolan:builder`, `portolan:tester`, `portolan:code-reviewer`, `portolan:debugger`) are dispatched by the main session with a written brief; you do not call them directly.
