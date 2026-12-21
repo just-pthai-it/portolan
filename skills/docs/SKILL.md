@@ -41,7 +41,7 @@ The set, under `docs/`:
 
 Principles:
 
-- Follow an existing convention first: a docs folder with other names, decision records, a changelog, an architecture note. Where one already covers a doc in the set, leave that doc out. If the convention conflicts with the set, ask the owner before creating anything.
+- Follow an existing convention first: a docs folder with other names, decision records, a changelog, an architecture note. Where an existing file covers the same purpose as a doc in the set (such as `CHANGELOG.md` for `project-changelog.md`, or `docs/architecture.md` for `system-architecture.md`), skip that doc without asking and report which existing file covers it. Ask the owner only when it is unclear whether a file covers a doc, or when the convention conflicts with the set.
 - Create only missing files. Never overwrite or edit an existing doc here; list it as present.
 - Write only facts observed in the code, configuration, manifests, CI and existing docs, each traceable to a path. Never invent goals, users, requirements, dates, environments or roadmap items: what the repository does not show goes under "Open questions" in that doc. An overview or roadmap that is mostly open questions is a correct result.
 - Gather the facts with the `scout` skill, one question per area, rather than reading the whole repository yourself.
@@ -51,7 +51,7 @@ Principles:
 - Never write through a symlink or into a path that is not a regular file; report it instead.
 - Commit nothing; committing goes through the `git` skill with the owner's yes.
 
-Report each file created, each file present and left alone, each doc left out for a convention, and the open questions.
+Report each file created, each file present and left alone, each doc left out with the existing file that covers it, and the open questions.
 
 ## Report
 
