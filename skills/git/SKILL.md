@@ -35,12 +35,12 @@ H is cook's helper: `MSYS_NO_PATHCONV=1 node "${CLAUDE_PLUGIN_ROOT}/skills/cook/
 
 ## Commit other work
 
-For changes not from a cook run, including a release commit; never as a fallback for a cook candidate.
+For changes not from a cook run, including a release commit; never as a fallback for a cook candidate. `<root>` is the checkout the owner names, as `git rev-parse --show-toplevel` prints it.
 
-1. **Clean index.** `git -C "<root>" diff --cached --quiet` must exit 0. Exit 1 (something is already staged): stop, and tell the owner to unstage or commit it themselves. Any other exit: NOT RUN. Note HEAD (`git -C "<root>" rev-parse HEAD`) and the branch (`git -C "<root>" symbolic-ref --short HEAD`).
-2. **Paths.** The owner names the exact paths. Show them with their status, JSON-escaped so odd names display safely (`git -C "<root>" status --porcelain=v1 -z -- <paths>`); a path under the hard rules stops here. Ask for a yes to stage exactly those.
+1. **Clean index.** `git -C "<root>" diff --cached --quiet` must exit 0. Exit 1 (something is already staged): stop, and tell the owner to unstage or commit it themselves. Any other exit: NOT RUN. Note HEAD (`git -C "<root>" rev-parse HEAD`) and the branch (`git -C "<root>" symbolic-ref --short HEAD`); a detached HEAD (that command fails) is a stop.
+2. **Paths.** The owner names the exact paths. Show them with their status (`git -C "<root>" --literal-pathspecs status --porcelain=v1 -z -- <paths>`), escaping control characters and quotes in the names yourself so odd names display safely; a path under the hard rules stops here. Ask for a yes to stage exactly those.
 3. **Stage.** After the yes, check step 1 again: the index is still clean and HEAD and the branch are the ones noted. Anything changed: stop without touching state. Then stage only those, literally: `git -C "<root>" --literal-pathspecs add -- <paths>`, each path quoted; for many paths or odd names, from a NUL-terminated list file outside the repository with `--pathspec-from-file="<file>" --pathspec-file-nul`, as in step 5 of "Commit a cook candidate".
-4. **Pin and show.** P = `git -C "<root>" rev-parse HEAD`, which must still be the HEAD noted in step 1, T = `git -C "<root>" write-tree`. `H staged-check --worktree "<root>" --base "P" --tree "T" --branch "<current branch>" --expect candidate` must exit 0, and its `changes` must list exactly the named paths: anything else stops. The hard rules apply to every entry in `changes`. Show the owner the `changes` (JSON-escaped) and the message, and ask for a yes to commit.
+4. **Pin and show.** P = `git -C "<root>" rev-parse HEAD`, which must still be the HEAD noted in step 1, T = `git -C "<root>" write-tree`. `H staged-check --worktree "<root>" --base "P" --tree "T" --branch "<current branch>" --expect candidate` must exit 0, and its `changes` must list exactly the named paths: anything else stops. The hard rules apply to every entry in `changes`: inspect the staged content (`git -C "<root>" diff --cached`) for secrets, private or local paths and local-only files, and report a hit by path and kind, never its value. Any hit is a stop no yes overrides. Show the owner the `changes`, names escaped as in step 2, and the message, and ask for a yes to commit.
 5. **Commit.** Immediately before, run step 4's check again; commit; then the same check with `--expect commit` must exit 0 (the commit's only parent is P and its tree is T).
 
 ## Push
@@ -56,18 +56,19 @@ G is `<host>/<owner>/<repo>`, taken from U. Every `gh` command passes `--repo G`
 
 1. **Preconditions:** `gh --version` runs; `gh auth status --hostname <host>` exits 0; `GH_HOST=<host> gh repo view <owner>/<repo> --json nameWithOwner,url,viewerPermission` reports `url` on that host for that repository and `ADMIN`, `MAINTAIN` or `WRITE`. That permission does not prove branch protection or fork rules allow the pull request. The head is pushed: `git ls-remote --exit-code "U" refs/heads/<branch>` prints the pinned SHA, and the base branch exists there.
 2. If a precondition fails, give manual steps (G, base, head branch and SHA, title, body) and say plainly that this skill did not run `gh pr create`. Never call a printed URL or command "PR opened".
-3. On a yes to G, base, head, title and body, check the remote head at U again, then `gh pr create --repo G --base <base> --head <branch> --title "<title>" --body-file "<file under RD>"`.
+3. On a yes to G, base, head, title and body, check the remote head at U again, then `gh pr create --repo G --base <base> --head <branch> --title "<title>" --body-file "<file>"`, the file under RD after a cook run, otherwise outside the repository.
 4. **Verify:** `gh pr view <url or branch> --repo G --json url,headRefOid,headRefName,baseRefName,isCrossRepository` must show a URL on that host for that repository, the pinned SHA, the branch, the base and `false`. Once `gh pr create` has run, a pull request may exist even when it failed or this check does not match: stop, and report what you know (its URL if printed), saying a pull request may already exist; never report that none was opened.
 
 ## Merge
 
-1. On a yes naming the pull request, G and the method: `gh pr merge <number> --repo G --match-head-commit <pinned SHA> --merge | --squash | --rebase`, with the method the owner named and following the repository's convention. No `--admin` or `--auto` unless the owner names it.
-2. Verify with `gh pr view <number> --repo G --json state,mergedAt,mergeCommit,autoMergeRequest`: report "merged" only for state `MERGED`; an `autoMergeRequest` or a merge queue entry is "auto-merge queued", not merged.
-3. The merge result is not the tested candidate when the base moved or a merge or squash commit combined it with other work. Say so; the repository's own checks, or a re-gate, cover it. A local merge follows the same rule and is pushed only through "Push".
+1. **Pin the head.** For a pull request this skill created, the pinned SHA is the one it verified. Otherwise read `headRefOid` with `gh pr view <number> --repo G --json headRefOid,headRefName,baseRefName`, show it, and take the owner's yes to that SHA as the pin.
+2. On a yes naming the pull request, G and the method: `gh pr merge <number> --repo G --match-head-commit <pinned SHA> --merge | --squash | --rebase`, with the method the owner named and following the repository's convention. No `--admin` or `--auto` unless the owner names it.
+3. Verify with `gh pr view <number> --repo G --json state,mergedAt,mergeCommit,autoMergeRequest`: report "merged" only for state `MERGED`; any other state is not merged, reported as "auto-merge queued" when `autoMergeRequest` is set and otherwise as the state shown.
+4. The merge result is not the tested candidate when the base moved or a merge or squash commit combined it with other work. Say so; the repository's own checks, or a re-gate, cover it. A local merge follows the same rule and is pushed only through "Push".
 
 ## Cleanup
 
-Destructive: one yes per item, after showing that no worker or session still uses W; `git -C "W" status --porcelain --ignored` (files removal would lose, ignored ones included); and `git rev-list --count "BR" --not --remotes` (commits no remote-tracking branch holds). Then `git worktree remove "W"` and `git branch -d "BR"`; `--force` or `-D` only on a separate yes that names what will be lost. The reports under `plans/` are the owner's.
+Run from R, never from inside W. Destructive: one yes per item, after showing that no worker or session still uses W; `git -C "W" status --porcelain --ignored` (files removal would lose, ignored ones included); and `git rev-list --count "BR" --not --remotes` (commits no remote-tracking branch holds). Then `git worktree remove "W"` and `git branch -d "BR"`; `--force` or `-D` only on a separate yes that names what will be lost. The reports under `plans/` are the owner's.
 
 ## Release on a target project
 
@@ -76,7 +77,7 @@ Use the repository's own version, changelog and tag convention, found in its doc
 Local steps, each on a yes:
 
 1. The version and changelog edits, then the release commit through "Commit other work". Pin its SHA.
-2. **Tag absent.** Locally `git rev-parse -q --verify "refs/tags/<tag>"` exits 1; on the remote, at the push URL U that step 1 of "Push" approved, `git ls-remote --exit-code "U" "refs/tags/<tag>"` shows no line for exactly that ref (read as in "Push"). The tag present anywhere: stop, never move or replace a tag. Any other exit: NOT RUN.
+2. **Tag absent.** Locally `git rev-parse -q --verify "refs/tags/<tag>"` exits 1; on the remote, first run step 1 of "Push" now, so the owner approves the push URL U, then `git ls-remote --exit-code "U" "refs/tags/<tag>"` shows no line for exactly that ref (read as in "Push"). The tag present anywhere: stop, never move or replace a tag. Any other exit: NOT RUN.
 3. **Signing.** Sign (`git tag -s`) when `tag.gpgSign` is set, the convention asks for it or earlier release tags are signed; otherwise the convention's form (`-a`, or lightweight). If signing fails, stop.
 4. **Create and pin.** Create the tag on the pinned SHA; pin the tag object id O (`git rev-parse "refs/tags/<tag>"`; for a lightweight tag it is the commit) and check `git rev-parse "refs/tags/<tag>^{commit}"` prints the pinned SHA.
 

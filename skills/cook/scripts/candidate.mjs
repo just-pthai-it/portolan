@@ -759,8 +759,8 @@ function indexDiff(worktree, tree) {
 // a passing check also writes that list, deletions included and sorted by bytes, to a new read-only
 // file for literal staging with `git --literal-pathspecs add --pathspec-from-file=<file>
 // --pathspec-file-nul`. The file must lie directly in `reports` (the run's reports directory, an
-// existing real directory, not a symlink, outside the worktree), must not exist yet, and is created
-// exclusively; the list comes from B and T, never from the display-oriented files.txt.
+// existing real directory, not a symlink, outside the worktree by its real path), must not exist yet,
+// and is created exclusively and made read-only (if that fails, it is removed and the result is NOT RUN); the list comes from B and T, never from the display-oriented files.txt.
 export function stagedCheck(worktree, base, tree, branch, expect, pathsOut = null, reports = null) {
   if (!["base", "candidate", "commit"].includes(expect)) throw new CandidateError("--expect is base, candidate or commit");
   if (!OID.test(base ?? "")) throw new CandidateError("--base needs a full commit id");
@@ -772,7 +772,13 @@ export function stagedCheck(worktree, base, tree, branch, expect, pathsOut = nul
     if (relInRepo(worktree, reports) !== null || relInRepo(worktree, pathsOut) !== null) throw new CandidateError("--paths-out and --reports must be outside the worktree");
     const st = lstatOrNull(reports);
     if (!st || st.isSymbolicLink() || !st.isDirectory()) throw new CandidateError("--reports must be an existing real directory, not a symlink");
-    const same = (a, b) => (WINDOWS ? resolve(a).toLowerCase() === resolve(b).toLowerCase() : resolve(a) === resolve(b));
+    // The lexical check above misses an ancestor that is a symlink or junction into the worktree, so
+    // compare the real paths too.
+    const fold = (p) => (WINDOWS ? p.toLowerCase() : p);
+    const realW = fold(realpathSync(worktree));
+    const realReports = fold(realpathSync(reports));
+    if (realReports === realW || relInRepo(realW, realReports) !== null) throw new CandidateError("--paths-out and --reports must be outside the worktree");
+    const same = (a, b) => fold(resolve(a)) === fold(resolve(b));
     if (!same(dirname(resolve(pathsOut)), reports)) throw new CandidateError("--paths-out must be a file directly in --reports");
   }
   if (!validBranch(worktree, branch)) throw new CandidateError("the branch name is not valid");
@@ -826,7 +832,16 @@ export function stagedCheck(worktree, base, tree, branch, expect, pathsOut = nul
     } catch (e) {
       throw new CandidateError(`cannot write the path list (${e.code})`, e.code === "EEXIST" ? 3 : 2);
     }
-    chmodSync(pathsOut, 0o444);
+    try {
+      chmodSync(pathsOut, 0o444);
+    } catch (e) {
+      try {
+        rmSync(pathsOut, { force: true });
+      } catch {
+        // Best effort: the error below says the list is unusable either way.
+      }
+      throw new CandidateError(`cannot make the path list read-only (${e.code}); the list was removed`);
+    }
     pathsFile = { path: pathsOut, count: files.length, sha256: sha256(data) };
   }
   return {

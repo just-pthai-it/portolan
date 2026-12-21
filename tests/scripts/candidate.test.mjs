@@ -947,6 +947,8 @@ test("staged-check: base, staging from the list, candidate and commit pass for a
   assert.equal(before.json.deletions, 1);
   assert.deepEqual(nulList(list), ["a.txt", "b.txt", "new/c.txt"]);
   assert.equal(before.json.pathsFile.count, 3);
+  // The list is read-only: no write bits on POSIX; on Windows Node reports the read-only attribute as a cleared write bit.
+  assert.equal(statSync(list).mode & (POSIX ? 0o222 : 0o200), 0);
   stageFromList(r, list);
   const staged = cli(stagedArgs(r, C, "candidate"));
   assert.equal(staged.code, 0, JSON.stringify(staged.json));
@@ -1103,7 +1105,7 @@ test("staged-check: unmerged entries, an operation in progress and another branc
   assert.ok(other.json.problems.includes("HEAD is not on the branch feature"));
 });
 
-test("staged-check: bad arguments are NOT RUN, and an existing list is a stop", (t) => {
+test("staged-check: bad arguments are NOT RUN, an existing list is a stop, and a list that cannot be made read-only is removed", async (t) => {
   const r = mainRepo(t);
   write(r.dir, "a.txt", "a2\n");
   const { C, outRoot } = build(t, r);
@@ -1136,9 +1138,22 @@ test("staged-check: bad arguments are NOT RUN, and an existing list is a stop", 
   const exists = cli(stagedArgs(r, C, "base", ["--paths-out", list, "--reports", outRoot]));
   assert.equal(exists.code, 3);
   assert.equal(readFileSync(list, "utf8"), "old");
+  const { stagedCheck } = await import(pathToFileURL(helper).href);
+  const unprotected = join(outRoot, "chmod-fails.paths");
+  mock.method(fs, "chmodSync", () => {
+    throw Object.assign(new Error("simulated chmod failure"), { code: "EPERM" });
+  });
+  syncBuiltinESMExports();
+  try {
+    assert.throws(() => stagedCheck(r.dir, C.base, C.tree, "main", "base", unprotected, outRoot), /cannot make the path list read-only \(EPERM\); the list was removed/);
+  } finally {
+    mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+  assert.equal(existsSync(unprotected), false);
 });
 
-test("staged-check: a reports directory that is a symlink or junction is NOT RUN", (t) => {
+test("staged-check: a reports directory that is a symlink or junction, or that reaches into the worktree through one, is NOT RUN", (t) => {
   const r = mainRepo(t);
   write(r.dir, "a.txt", "a2\n");
   const { C, outRoot } = build(t, r);
@@ -1155,6 +1170,15 @@ test("staged-check: a reports directory that is a symlink or junction is NOT RUN
   assert.equal(res.code, 2);
   assert.match(res.stderr, /existing real directory, not a symlink/);
   assert.deepEqual(readdirSync(real), []);
+  // A real directory whose ancestor is a link into the worktree is inside the worktree.
+  mkdirSync(join(r.dir, "rd"));
+  const intoW = join(outRoot, "intoW");
+  symlinkSync(r.dir, intoW, POSIX ? "dir" : "junction");
+  const viaLink = join(intoW, "rd");
+  const inside = cli(stagedArgs(r, C, "base", ["--paths-out", join(viaLink, "commit.paths"), "--reports", viaLink]));
+  assert.equal(inside.code, 2);
+  assert.match(inside.stderr, /must be outside the worktree/);
+  assert.deepEqual(readdirSync(join(r.dir, "rd")), []);
 });
 
 test("staged-check: drift between the owner's approval and staging is caught by the fresh list check", (t) => {
