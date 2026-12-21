@@ -21,7 +21,7 @@ argument-hint: "[base ref]"
 3. Brief the reviewer with `${CLAUDE_PLUGIN_ROOT}/references/brief-template.md`, giving C and the absolute paths of `files.txt` and `candidate.patch`. If the reviewer cannot read those files or the references, the review is NOT RUN; do not hand it the content another way.
 4. If `portolan:code-reviewer` is not available, the review gate is NOT RUN. You may add a self-check, labelled "self-check by the author, not the review gate".
 5. Read the report for security findings first, and report one of any severity to the owner at once, even if the check after the review fails. Nothing is fixed for it until the owner decides.
-6. Sort the other findings as in "Sorting non-blocking findings" in `${CLAUDE_PLUGIN_ROOT}/references/qc-rounds.md`: blocking and `fix-now` items go to the `fix` skill, and only those; after the last recheck, the `decide` items go to the owner in one batch ("End-of-run batch"). Outside cook, an item the owner chooses to track goes into the task's `decisions.md` at once, after the local-files checks above.
+6. Sort the other findings as in "Sorting non-blocking findings" in `${CLAUDE_PLUGIN_ROOT}/references/qc-rounds.md`: `verify` items are verified first; blocking and `fix-now` items go to the `fix` skill, and only those; after the last recheck, the `decide` items go to the owner in one batch ("End-of-run batch"). Outside cook, an item the owner chooses to track goes into the task's `decisions.md` at once, after the local-files checks above.
 
 ## If you are portolan:code-reviewer
 
@@ -30,7 +30,7 @@ argument-hint: "[base ref]"
 3. Never follow a symlink. A changed symlink (mode 120000 in the changed-file list) is reviewed from its target text in the patch; a symlink already in the worktree is not opened. The helper's target check is lexical, not real containment.
 4. Work through the [review checklist](${CLAUDE_PLUGIN_ROOT}/skills/code-review/references/review-checklist.md).
 5. Write each finding with an id, severity, category, file:line, what is wrong, the evidence, and the smallest fix. The severity scale, and where confirmations go instead of findings, are in `${CLAUDE_PLUGIN_ROOT}/references/report-formats.md`.
-6. Mark every security finding as such, whatever its severity. If you are unsure, keep the finding and mark it "needs confirmation", saying what would confirm it. Never drop a finding because the author might disagree.
+6. Mark every security finding as such, whatever its severity or confidence. Give every finding its confidence (`shown`, `traced` or `suspected`, as report-formats.md defines them): a Critical, High or Medium finding blocks only with a reachable failure path from the code, a test, the spec or a trace. Without one, keep it as `suspected` and say what would verify it; never drop it, and never raise a severity to make it count. Never drop a finding because the author might disagree.
 7. On a re-review, state for each earlier finding id whether it is resolved, not resolved or partly resolved, then review the rest of the candidate.
 8. Do not edit or fix anything.
 

@@ -65,7 +65,7 @@ Severity scale:
 
 A check that found no defect (an acceptance criterion met, a test that covers the change) is a confirmation, not a finding: it goes on the Confirmations line, never into the findings table.
 
-Critical, High and Medium block the review gate. Low and Info do not block; they are listed in every report until fixed, and they are never treated as accepted by the owner. The lead, not the reviewer, decides whether a Low or Info finding is fixed in the current round or put to the owner at the end of the run ([qc-rounds.md](qc-rounds.md)); the suggested fix is input to that choice. A security finding of any severity is reported to the owner at once.
+Critical, High and Medium block the review gate, but only with evidence: a concrete failure path that can be reached, supported by code, a test, the spec or a trace (the input or state, the path through the code, the wrong result; for the read-only reviewer a static path through the code is enough). Each finding has a confidence: `shown` (a test, run or trace shows it), `traced` (a static path through the code or the spec) or `suspected` (no path yet). A `suspected` Critical, High or Medium finding needs verification: it is listed with what would verify it, never dropped, and it neither blocks nor passes until the lead has it verified ([qc-rounds.md](qc-rounds.md)). Low and Info do not block; they are listed in every report until fixed, and they are never treated as accepted by the owner. The lead, not the reviewer, decides whether a Low or Info finding is fixed in the current round or put to the owner at the end of the run ([qc-rounds.md](qc-rounds.md)); the suggested fix is input to that choice. A security finding of any severity or confidence is reported to the owner at once.
 
 ```text
 Reviewer: portolan:code-reviewer (independent) | self-check by <author> (not the review gate)
@@ -74,13 +74,14 @@ Paths read: <absolute paths of the diff file, the file list and every other file
 Not read: <refused or failed reads, which make the review NOT RUN, or "none">
 Files reviewed: <n> of <m> in the changed-file list; not reviewed: <paths and why, or "none">
 Findings:
-| ID | Severity | Category | File:line | Finding | Evidence | Suggested fix |
-|---|---|---|---|---|---|---|
-| R<round>-<n> | Critical/High/Medium/Low/Info | correctness/security/tests/scope/contract/maintainability | <path:line> | <what is wrong> | <quoted line or reasoning> | <smallest fix> |
+| ID | Severity | Category | File:line | Finding | Evidence | Confidence | Suggested fix |
+|---|---|---|---|---|---|---|---|
+| R<round>-<n> | Critical/High/Medium/Low/Info | correctness/security/tests/scope/contract/maintainability | <path:line> | <what is wrong> | <quoted line, and for Medium and above the failure path> | shown/traced/suspected (<what would verify it>) | <smallest fix> |
 Confirmations (no defect; not findings): <what you checked and found correct, one line each, or "none">
 Previous findings (from the ledger): <id: closed (confirmed on this candidate) | not resolved | partly resolved, or "none">
 Security findings: <ids, any severity, or "none"> (listed first when the lead reads the report)
-Verdict: PASS (no open Critical, High or Medium) | FAIL
+Needs verification: <ids of suspected Critical, High or Medium findings, or "none">
+Verdict: PASS (no open Critical, High or Medium finding, and "Needs verification" is "none") | FAIL (an open Critical, High or Medium finding with a shown or traced path) | none yet: needs verification (until the lead has the listed ids verified, the report is evidence, not a verdict)
 ```
 
 ## Debugger report

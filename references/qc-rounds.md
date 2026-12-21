@@ -49,7 +49,8 @@ A parallel group (cook step 4.4) has one snapshot G before the group and one che
 When the lead consolidates a round's findings into the ledger, it gives every finding one disposition:
 
 - `security`: a security finding of any severity. It is never sorted into the other groups. The run pauses and the finding goes to the owner at once (step 1 of "After every worker"); nothing is fixed for it until the owner has decided.
-- `blocking`: a Critical, High or Medium finding, and every failing required check, with its cause as evidence. It goes into the next fix list. Only a check that could not run (NOT RUN) goes to the owner instead of a builder.
+- `blocking`: a Critical, High or Medium finding whose failure path is shown or traced, and every failing required check, with its cause as evidence. It goes into the next fix list. Only a check that could not run (NOT RUN) goes to the owner instead of a builder.
+- `verify`: a Critical, High or Medium finding marked `suspected`. The lead has it verified before the gate has a result: a read-only check or a reproduction by a worker, against the same held C, with the checks of "After every worker" before and after it, security first. The verification looks only at this item, widens no scope and has no side effects. Shown or traced, the item becomes `blocking`; ruled out with evidence, it becomes `none` (or `decide`, if a Low or Info defect remains). An unverified item never passes silently and never starts a fix round on its own. If its verification cannot finish (no worker, a refused read, a stale result), the review gate is NOT RUN for this candidate, or FAIL when a `blocking` finding is open anyway, and the item goes to the owner.
 - `fix-now`: a Low or Info finding whose fix is simple, complete and local (below). It goes into the same fix list as the blocking items.
 - `decide`: every other Low or Info finding. It waits for the owner's batch at the end of the run.
 - `none`: a row that reports no defect, such as a confirmation that an acceptance criterion is met, or praise. It needs no action: it is never `decide`, never goes into a fix list or the batch, and closes at once. Reviewers list confirmations on their own line, not as findings; one that arrives in the findings table anyway is recorded as `none`. If the row names anything to change, however small, it is a finding: sort it as above.
@@ -100,6 +101,7 @@ The lead keeps a ledger and writes a new version each round (a new file in the t
 | R1-1 | review | Info | decide (late, outside the recheck focus) / decide (workaround: <what stays unsolved>) / decide (fix-now, rounds used) / decide (fix-now, not fixed: <reason>) | r1 <candidate> | open / owner chose <choice>: "<quoted words>" | <report path> |
 | R0-3 | review | Medium | security | r0 <candidate> | open, run paused for the owner / <the owner's direction>: "<quoted words>" | <report path> |
 | R0-4 | review | Info | none (no defect: confirms AC2) | r0 <candidate> | closed r0 (no action) | <report path> |
+| R0-5 | review | Medium | verify (suspected: <what would verify it>) | r0 <candidate> | open / verified r0: blocking / ruled out r0: none (<evidence>) / owner asked | <report path> |
 | T0-1 | test | n/a | blocking | r0 <candidate> | open / closed r1 (tester PASS) | <report path> |
 ```
 
