@@ -3,9 +3,11 @@
 // Dependency-free helper for the cook skill (decision D13). It checks and sets up the ignore lines
 // for `.portolan/` and `plans/`, checks that the actual paths Portolan writes are ignored and
 // untracked, pins approved inputs, creates the run's reports directory exclusively, builds and checks
-// the reviewed candidate, and computes a tripwire token of the main checkout. It never stages,
-// commits or changes a branch. Layout: the worktree is `.portolan/worktrees/<topic>/` and the run's
-// reports directory is `plans/<topic>/reports/<run-id>/`, both in the main checkout.
+// the reviewed candidate, computes a tripwire token of the main checkout, and, for the git skill
+// (decision D14), checks the real index and a new commit against a reviewed candidate
+// (`staged-check`). It never stages, commits or changes a branch. Layout: the worktree is
+// `.portolan/worktrees/<topic>/` and the run's reports directory is `plans/<topic>/reports/<run-id>/`,
+// both in the main checkout.
 //
 // The candidate is a git tree. Git itself computes it: a temporary index in the output directory
 // is loaded from the base commit, `git add -A` records the final view of the worktree (tracked files
@@ -734,6 +736,121 @@ export function compareTripwire(token, now, gitignore = null) {
   return { same: changed.length === 0, changed };
 }
 
+// Git state files that mean a merge, cherry-pick, revert or rebase is in progress.
+const IN_PROGRESS = ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply"];
+
+// Differences between the real index and a tree, as sorted { status, path } entries.
+function indexDiff(worktree, tree) {
+  return parseNameStatus(git(worktree, ["diff-index", "--cached", "--no-renames", "--name-status", "-z", tree, "--"]).stdout);
+}
+
+// Checks the real index of a worktree, and then a new commit, against a pinned change (base B, tree
+// T) on branch BR: a reviewed cook candidate for the git skill's commit from a handoff (D14), or the
+// index tree the owner approved for another commit. `expect` is the stage:
+//   base       HEAD is B on BR and nothing is staged (the index tree is B's tree);
+//   candidate  HEAD is B on BR and the full tree of the index (`git write-tree`) is T;
+//   commit     HEAD on BR is a new commit whose only parent is B, whose tree is T, and the index is T.
+// Every stage also needs no unmerged entries and no merge, cherry-pick, revert or rebase in progress.
+// The real index is used: an inherited GIT_INDEX_FILE is dropped (gitEnv). This is not a read-only
+// check: `write-tree` writes tree objects into the object store (it changes no ref and no index
+// entry). An empty change (T is B's tree) is a stop: there is nothing to commit. Every result lists
+// the changes from B to T (`changes`, JSON-escaped, so odd names display safely) and the sha256 of
+// their NUL-terminated path list (`pathsSha256`), which is deterministic for (B, T). With `pathsOut`,
+// a passing check also writes that list, deletions included and sorted by bytes, to a new read-only
+// file for literal staging with `git --literal-pathspecs add --pathspec-from-file=<file>
+// --pathspec-file-nul`. The file must lie directly in `reports` (the run's reports directory, an
+// existing real directory, not a symlink, outside the worktree), must not exist yet, and is created
+// exclusively; the list comes from B and T, never from the display-oriented files.txt.
+export function stagedCheck(worktree, base, tree, branch, expect, pathsOut = null, reports = null) {
+  if (!["base", "candidate", "commit"].includes(expect)) throw new CandidateError("--expect is base, candidate or commit");
+  if (!OID.test(base ?? "")) throw new CandidateError("--base needs a full commit id");
+  if (!OID.test(tree ?? "")) throw new CandidateError("--tree needs a full tree id");
+  if (pathsOut !== null && !isAbsolute(pathsOut)) throw new CandidateError("--paths-out needs an absolute path");
+  if (pathsOut !== null && (reports === null || !isAbsolute(reports))) throw new CandidateError("--paths-out needs --reports, the absolute path of the run's reports directory");
+  requireRoot(worktree);
+  if (pathsOut !== null) {
+    if (relInRepo(worktree, reports) !== null || relInRepo(worktree, pathsOut) !== null) throw new CandidateError("--paths-out and --reports must be outside the worktree");
+    const st = lstatOrNull(reports);
+    if (!st || st.isSymbolicLink() || !st.isDirectory()) throw new CandidateError("--reports must be an existing real directory, not a symlink");
+    const same = (a, b) => (WINDOWS ? resolve(a).toLowerCase() === resolve(b).toLowerCase() : resolve(a) === resolve(b));
+    if (!same(dirname(resolve(pathsOut)), reports)) throw new CandidateError("--paths-out must be a file directly in --reports");
+  }
+  if (!validBranch(worktree, branch)) throw new CandidateError("the branch name is not valid");
+  if (resolveCommit(worktree, base) !== base) throw new CandidateError("the base is not a commit in this repository");
+  if (out(git(worktree, ["cat-file", "-t", tree], [0, 1, 128])).trim() !== "tree") throw new CandidateError("the tree is not a tree object in this repository");
+  const files = describeTree(worktree, base, tree);
+  if (files.length === 0) throw new CandidateError("the candidate is empty (its tree is the base tree): nothing to stage or commit", 3);
+  const inCandidate = new Set(files.map((f) => f.path));
+  const problems = [];
+  const sym = git(worktree, ["symbolic-ref", "-q", "HEAD"], [0, 1]);
+  const headRef = sym.status === 0 ? out(sym).trim() : null;
+  if (headRef !== `refs/heads/${branch}`) problems.push(`HEAD is not on the branch ${branch}`);
+  const head = resolveCommit(worktree, "HEAD");
+  const inProgress = IN_PROGRESS.filter((name) => lstatOrNull(out(git(worktree, ["rev-parse", "--path-format=absolute", "--git-path", name])).trim()) !== null);
+  if (inProgress.length) problems.push(`an operation is in progress (${inProgress.join(", ")})`);
+  const baseTree = out(git(worktree, ["rev-parse", `${base}^{tree}`])).trim();
+  let commit = null;
+  if (expect === "commit") {
+    if (head === null || head === base) {
+      problems.push("HEAD is still the base: there is no new commit");
+    } else {
+      const parents = out(git(worktree, ["rev-list", "--parents", "-n", "1", head])).trim().split(" ").slice(1);
+      const commitTree = out(git(worktree, ["rev-parse", `${head}^{tree}`])).trim();
+      const changed = commitTree === tree ? [] : parseNameStatus(git(worktree, ["diff-tree", "-r", "-z", "--no-renames", "--name-status", tree, commitTree, "--"]).stdout);
+      commit = { sha: head, parents, tree: commitTree, changed };
+      if (parents.length !== 1 || parents[0] !== base) problems.push("the commit's parent is not the base (exactly one parent, the base, is expected)");
+      if (commitTree !== tree) problems.push("the commit's tree is not the candidate tree");
+    }
+  } else if (head !== base) {
+    problems.push("HEAD is not the base");
+  }
+  const want = expect === "base" ? baseTree : tree;
+  const unmerged = splitNul(git(worktree, ["ls-files", "-u", "-z"]).stdout).length;
+  let indexTree = null;
+  let differs = [];
+  if (unmerged) {
+    problems.push("the index has unmerged entries");
+  } else {
+    indexTree = out(git(worktree, ["write-tree"])).trim();
+    if (indexTree !== want) {
+      differs = indexDiff(worktree, want);
+      problems.push(expect === "base" ? "something is staged: the index is not the base tree" : "the index is not the candidate tree");
+    }
+  }
+  const ok = problems.length === 0;
+  const data = Buffer.concat(files.flatMap((f) => [Buffer.from(f.path), Buffer.from([0])]));
+  let pathsFile = null;
+  if (ok && pathsOut !== null) {
+    try {
+      writeFileSync(pathsOut, data, { flag: "wx" });
+    } catch (e) {
+      throw new CandidateError(`cannot write the path list (${e.code})`, e.code === "EEXIST" ? 3 : 2);
+    }
+    chmodSync(pathsOut, 0o444);
+    pathsFile = { path: pathsOut, count: files.length, sha256: sha256(data) };
+  }
+  return {
+    ok,
+    expect,
+    problems,
+    head,
+    headRef,
+    base,
+    tree,
+    baseTree,
+    indexTree,
+    paths: files.length,
+    deletions: files.filter((f) => f.status === "deleted").length,
+    pathsSha256: sha256(data),
+    changes: files.map((f) => ({ status: f.status, mode: f.newMode === NO_MODE ? f.oldMode : f.newMode, path: f.path })),
+    staged: expect === "base" ? differs : [],
+    extra: expect === "base" ? [] : differs.filter((d) => !inCandidate.has(d.path)),
+    mismatched: expect === "base" ? [] : differs.filter((d) => inCandidate.has(d.path)),
+    commit,
+    pathsFile,
+  };
+}
+
 function parseArgs(argv) {
   const [cmd, ...rest] = argv;
   const opts = {};
@@ -798,6 +915,10 @@ export function run(argv) {
       if (opts.against === undefined) return { result: now, code: 0 };
       const r = compareTripwire(opts.against, now, opts.gitignore ?? null);
       return { result: { ...r, token: now.token }, code: r.same ? 0 : 3 };
+    }
+    case "staged-check": {
+      const r = stagedCheck(need("worktree"), need("base"), need("tree"), need("branch"), need("expect"), opts["paths-out"] ?? null, opts.reports ?? null);
+      return { result: r, code: r.ok ? 0 : 3 };
     }
     default:
       throw new CandidateError(`unknown command ${show(cmd ?? "")}`);
