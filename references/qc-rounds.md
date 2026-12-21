@@ -49,7 +49,7 @@ A parallel group (cook step 4.4) has one snapshot G before the group and one che
 When the lead consolidates a round's findings into the ledger, it gives every finding one disposition:
 
 - `security`: a security finding of any severity. It is never sorted into the other groups. The run pauses and the finding goes to the owner at once (step 1 of "After every worker"); nothing is fixed for it until the owner has decided.
-- `blocking`: a Critical, High or Medium finding, and every failing required check. It goes into the next fix list.
+- `blocking`: a Critical, High or Medium finding, and every failing required check, with its cause as evidence. It goes into the next fix list. Only a check that could not run (NOT RUN) goes to the owner instead of a builder.
 - `fix-now`: a Low or Info finding whose fix is simple, complete and local (below). It goes into the same fix list as the blocking items.
 - `decide`: every other Low or Info finding. It waits for the owner's batch at the end of the run.
 - `none`: a row that reports no defect, such as a confirmation that an acceptance criterion is met, or praise. It needs no action: it is never `decide`, never goes into a fix list or the batch, and closes at once. Reviewers list confirmations on their own line, not as findings; one that arrives in the findings table anyway is recorded as `none`. If the row names anything to change, however small, it is a finding: sort it as above.

@@ -7,7 +7,7 @@ Every worker ends with exactly one report in the format its brief names. Evidenc
 Each required check, and each gate, is PASS, FAIL or NOT RUN. Precedence, highest first:
 
 1. Any required check or gate FAIL: the result is FAIL.
-2. Otherwise, any required check or gate NOT RUN (including a stale or invalid result, a missing worker, or a comparison that could not run): the result is PARTIAL.
+2. Otherwise, any required check or gate NOT RUN (including a stale or invalid result, a missing worker, or a comparison that could not run), or, in a cook run, a phase of the plan not built: the result is PARTIAL.
 3. Otherwise, a blocking finding the owner explicitly accepted: the result is PASS, listed with "accepted by the owner" and the owner's quoted words.
 4. Otherwise: PASS.
 
@@ -15,10 +15,11 @@ Optional checks are reported separately and never change the result. A file that
 
 How a check's outcome counts:
 
+- Every FAIL and NOT RUN carries one cause: `environment` (a missing or broken prerequisite, such as a tool, service, credential, network access or setup), `code` (the code under test), `test` (the check itself is wrong) or `unknown`. Flaky and pre-existing are evidence written next to the cause, never results or causes of their own. A cause never changes the result.
 - A check that fails and then passes on a rerun is FAIL (flaky). Every attempt is reported.
 - A wait limit you set yourself that runs out makes the check NOT RUN (timed out), unless a failure was already seen; a test runner's own per-test timeout is a FAIL.
-- A check that cannot run because something it needs is missing (a package, tool, service, credential or input) is NOT RUN, naming what it needs, even when the attempt exits non-zero (such as a module-not-found error); never FAIL, and nothing is installed to make it run. A real assertion failure stays FAIL. A runner skip caused by a missing input, and a tool that left no readable result, are also NOT RUN. A different check never stands in for one that could not run.
-- A failure is "pre-existing" only when the same check also fails on the base; without that run it is "pre-existing: unverified".
+- A check that cannot run because something it needs is missing (a package, tool, service, credential or input) is NOT RUN, cause `environment`, naming what it needs, even when the attempt exits non-zero (such as a module-not-found error); never FAIL, and nothing is installed, mocked, stubbed or skipped around it to make it run. It goes to the owner or the environment, never to a builder. A refused access and a stale or invalid report are NOT RUN too. A real assertion failure stays FAIL, whatever its cause, and goes on the fix list with its cause as evidence. A runner skip caused by a missing input, and a tool that left no readable result, are also NOT RUN. A different check never stands in for one that could not run.
+- A failure is "pre-existing" only when the same command also fails on the base; without that run it is "pre-existing: unverified".
 
 ## Builder report
 
@@ -42,9 +43,9 @@ Location: <toplevel> @ <HEAD> on <branch>
 Candidate: <C from the brief, as "<tree first 12>/<evidence id>">
 Declared generated outputs: <paths the plan says the checks write (they must be ignored by git, and are not part of the candidate identity), or "none">
 Checks:
-| # | Check | Required | Command | Result | Evidence |
-|---|---|---|---|---|---|
-| 1 | <name> | yes/no | <exact command> | PASS/FAIL/NOT RUN | <exit code; key output lines> |
+| # | Check | Required | Command | Result | Cause | Evidence |
+|---|---|---|---|---|---|---|
+| 1 | <name> | yes/no | <exact command> | PASS/FAIL/NOT RUN | <FAIL or NOT RUN: environment/code/test/unknown, plus "flaky" or "pre-existing" (": unverified") when they apply; PASS: "-"> | <exit code; key output lines> |
 Result: PASS | PARTIAL | FAIL (by the result rule)
 Not run: <check: reason, and what would let it run>
 Failures: <check: first failing assertion or error, with file:line when known>
@@ -123,6 +124,8 @@ Candidate C: base <full SHA>; tree <full id>; evidence id <id>; candidate.patch 
 Candidate files: <n> (list: <files.txt path>); excluded input paths: <list or "none">
 Index audit: clean | <staged entries>
 Ignored outputs created by the checks (not part of the candidate identity): <paths, or "none">
+Final full run: <tester report path> | not needed: every required check passed on this C in <tester report path>
+Phases: <each phase: built | not built: reason (NOT RUN)>
 Final checks: tripwire against the baseline <exit code>; verify-inputs <exit code>; candidate check against C <exit code>
 Setup check: tripwire against the pre-setup snapshot <exit code>
 Gates:
