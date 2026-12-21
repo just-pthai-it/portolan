@@ -1,6 +1,6 @@
 # Task decisions template
 
-Every task gets `plans/<topic>/decisions.md`, created next to `plan.md`. It records the task-level decisions: plan approval, naming, permission to run more fix rounds, installing dependencies, and any other approval the owner gives for this task. Architecture decisions that span tasks go to a decision record instead (the target repository's convention, or `docs/decisions/`).
+Every task folder gets `decisions.md`, next to `plan.md`. It records the task-level decisions: plan approval, naming, permission to run more fix rounds, installing dependencies, and any other approval the owner gives for this task. Architecture decisions that span tasks go to a decision record instead (the target repository's convention, or `docs/decisions/`).
 
 Rules:
 

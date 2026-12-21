@@ -8,7 +8,7 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 
 | Skill | Invoked by | Runs | Purpose |
 |---|---|---|---|
-| `plan` | model or user | lead, then `portolan:planner` | Owner Q&A, then a phased plan at `plans/<topic>/plan.md`. |
+| `plan` | model or user | lead, then `portolan:planner` | Owner Q&A, then a phased plan in a task folder `plans/<YYMMDD-HHMM-slug>/`. |
 | `scout` | model or user | forked Explore subagent | Read-only code map for a question. |
 | `cook` | user only (`/portolan:cook`) | lead | Build an approved plan in a worktree through the test and review gates. |
 | `test` | model or user | `portolan:tester`, or the lead | Run required checks; PASS, FAIL or NOT RUN with evidence. |
@@ -37,5 +37,5 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 - [report-formats.md](report-formats.md): builder, tester, reviewer, debugger, planner and cook reports, and the result rule.
 - [owner-questions.md](owner-questions.md): the format the lead uses to ask the owner.
 - [qc-rounds.md](qc-rounds.md): the checks after every worker, fix-round counting, worker failures, sorting findings, rechecks, the end-of-run batch and the ledger.
-- [gates.md](gates.md): input and output gates, and the local-files contract for `plans/` and `.portolan/`.
+- [gates.md](gates.md): input and output gates, and the local-files contract for `plans/` and `.portolan/`, and the task folder layout.
 - [brainstorming.md](brainstorming.md): how both brainstorm skills ask, what they record, and how they end.
