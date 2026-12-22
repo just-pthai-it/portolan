@@ -55,7 +55,7 @@ When the lead consolidates a round's findings into the ledger, it gives every fi
 - `decide`: every other Low or Info finding. It waits for the owner's batch at the end of the run.
 - `none`: a row that reports no defect, such as a confirmation that an acceptance criterion is met, or praise. It needs no action: it is never `decide`, never goes into a fix list or the batch, and closes at once. Reviewers list confirmations on their own line, not as findings; one that arrives in the findings table anyway is recorded as `none`. If the row names anything to change, however small, it is a finding: sort it as above.
 
-The reviewer's suggested fix is one input to this choice, not the choice itself. The builder fixes only what the lead puts on its fix list. Every finding stays in the ledger with its evidence until it is closed or the owner has chosen what happens to it.
+The reviewer's suggested fix is one input to this choice, not the choice itself. The builder fixes only what the lead puts on its fix list. Every finding stays in the ledger with its evidence: each new version of a run's ledger keeps every row of that run's previous one, closed rows and owner decisions included, with their status, and never drops one.
 
 **Fix now** needs all of these:
 
@@ -82,7 +82,7 @@ When no further fix round will run, and before the end report, the lead puts eve
 
 1. **Fix now**: a new fix round of the review gate while it has rounds left; once its rounds are used, a new cook run.
 2. **Diagnose with `debug`**: the cause is not known yet.
-3. **Track locally** in the task's `decisions.md`: during the run the choice is recorded in the step log only, and moves into `decisions.md` once cook's commit step is over: after the commit is verified, or at the end of a run that made no commit (cook step 8.3).
+3. **Track locally** in the task's `decisions.md`: during the run the choice is recorded in the step log only, and moves into `decisions.md` later, as cook step 8.3 says.
 4. **File in an external tracker**: an outward action. The lead files only after the owner explicitly authorizes that filing, and never on its own.
 5. **Drop**.
 
