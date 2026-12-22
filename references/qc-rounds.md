@@ -78,7 +78,7 @@ Every fix round ends with a targeted retest and recheck of the new candidate. Th
 
 ## End-of-run batch
 
-When no further fix round will run, and before the end report, the lead puts every open `decide` item to the owner in one message, numbered. An item whose choice is already recorded (earlier in the task's step log, or in the task's `decisions.md` for the same finding at the same place) is not asked again while the finding and the code it cites are unchanged; the recorded choice applies. If either changed, ask again. Each item gives its id, severity, one line on what is wrong, its evidence path, why it is `decide` (for a workaround: what it leaves unsolved) and the lead's recommended choice. The choices for each item are fixed, so the two-to-four-option rule of [owner-questions.md](owner-questions.md) does not apply here:
+When no further fix round will run, and before the end report, the lead puts every open `decide` item to the owner in one message, numbered. That message is a real reply to the owner, sent and visible before the end report: end your turn with it and wait for the owner's reply, and write the end report only after; it is never folded into the end report or assumed. An item whose choice is already recorded (earlier in the task's step log, or in the task's `decisions.md` for the same finding at the same place) is not asked again while the finding and the code it cites are unchanged; the recorded choice applies. If either changed, ask again. Each item gives its id, severity, one line on what is wrong, its evidence path, why it is `decide` (for a workaround: what it leaves unsolved) and the lead's recommended choice. The choices for each item are fixed, so the two-to-four-option rule of [owner-questions.md](owner-questions.md) does not apply here:
 
 1. **Fix now**: a new fix round of the review gate while it has rounds left; once its rounds are used, a new cook run.
 2. **Diagnose with `debug`**: the cause is not known yet.
@@ -121,4 +121,4 @@ The step log (`reports/step-log.md` in the task folder) is append-only: append e
 | review | 2 | <id> | R1-2 (fix-now only) | 0 | PASS |
 ```
 
-Append the end-of-run batch to the step log as well: each item asked, the owner's choice with the owner's quoted words, or "not asked (no owner could answer)". The end report lists it under the table.
+Append the end-of-run batch to the step log as well: each item asked, the owner's choice with the owner's quoted words, or "not asked (<why>)". The end report lists it under the table.
