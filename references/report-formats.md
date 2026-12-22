@@ -27,7 +27,7 @@ How a check's outcome counts:
 ```text
 Location: <output of git rev-parse --show-toplevel> @ <output of git rev-parse HEAD> on <output of git symbolic-ref --short HEAD>
 Status: DONE | PARTIAL | BLOCKED
-Changed files (new files included):
+Changed files (new files included), or "none" when this dispatch changed nothing ("none" is not a path):
 - <path>: added | modified | deleted | renamed from <old path>; <one line on why>
 Self-checks (labelled; they never replace the test or review gate):
 - <command>: <exit code>; <key output lines>
@@ -162,7 +162,7 @@ Decide batch: asked in one message before this report (recorded choices reused, 
 | <id> | Low/Info | <out of scope / pre-existing, outside the diff / partial fix / recheck cannot confirm / not simple / workaround: what stays unsolved / late, outside the recheck focus / fix-now, rounds used> | fix now / debug / track locally / file externally / drop / no answer: "<quoted words>" | <closed r<N> (reviewer confirmed) / for a new cook run / debug after the run / pending for the task's decisions.md (recorded in the step log; added once cook's commit step is over) / to file after the run, once the owner authorizes that filing / dropped / open> |
 Accepted by the owner: <blocking finding id and the owner's quoted words; or "none">
 Commit: committed and verified: <SHA> "<subject>", tree <id>, parent <B>, files <n>, `git diff --stat B..SHA`: <summary> | not committed: <reason: the result is not PASS, a phase was not built, or no commit authority> | stopped: <what was seen>; BR observed at <SHA or B>; staged: <paths or "none">; <outcome known / outcome unknown>
-The Result line is the gates' outcome and the Commit line the commit's: a PASS whose commit stopped has no verified commit, and nothing is published from it.
+The Result line is the gates' outcome and the Commit line the commit's: a PASS whose commit stopped has no verified commit, and nothing is published from it. The Commit line is one line in exactly one of its three forms above, never split into bullets or reworded.
 Handoff: <end-of-run record in the run directory> (read-only; it grants nothing); push, pull request, merge and cleanup are separate git steps the owner authorizes one by one, starting only from a commit that is committed and verified
 Questions for the owner: <or "none">
 ```
@@ -174,7 +174,7 @@ Used when cook ends without a gated candidate. It has no candidate, no gate tabl
 ```text
 Task: <task folder name>
 Result: NOT RUN
-Stopped at: <step>; reason: not a task folder | setup problem | path or branch collision | tracked files under .portolan/ or plans/ | ignore setup not possible or changed since confirmation | actual path not ignored | no authorizer | access refused | tripwire or input check failed or could not run | unsupported path | no candidate
+Stopped at: <step>; reason: not a task folder | setup problem | path or branch collision | tracked files under .portolan/ or plans/ | ignore setup not possible or changed since confirmation | actual path not ignored | no authorizer | access refused | tripwire or input check failed or could not run | changed-path check stopped | builder report unusable after its redispatch | unsupported path | no candidate
 What failed: <the access, check or command, its exit code, and the helper's one-line reason, redacted>
 Created so far: <nothing | .gitignore lines, W, BR and the run directory, all kept and uncommitted; nothing belonging to another run was touched>
 Base and inputs: <B and the set id if pinned, or "not pinned">
