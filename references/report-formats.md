@@ -19,6 +19,7 @@ How a check's outcome counts:
 - A check that fails and then passes on a rerun is FAIL (flaky). Every attempt is reported.
 - A wait limit you set yourself that runs out makes the check NOT RUN (timed out), unless a failure was already seen; a test runner's own per-test timeout is a FAIL.
 - A check that cannot run because something it needs is missing (a package, tool, service, credential or input) is NOT RUN, cause `environment`, naming what it needs, even when the attempt exits non-zero (such as a module-not-found error); never FAIL, and nothing is installed, mocked, stubbed or skipped around it to make it run. It goes to the owner or the environment, never to a builder. A refused access and a stale or invalid report are NOT RUN too. A real assertion failure stays FAIL, whatever its cause, and goes on the fix list with its cause as evidence. A runner skip caused by a missing input, and a tool that left no readable result, are also NOT RUN. A different check never stands in for one that could not run.
+- A NOT RUN that the lead decides itself (a stale or invalid report, a missing worker, its own wait limit, a check target not confirmed) has no tester row: the lead gives its cause where it records it, `environment` when a worker, an access, a prerequisite or a confirmation is missing, otherwise `unknown`.
 - A failure is "pre-existing" only when the same command also fails on the base; without that run it is "pre-existing: unverified".
 
 ## Builder report
@@ -49,6 +50,7 @@ Checks:
 Result: PASS | PARTIAL | FAIL (by the result rule)
 Not run: <check: reason, and what would let it run>
 Failures: <check: first failing assertion or error, with file:line when known>
+Verification of <finding id>: shown | traced | ruled out | inconclusive (<evidence>); only when briefed to verify one finding
 Files created or changed by the checks that git does not ignore: <paths, or "none">; never delete or revert them
 Edits: none. No test or source file was edited.
 ```
@@ -81,6 +83,7 @@ Confirmations (no defect; not findings): <what you checked and found correct, on
 Previous findings (from the ledger): <id: closed (confirmed on this candidate) | not resolved | partly resolved, or "none">
 Security findings: <ids, any severity, or "none"> (listed first when the lead reads the report)
 Needs verification: <ids of suspected Critical, High or Medium findings, or "none">
+Verification of <finding id>: shown | traced | ruled out | inconclusive (<evidence>); only when briefed to verify one finding
 Verdict: PASS (no open Critical, High or Medium finding, and "Needs verification" is "none") | FAIL (an open Critical, High or Medium finding with a shown or traced path; FAIL wins when ids also need verification) | none yet: needs verification (until the lead has the listed ids verified, the report is evidence, not a verdict)
 ```
 

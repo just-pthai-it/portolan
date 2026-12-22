@@ -38,7 +38,7 @@ After a shell update, run `/reload-plugins` in an open session, or restart it. A
 
 | Skill | Started by | What it does |
 |---|---|---|
-| `/portolan:plan` | you or Claude | Runs the Q&A with you, then `portolan:planner` writes the plan into a task folder in your project, `plans/YYMMDD-HHMM-<slug>/` (`plan.md`, one file per phase, `decisions.md`). Before you approve, it offers an independent read-only audit of the plan. `plans/` stays local (ignored by git). |
+| `/portolan:plan` | you or Claude | Runs the Q&A with you, then `portolan:planner` writes the plan into a task folder in your project, `plans/YYMMDD-HHMM-<slug>/` (`plan.md`, one file per phase, `decisions.md`). Before you approve, it offers an independent read-only audit of the plan (not run when a file it would read is a symlink or lies under one). `plans/` stays local (ignored by git). |
 | `/portolan:scout` | you or Claude | A read-only code map for one question, run by the built-in Explore agent. |
 | `/portolan:cook` | you | Builds an approved plan in a worktree at `.portolan/worktrees/<task>/`, runs the test and review gates with at most 3 fix rounds each, reports PASS, PARTIAL or FAIL, commits a PASS candidate to the task branch in the worktree (local only), and writes a read-only end-of-run record. |
 | `/portolan:test` | you or Claude | Runs the required checks; each is PASS, FAIL or NOT RUN, with the command output as evidence. |
