@@ -19,7 +19,7 @@ A parallel group (cook step 4.4) has one snapshot G before the group and one che
 
 ## Counting
 
-- **Round 0** is the first candidate after the build, checked by both gates. It is not a fix round. Both counters start at 0.
+- **Round 0** is the first candidate after the build, checked by both gates. It is not a fix round. Both counters start at 0 in a new run; a gates-only re-entry continues them from the earlier runs (cook's Re-gate step 4). A gate has no fix round left when it has used its rounds or its count is unverified (cook's Re-gate step 4), until the owner adds rounds; every rule below about a gate that has used its 3 rounds applies to it.
 - **A fix round for a gate** is one builder dispatch with the `fix` skill that carries at least one blocking item from that gate (a failing check or a `blocking` finding), followed by both gates on the new candidate. Add 1 to the gate's counter when the builder is dispatched. At cook's commit (cook step 8.4), a commit hook's code rejection, fixed by a builder, and a hook's change the owner takes as the new candidate, with no builder, each count as one fix round of the review gate: the first when its builder is dispatched, the second on the owner's yes; either way the run moves to round N+1. Each round adds 1 once to each gate it counts for, however many items it carries.
 - One builder dispatch with blocking items from both gates adds 1 to each counter.
 - `fix-now` items ride along: in a list that also carries blocking items they add no round of their own. A list with only `fix-now` items (the review gate passed, and Low or Info findings are left to fix) is one fix round of the review gate. Items the owner sends back to fixing from the end-of-run batch count like `fix-now` items.

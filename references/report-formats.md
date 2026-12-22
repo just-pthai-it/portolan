@@ -150,10 +150,10 @@ Phases: <each phase: built | not built: reason (NOT RUN)>
 Final checks: tripwire against the baseline <exit code>; verify-inputs <exit code>; candidate check against C <exit code>
 Setup check: tripwire against the pre-setup snapshot <exit code>
 Gates:
-| Gate | Result | Fix rounds used | Evidence |
+| Gate | Result | Fix rounds used (whole run chain) | Evidence |
 |---|---|---|---|
-| test | PASS/FAIL/NOT RUN | <n>/3 | <report path> |
-| review | PASS/FAIL/NOT RUN | <n>/3 | <report path> |
+| test | PASS/FAIL/NOT RUN | <n>/3 or unverified since <run id> | <report path> |
+| review | PASS/FAIL/NOT RUN | <n>/3 or unverified since <run id> | <report path> |
 Result: PASS | PARTIAL | FAIL (by the result rule)
 Outstanding findings: <id, severity, disposition, status, one line; Low and Info included; or "none">
 Decide batch: asked in one message before this report (recorded choices reused, not asked again) | not asked: <why, such as "no owner could answer">, so every item below stays open with the choice "not asked", and nothing was written | none asked: every item has a recorded choice, which applies | none (no decide items); "asked" only when that message was actually sent in this conversation, never inferred
