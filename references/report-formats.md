@@ -1,6 +1,6 @@
 # Report formats
 
-Every worker ends with exactly one report in the format its brief names. Evidence is the command, its exit code and the relevant lines of its output from this run, redacted: never include secrets, tokens, environment dumps or unrelated local paths. Keep reports short: no narrative, no restated brief. The lead saves each report as a new file in the task's `reports/` folder under the ignored `plans/`; never copy reports or raw transcripts into tracked files.
+Every worker ends with exactly one report in the format its brief names. Evidence is the command, its exit code and the relevant lines of its output from this run, redacted: never include secrets, tokens, environment dumps or unrelated local paths. Keep reports short: no narrative, no restated brief. The lead saves each report in the task's `reports/` folder under the ignored `plans/` only with cook's helper `report-save` (`--run none` outside a cook run, the run's id inside one; "Task folders" in [gates.md](gates.md)), never by writing there itself; never copy reports or raw transcripts into tracked files.
 
 ## Result rule
 

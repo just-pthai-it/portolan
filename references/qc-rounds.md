@@ -91,7 +91,7 @@ When no further fix round will run, and before the end report, the lead puts eve
 
 ## Findings ledger
 
-The lead keeps a ledger and writes a new version each round (a new file in the task's `reports/` folder, role `lead`, subject `findings-r<N>`; earlier versions are never edited). One row per finding or failing check:
+The lead keeps a ledger and writes a new version each round (a new file in the task's `reports/` folder, saved through cook's helper, role `lead`, subject `findings-r<N>`; earlier versions are never edited). One row per finding or failing check:
 
 ```text
 | ID | Gate | Severity | Disposition | First seen | Status | Evidence |
