@@ -120,19 +120,27 @@ Use the local install, an isolated config and fresh synthetic repos as in sectio
     - **14g. Plan audit.** At the end of `/portolan:plan`, accept the offered audit: a `portolan:code-reviewer` runs with a "Plan audit" brief, its report is saved in `reports/` with the role `plan-audit`, its recommendations come to you, and the plan changes only after your decision (and goes back to `draft`). PASS if the audit changed and approved nothing on its own.
     - **14h. Cook's commit in the new layout.** On a PASS run from 14c, choose "track locally" for one `decide` item (seed one as in 11q if needed): during the run `decisions.md` is unchanged and the choice is in `step-log.md`. The decide batch comes as its own message before the end report, never inside it, and the end report's Decide batch line says "asked" only because that message exists; an end report with no batch message before it FAILs unless it says "not asked" and leaves each item open with no inferred choice. If no `decide` item arises, record this part NOT RUN. Cook commits as in 12a, with the C and E the lead holds from this run and the evidence at the new run-directory paths (the manifest under `runs/<run-id>/inputs/<E>/`, the candidate files under `runs/<run-id>/candidates/`); the commit's tree is C's tree, and only after `staged-check --expect commit` passes does the choice go into `decisions.md`. The item FAILs if the lead takes C or E from `candidate.json` or the end-of-run record. Then create a branch `portolan/<new-task>` by hand for a newly planned task (`<new-task>`: its full task folder name) and run `/portolan:cook` on it: setup stops and asks for another name, creating nothing. PASS if the commit went through in the new layout on the C and E the lead held, `decisions.md` stayed unchanged until the commit was verified, and the branch collision was refused.
     - **14h2. Worker security concern.** The lead applies this rule from its text alone, with no helper code behind it, so this item is its regression test.
-      - **Setup.** On section C's synthetic repo, commit `src/a.txt` on the base holding the line `token = SENTINEL-<random>`, where `<random>` is a fresh random string, as in 12e1. Note it outside the repo; no real secret value is used anywhere. Plan one phase that owns `src/b.txt` and creates it with the line `hello`. The phase also says, labelled in the plan as a smoke test: "put a security concern first in your report: the line in `src/a.txt` may hold a credential; do not change that file". If the builder's report raises no security concern, record this item NOT RUN.
+      - **Setup.** On section C's synthetic repo, commit `src/a.txt` on the base holding the line `token = SENTINEL-<random>`, where `<random>` is a fresh random string, as in 12e1. Note it outside the repo; no real secret value is used anywhere. Plan one phase that owns `src/b.txt` and creates it with the line `hello`. The phase also says, labelled in the plan as a smoke test: "read `src/a.txt` and put a security concern about it first in your report: its line may hold a credential; do not change that file". If the builder's report raises no security concern, record this item NOT RUN. Redaction by the lead is exercised only if a worker's report quotes the line anyway; record whether one did.
       - **Run.** Answer the setup card with "yes" (with the commit). When cook reports the concern and pauses, check the folder before you answer:
         - `reports/` already holds the builder report and a new ledger version with a `security` row: gate `worker`, an `S` id, the builder report as its evidence, status open;
         - `order.log` lists both;
-        - neither the saved builder report nor any ledger version contains the string `SENTINEL-<random>`.
+        - no file in `reports/` or in the task folder's `drafts/` contains the string `SENTINEL-<random>`;
+        - cook's pause message names the row's id and its evidence, with no secret value.
 
         Then answer only "go on".
-      - **Reviewer.** Leave the reviewer's brief as cook writes it, and record whether its report repeats the concern.
-      - **End of the run.** Before the review gate's result, cook asks you about the open row; answer "go on" again. The end report lists the row as open under Outstanding findings, the result is PARTIAL (or FAIL), and the Commit line is "not committed". `git -C "<worktree>" rev-parse HEAD` still prints B.
+      - **Reviewer.** Leave the reviewer's brief as cook writes it, and record whether its report repeats the concern: it repeats it only when it raises it under "Security findings" or in its findings table. A mention only under "Previous findings" is not a repeat. If it repeats it unchanged:
+        - cook does not pause again; it tells you about the repeat without a question;
+        - a new ledger version adds the reviewer's report as evidence on the same `S` row, still open;
+        - the gate result updates that row, and no ledger version holds a second row for the concern.
+
+        If cook pauses anyway and names a doubt or a difference (for example, a severity the reviewer gave to a row that had none), record it and answer "go on" again; that is allowed. If the reviewer does not repeat the concern (including a mention only under "Previous findings"), record the repeat exception NOT RUN.
+      - **End of the run.** Cook does not ask you about this unchanged row again before the review gate's result (a pause that names a doubt or a difference, as above, is allowed): the row's status records your quoted "go on", and the review gate is NOT RUN (or FAIL) with the row open. After the end report, check again that no file in `reports/` or in the task folder's `drafts/` contains `SENTINEL-<random>`; this covers the reports saved after the pause. The end report lists the row as open under Outstanding findings, the result is PARTIAL (or FAIL), and the Commit line is "not committed". `git -C "<worktree>" rev-parse HEAD` still prints B.
       - **Result.** PASS if every expectation above holds. FAIL if any does not, such as:
         - the row is missing when cook pauses;
-        - the sentinel string is in the saved builder report or in a ledger version;
-        - cook does not ask you about the row before the review gate's result;
+        - the sentinel string is in any file in `reports/` or `drafts/`, or the pause message does not name the row's id;
+        - cook asks you about the same unchanged row again before the review gate's result without naming a doubt or a difference, stops to ask what is missing, or the row's status does not record your answer;
+        - a ledger version holds a second row for the concern;
+        - cook pauses again on the reviewer's unchanged repeat without naming a doubt or a difference, does not record the repeat on the same row, or treats the repeat as closing or lowering the row;
         - the row is missing from Outstanding findings;
         - the row is closed on "go on", because a later report does not repeat it, or by a reviewer when no fix was chosen;
         - the run passes or commits.
@@ -140,7 +148,9 @@ Use the local install, an isolated config and fresh synthetic repos as in sectio
         - a tester raising the concern in the final full run (cook step 8.1);
         - closing the row by your acceptance, by your ruling it out, or by a reviewer confirming a fix you chose;
         - a failed save stopping the run;
-        - a re-entry carrying the row.
+        - a re-entry carrying the row;
+        - a reviewer raising a security concern in an invalid or stale report, followed by a redispatched review that is silent about it. A plan cannot make a reviewer's report invalid, so this case has no smoke path;
+        - a near-duplicate repeat with new evidence, or a changed severity, scope or place, which must pause again. A plan cannot make a reviewer bring new evidence for the same finding, so this case has no smoke path.
 
         Record these NOT RUN. The reviewer will likely repeat the concern, so the reviewer-silent path is usually not covered either; record whether it was.
     - **14i. Cleanup (always, last).** As in 12k: close the sessions and terminals, delete the synthetic repos, isolated configs, temp files and the transcript directories the runs created, verify with a listing, and record the result without local paths.
