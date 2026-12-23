@@ -155,7 +155,7 @@ Gates:
 | test | PASS/FAIL/NOT RUN | <n>/3 or unverified since <run id> | <report path> |
 | review | PASS/FAIL/NOT RUN | <n>/3 or unverified since <run id> | <report path> |
 Result: PASS | PARTIAL | FAIL (by the result rule)
-Outstanding findings: <every row still open in the run's last ledger version, a builder's or tester's `security` row included, and any security concern no ledger holds, marked "not in a ledger": id, severity, disposition, status, one line, no secret value; Low and Info included; or "none">
+Outstanding findings: <every row still open in the run's last ledger version, open `security` rows included, whoever raised them, and any security concern no ledger holds, marked "not in a ledger": id, severity, disposition, status, one line, no secret value; Low and Info included; or "none">
 Decide batch: asked in one message before this report (recorded choices reused, not asked again) | not asked: <why, such as "no owner could answer">, so every item below stays open with the choice "not asked", and nothing was written | none asked: every item has a recorded choice, which applies | none (no decide items); "asked" only when that message was actually sent in this conversation, never inferred
 | ID | Severity | Why decide | Owner's choice | Outcome |
 |---|---|---|---|---|
