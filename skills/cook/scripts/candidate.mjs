@@ -12,6 +12,11 @@
 // main checkout. The `--reports` option of copy-inputs, tripwire and staged-check takes the run
 // directory.
 //
+// Reports: every report is saved through `report-save`, which names it from this helper's clock,
+// writes it without overwriting anything and then appends the save to the append-only
+// `reports/order.log`. The time in a report's name is a label only; the order of the log's lines is
+// what a gates-only re-entry reads, and `carry-list` checks the folder against it.
+//
 // The candidate is a git tree. Git itself computes it: a temporary index in the output directory
 // is loaded from the base commit, `git add -A` records the final view of the worktree (tracked files
 // plus untracked files git does not ignore, with git's own line-ending conversion, attributes,
@@ -50,7 +55,7 @@
 // error line, at most 200 characters.
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { appendFileSync, chmodSync, constants, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, closeSync, constants, copyFileSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -420,7 +425,7 @@ export function reportsInit(repo, task) {
   requireRoot(repo);
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*$/, "").replace("T", "-");
   const runId = `${stamp}-${randomBytes(2).toString("hex")}`;
-  const pc = pathCheck(repo, [`plans/${task}/reports/`, `plans/${task}/runs/${runId}/`]);
+  const pc = pathCheck(repo, [`plans/${task}/reports/`, `plans/${task}/runs/${runId}/`, `plans/${task}/drafts/`]);
   const unsafe = pc.paths.find((p) => !p.ok);
   if (unsafe) throw new CandidateError(`${show(unsafe.path)} is not safe to write: ${unsafe.problem}`, 3);
   const dirOf = (segs) => {
@@ -443,6 +448,226 @@ export function reportsInit(repo, task) {
   }
   for (const d of ["inputs", "candidates"]) mkdirSync(join(run, d));
   return { run, reports, runId };
+}
+
+// Report saves and their order (owner decision, 2026-12-23). report-save writes the report file
+// first (exclusive, flushed), then appends `\n<run id or none>\t<UTC time>\t<sha256>\t<name>\n` to
+// `reports/order.log` with one write to a file opened for appending. The order of the lines is the
+// save order; no sequence number is stored. Every append starts with a newline, so an append cut
+// short stays a line of its own (a "cut line"); header and empty lines are skipped wherever they are,
+// since simultaneous first saves can each write the header. Nothing here repairs, edits or deletes
+// the log or a report.
+const ORDER_LOG = "order.log";
+const ORDER_HEADER = "# portolan report order v1";
+const RUN_ID = /^[0-9]{8}-[0-9]{6}-[0-9a-f]{4}$/;
+const ROLE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+const SUBJECT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const REPORT_NAME = /^[0-9]{6}-[0-9]{4}-[a-z0-9][a-z0-9-]*\.md$/;
+const LEDGER_NAME = /^[0-9]{6}-[0-9]{4}-lead-findings-r[0-9]+(?:-[0-9]+)?\.md$/;
+const ISO_SHAPE = "0000-00-00T00:00:00.000Z";
+const SYSTEM_FILES = new Set(["thumbs.db", "desktop.ini"]);
+const kindOf = (name) => (LEDGER_NAME.test(name) ? "ledger" : "report");
+const pad2 = (n) => String(n).padStart(2, "0");
+// The time label of a report name, from this helper's local clock.
+const localStamp = (d) => `${pad2(d.getFullYear() % 100)}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}`;
+const isoPrefix = (f) => f.length <= ISO_SHAPE.length && [...f].every((c, i) => (ISO_SHAPE[i] === "0" ? c >= "0" && c <= "9" : c === ISO_SHAPE[i]));
+// For each field of a log entry: whether it is complete and valid, and whether it could be the start
+// of a valid field (what an append cut short can leave).
+const FIELDS = [
+  { full: (f) => f === "none" || RUN_ID.test(f), part: (f) => "none".startsWith(f) || /^[0-9]{0,8}(?:-[0-9]{0,6}(?:-[0-9a-f]{0,4})?)?$/.test(f) },
+  { full: (f) => f.length === ISO_SHAPE.length && isoPrefix(f), part: isoPrefix },
+  { full: (f) => /^[0-9a-f]{64}$/.test(f), part: (f) => /^[0-9a-f]{0,64}$/.test(f) },
+  { full: (f) => REPORT_NAME.test(f), part: (f) => /^[0-9a-z.-]*$/.test(f) },
+];
+
+// "entry", "cut" (the start of an entry or of the header, left by an append cut short) or null
+// (malformed).
+function lineKind(line) {
+  if (ORDER_HEADER.startsWith(line)) return "cut";
+  const f = line.split("\t");
+  if (f.length === FIELDS.length && f.every((x, i) => FIELDS[i].full(x))) return "entry";
+  if (f.length <= FIELDS.length && f.slice(0, -1).every((x, i) => FIELDS[i].full(x)) && FIELDS[f.length - 1].part(f[f.length - 1])) return "cut";
+  return null;
+}
+
+// Returns the real directory plans/<task>/<segs...>, or stops. No component may be a symlink or a
+// file; with `create`, a missing last component is created (a simultaneous creation is fine).
+function taskSubdir(repo, task, segs, create = false) {
+  const rel = ["plans", task, ...segs];
+  let cur = repo;
+  for (let i = 0; i < rel.length; i++) {
+    cur = join(cur, rel[i]);
+    let st = lstatOrNull(cur);
+    if (!st && create && i === rel.length - 1) {
+      try {
+        mkdirSync(cur);
+      } catch (e) {
+        if (e.code !== "EEXIST") throw new CandidateError(`cannot create ${show(rel.join("/"))} (${e.code})`, 2);
+      }
+      st = lstatOrNull(cur);
+    }
+    if (!st || st.isSymbolicLink() || !st.isDirectory()) throw new CandidateError(`${show(rel.slice(0, i + 1).join("/"))} is not an existing real directory`, 3);
+  }
+  return cur;
+}
+
+// Reads reports/order.log without writing: the entries in line order, the line numbers of cut lines,
+// and the problems that make the log malformed (a line that is neither, or a name logged twice).
+function readOrder(reports) {
+  const r = { exists: false, entries: [], cut: [], problems: [] };
+  const path = join(reports, ORDER_LOG);
+  const st = lstatOrNull(path);
+  if (!st) return r;
+  r.exists = true;
+  if (st.isSymbolicLink() || !st.isFile()) {
+    r.problems.push(`${ORDER_LOG} is not a regular file`);
+    return r;
+  }
+  const names = new Set();
+  readFileSync(path, "utf8")
+    .split("\n")
+    .forEach((line, i) => {
+      if (line === "" || line === ORDER_HEADER) return;
+      const kind = lineKind(line);
+      if (kind === "cut") r.cut.push(i + 1);
+      else if (kind === null) r.problems.push(`${ORDER_LOG} line ${i + 1} is not a save entry`);
+      else {
+        const [run, at, sha, name] = line.split("\t");
+        if (names.has(name)) r.problems.push(`${show(name)} is logged twice in ${ORDER_LOG}`);
+        names.add(name);
+        r.entries.push({ line: i + 1, run, at, sha256: sha, name });
+      }
+    });
+  return r;
+}
+
+// Appends text with one write to a file opened for appending, then flushes it. A write cut short is
+// not continued, so what it left stays one line of its own.
+function appendOnce(path, text) {
+  const buf = Buffer.from(text);
+  const fd = openSync(path, "a");
+  try {
+    if (writeSync(fd, buf, 0, buf.length) !== buf.length) throw Object.assign(new Error("short write"), { code: "ESHORT" });
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+
+// Saves the draft plans/<task>/drafts/<file> as a new report in the task's reports folder: it creates
+// the file under a name the helper picks, never overwriting one, writes and flushes it, then appends
+// the save to order.log. It refuses only a malformed log among the folder's states, never prints the
+// content and never deletes the draft. `run` is a run id that reports-init printed, or "none"
+// outside a run (a ledger needs a run).
+export function reportSave(repo, task, run, role, subject, from) {
+  if (!TASK.test(task)) throw new CandidateError(TASK_RULE);
+  if (run !== "none" && !RUN_ID.test(run)) throw new CandidateError("--run is a run id that reports-init printed, or none outside a run");
+  if (!ROLE.test(role) || role.length > 32) throw new CandidateError("--role is a short kebab-case role, such as code-reviewer");
+  if (!SUBJECT.test(subject) || subject.length > 64) throw new CandidateError("--subject is a short kebab-case subject, such as r1-fixes or a tree's first 12 characters");
+  const ledger = role === "lead" && /^findings-r[0-9]+$/.test(subject);
+  if (!ledger && `-${role}-${subject}-`.includes("-lead-findings-")) throw new CandidateError("a ledger is role lead with subject findings-r<N>");
+  if (ledger && run === "none") throw new CandidateError("a ledger is saved only inside a run");
+  requireRoot(repo);
+  const draft = relInRepo(repo, from);
+  if (!draft || posix.dirname(draft) !== `plans/${task}/drafts` || unsupportedPath(draft)) throw new CandidateError(`--from is a draft file directly in plans/${task}/drafts/`);
+  const pc = pathCheck(repo, [`plans/${task}/reports/`, draft]);
+  const unsafe = pc.paths.find((p) => !p.ok);
+  if (unsafe) return { ok: false, problems: [`${show(unsafe.path)} is not safe to use: ${unsafe.problem}`] };
+  const dst = lstatOrNull(abs(repo, draft));
+  if (!dst || !dst.isFile()) return { ok: false, problems: ["the draft is not a regular file"] };
+  if (run !== "none") taskSubdir(repo, task, ["runs", run]);
+  const reports = taskSubdir(repo, task, ["reports"], true);
+  const order = readOrder(reports);
+  if (order.problems.length) return { ok: false, problems: order.problems };
+  const logged = new Set(order.entries.map((e) => e.name));
+  const data = readFileSync(abs(repo, draft));
+  const sha = sha256(data);
+  const stamp = localStamp(new Date());
+  let name = null;
+  for (let k = 1; k <= 999 && !name; k++) {
+    const n = `${stamp}-${role}-${subject}${k > 1 ? `-${k}` : ""}.md`;
+    if (logged.has(n)) continue;
+    let fd;
+    try {
+      fd = openSync(join(reports, n), "wx");
+    } catch (e) {
+      if (e.code === "EEXIST") continue;
+      throw new CandidateError(`cannot create the report (${e.code}); nothing was saved`, 2);
+    }
+    name = n;
+    try {
+      let off = 0;
+      while (off < data.length) off += writeSync(fd, data, off, data.length - off);
+      fsyncSync(fd);
+    } catch (e) {
+      throw new CandidateError(`${show(n)} was created but not completely written (${e.code}); it is not in ${ORDER_LOG}, so the save-order check stops on it`, 2);
+    } finally {
+      closeSync(fd);
+    }
+  }
+  if (!name) return { ok: false, problems: ["no free name for this role and subject in this minute"] };
+  const at = new Date().toISOString();
+  const entry = `\n${run}\t${at}\t${sha}\t${name}\n`;
+  try {
+    appendOnce(join(reports, ORDER_LOG), order.exists ? entry : `${ORDER_HEADER}\n${entry}`);
+  } catch (e) {
+    throw new CandidateError(`${show(name)} was written but its save was not logged (${e.code}); the save-order check stops on it`, 2);
+  }
+  return { ok: true, run, name, sha256: sha, at };
+}
+
+// Why a file in the reports folder that is not in the log cannot be a report, or null when it may
+// be one (any .md file, in any letter case, that is not a dotfile).
+function strayReason(name, st) {
+  if (name.startsWith(".")) return "dotfile";
+  if (SYSTEM_FILES.has(name.toLowerCase())) return "system file";
+  if (st && !st.isSymbolicLink() && st.isDirectory()) return "directory";
+  if (!name.toLowerCase().endsWith(".md")) return "not markdown";
+  return null;
+}
+
+// Checks the task's reports folder against its save order and lists what a gates-only re-entry
+// anchored on ledger `anchor` of run `anchorRun` reads: every other logged file, in line order
+// (`read`). Not ok (exit 3) on a malformed log, a logged file missing or changed, a .md file not in
+// the log (a save cut off before its line, possibly truncated, or a file written by hand), an anchor
+// not in the log or saved by another run, or a ledger of the anchor's run saved after it. Cut lines
+// (`cut`) are listed, not a stop: the file of a cut line is written before the line starts, so while
+// no unlogged .md file exists, a cut line refers to no file present. Proven-harmless strays are
+// ignored and listed (`ignored`). Writes nothing.
+export function carryList(repo, task, anchorRun, anchor) {
+  if (!TASK.test(task)) throw new CandidateError(TASK_RULE);
+  if (!RUN_ID.test(anchorRun)) throw new CandidateError("--anchor-run is the run id of the record's run directory");
+  if (!LEDGER_NAME.test(anchor)) throw new CandidateError("--anchor is a ledger name, YYMMDD-HHMM-lead-findings-r<N>.md");
+  requireRoot(repo);
+  const reports = taskSubdir(repo, task, ["reports"]);
+  // List the folder before reading the log: a save that finishes between the two then has its line
+  // in the log, so it cannot look unlogged.
+  const listing = readdirSync(reports).sort(byBytes);
+  const order = readOrder(reports);
+  const problems = [...order.problems];
+  const logged = new Map(order.entries.map((e) => [e.name, e]));
+  const ignored = [];
+  for (const name of listing) {
+    if (name === ORDER_LOG || name === "step-log.md" || logged.has(name)) continue;
+    const reason = strayReason(name, lstatOrNull(join(reports, name)));
+    if (reason) ignored.push({ name, reason });
+    else problems.push(`${show(name)} is not in ${ORDER_LOG}: a save cut off before its log line, or a file written without the helper; it may be incomplete`);
+  }
+  for (const e of order.entries) {
+    const p = join(reports, e.name);
+    const st = lstatOrNull(p);
+    if (!st || st.isSymbolicLink() || !st.isFile()) problems.push(`${show(e.name)} is in ${ORDER_LOG} but missing or not a regular file`);
+    else if (sha256(readFileSync(p)) !== e.sha256) problems.push(`${show(e.name)} changed after it was saved`);
+  }
+  const a = logged.get(anchor);
+  if (!a) problems.push(`the anchor ${show(anchor)} is not in ${ORDER_LOG}, so what was saved after it cannot be told`);
+  else if (a.run !== anchorRun) problems.push(`the anchor ${show(anchor)} was saved by run ${a.run}, not ${anchorRun}`);
+  else if (order.entries.some((e) => e.line > a.line && e.run === a.run && kindOf(e.name) === "ledger")) problems.push("a ledger of the anchor's run was saved after the anchor");
+  if (problems.length) return { ok: false, problems, cut: order.cut, ignored };
+  const lastLedger = new Map();
+  for (const e of order.entries) if (kindOf(e.name) === "ledger") lastLedger.set(e.run, e.name);
+  const item = (e) => ({ run: e.run, name: e.name, kind: kindOf(e.name), ...(kindOf(e.name) === "ledger" ? { current: lastLedger.get(e.run) === e.name } : {}) });
+  return { ok: true, anchor: { run: a.run, name: a.name }, read: order.entries.filter((e) => e !== a).map(item), cut: order.cut, ignored };
 }
 
 const IGNORE_COMMENT = "# Portolan: local plans, reports and worktrees";
@@ -946,6 +1171,14 @@ export function run(argv) {
     }
     case "reports-init":
       return { result: reportsInit(need("repo"), need("task")), code: 0 };
+    case "report-save": {
+      const r = reportSave(need("repo"), need("task"), need("run"), need("role"), need("subject"), need("from"));
+      return { result: r, code: r.ok ? 0 : 3 };
+    }
+    case "carry-list": {
+      const r = carryList(need("repo"), need("task"), need("anchor-run"), need("anchor"));
+      return { result: r, code: r.ok ? 0 : 3 };
+    }
     case "copy-inputs":
       return { result: copyInputs(need("repo"), need("base"), need("branch"), need("reports"), need("expect-set"), paths), code: 0 };
     case "verify-inputs": {
