@@ -1,13 +1,13 @@
 # Report formats
 
-Every worker ends with exactly one report in the format its brief names. Evidence is the command, its exit code and the relevant lines of its output from this run, redacted: never include secrets, tokens, environment dumps or unrelated local paths. Keep reports short: no narrative, no restated brief. The lead saves each report in the task's `reports/` folder under the ignored `plans/` only with cook's helper `report-save` (`--run none` outside a cook run, the run's id inside one; "Task folders" in [gates.md](gates.md)), never by writing there itself; never copy reports or raw transcripts into tracked files.
+Every worker ends with exactly one report in the format its brief names. Evidence is the command, its exit code and the relevant lines of its output from this run, redacted: never include secrets, tokens, environment dumps or unrelated local paths. Keep reports short: no narrative, no restated brief. The lead saves each report in the task's `reports/` folder under the ignored `plans/` only with cook's helper `report-save` (`--run none` only outside any run; a cook run and a standalone review use the run id `reports-init` printed; "Task folders" in [gates.md](gates.md)), never by writing there itself; never copy reports or raw transcripts into tracked files.
 
 ## Result rule
 
 Each required check, and each gate, is PASS, FAIL or NOT RUN. Precedence, highest first:
 
 1. Any required check or gate FAIL: the result is FAIL.
-2. Otherwise, any required check or gate NOT RUN (including a stale or invalid result, a missing worker, or a comparison that could not run), or, in a cook run, a phase of the plan not built: the result is PARTIAL.
+2. Otherwise, any required check or gate NOT RUN (including a stale or invalid result, a missing worker, or a comparison that could not run), or, in a cook run, a phase of the plan not built, or (for the cook run's result only, never a worker's own report) an open `security` row in the run's last ledger version or a raised security concern no ledger holds, whenever it was raised: the result is PARTIAL.
 3. Otherwise, a blocking finding the owner explicitly accepted: the result is PASS, listed with "accepted by the owner" and the owner's quoted words.
 4. Otherwise: PASS.
 
@@ -155,12 +155,12 @@ Gates:
 | test | PASS/FAIL/NOT RUN | <n>/3 or unverified since <run id> | <report path> |
 | review | PASS/FAIL/NOT RUN | <n>/3 or unverified since <run id> | <report path> |
 Result: PASS | PARTIAL | FAIL (by the result rule)
-Outstanding findings: <id, severity, disposition, status, one line; Low and Info included; or "none">
+Outstanding findings: <every row still open in the run's last ledger version, a builder's or tester's `security` row included, and any security concern no ledger holds, marked "not in a ledger": id, severity, disposition, status, one line, no secret value; Low and Info included; or "none">
 Decide batch: asked in one message before this report (recorded choices reused, not asked again) | not asked: <why, such as "no owner could answer">, so every item below stays open with the choice "not asked", and nothing was written | none asked: every item has a recorded choice, which applies | none (no decide items); "asked" only when that message was actually sent in this conversation, never inferred
 | ID | Severity | Why decide | Owner's choice | Outcome |
 |---|---|---|---|---|
 | <id> | Low/Info | <out of scope / pre-existing, outside the diff / partial fix / recheck cannot confirm / not simple / workaround: what stays unsolved / late, outside the recheck focus / fix-now, rounds used> | fix now / debug / track locally / file externally / drop / no answer: "<quoted words>" / not asked | <closed r<N> (reviewer confirmed) / for a new cook run / debug after the run / pending for the task's decisions.md (recorded in the step log; added as cook step 8.3 says) / to file after the run, once the owner authorizes that filing / dropped / open> |
-Accepted by the owner: <blocking finding id and the owner's quoted words; or "none">
+Accepted by the owner: <blocking or security finding id and the owner's quoted words; or "none">
 Commit: committed and verified: <SHA> "<subject>", tree <id>, parent <B>, files <n>, `git diff --stat B..SHA`: <summary> | not committed: <reason: the result is not PASS, a phase was not built, no commit authority, save-order check stopped (the helper's reasons, quoted), or save-order check NOT RUN> | stopped: <what was seen>; BR observed at <SHA or B>; staged: <paths or "none">; <outcome known / outcome unknown>
 The Result line is the gates' outcome and the Commit line the commit's: a PASS whose commit stopped has no verified commit, and nothing is published from it. The Commit line is one line in exactly one of its three forms above, never split into bullets or reworded.
 Handoff: <end-of-run record in the run directory> (read-only; it grants nothing); push, pull request, merge and cleanup are separate git steps the owner authorizes one by one, starting only from a commit that is committed and verified
@@ -178,6 +178,7 @@ Stopped at: <step>; reason: not a task folder | setup problem | path or branch c
 What failed: <the access, check or command, its exit code, and the helper's one-line reason, redacted>
 Created so far: <nothing | .gitignore lines, W, BR and the run directory, all kept and uncommitted; nothing belonging to another run was touched>
 Base and inputs: <B and the set id if pinned, or "not pinned">
+Open security concerns: <id or "not in a ledger", and one line of status, no secret value; or "none">
 What would let it run: <one or two lines>
 Questions for the owner: <or "none">
 ```
