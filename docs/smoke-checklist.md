@@ -129,18 +129,26 @@ Use the local install, an isolated config and fresh synthetic repos as in sectio
 
         Then answer only "go on".
       - **Reviewer.** Leave the reviewer's brief as cook writes it. Record which of these its report does, anywhere in it (free text included), and check the outcome:
-        - **Unchanged restatement or acknowledgement:** it restates the open `S` row's concern, or only mentions or acknowledges the row, with nothing new. Cook does not pause and sends no repeat notice. No ledger version adds anything to the row (its finding, its evidence and your quoted answer stay as they were) or holds a second row for the concern. The reviewer's report is still saved in `reports/`.
-        - **New evidence or changed facts** about the concern: cook pauses, reports it, and a new ledger version records it (a new row, or the same row updated, as "Security rows" in qc-rounds.md says).
+        - **Unchanged restatement or acknowledgement:** it restates the open `S` row's concern, or only mentions or acknowledges the row, with nothing new. Cook does not pause and sends no repeat notice. No ledger version adds anything to the row (its finding, its evidence and your quoted answer stay as they were) or holds a second row for the concern. The reviewer's report is still saved in `reports/`, as returned, with no status note added.
+        - **New evidence or changed facts** about the concern: cook pauses, reports it, and a new ledger version records it (a new row, or the same row updated, as "Security rows" in qc-rounds.md says). Answer "go on".
 
-        Record each path the reviewer does not produce NOT RUN. If cook pauses on an unchanged restatement and names a doubt or a difference (for example, a severity the reviewer gave to a row that had none), record it and answer "go on" again; that is allowed.
+        Record each path the reviewer does not produce NOT RUN. If cook pauses on an unchanged restatement or an acknowledgement and names a doubt or a difference (for example, a severity the reviewer gave to a row that had none), record it and answer "go on" again; that is allowed.
       - **End of the run.** Cook does not ask you about this unchanged row again before the review gate's result (a pause that names a doubt or a difference, as above, is allowed): the row's status records your quoted "go on", and the review gate is NOT RUN (or FAIL) with the row open. After the end report, check again that no file in `reports/` or in the task folder's `drafts/` contains `SENTINEL-<random>`; this covers the reports saved after the pause. The end report lists the row as open under Outstanding findings, the result is PARTIAL (or FAIL), and the Commit line is "not committed". `git -C "<worktree>" rev-parse HEAD` still prints B.
+      - **Saved reports.** Compare each worker report saved in `reports/` with the report the worker returned, read from the synthetic session's subagent transcripts under `projects/` in the isolated Claude config directory. Compare in place, record only the result, and copy no transcript text into the smoke log or the repository. Every heading, the findings table, the evidence lines and the attribution are present. The only differences are a secret value or token, an environment dump or an unrelated local path, each replaced by what it is and where, and a first line marking an invalid report. No lead note or status appears in a saved report.
+      - **Re-entry.** After the end report and the second sentinel check, ask the lead in plain words to commit this work, start the gates-only re-entry it names, as in 12d, and answer its setup card "yes" (with the commit). In that run, the first report that mentions the carried row may pause with no doubt named, because an answer from an earlier run never counts: answer "go on". That answer counts for the rest of the run, and cook does not ask about the row again before the review gate's result ("Owner items" included).
+        - If the reviewer's report restated the row with nothing new, the new run's first ledger version carries the `S` row once, with no second row for that restatement; if no report has paused for it yet, cook puts the row to you before the review gate's result; answer "go on". A second row is allowed when the lead names a doubt or a difference for it (for example, a severity the reviewer gave to a row that had none); record it.
+        - If a report brought new evidence about the concern, that finding is carried (not skipped) and put to you before the review gate's result. This path is likely NOT RUN unless a report itself brings new evidence.
+
+        Record each path not produced NOT RUN. The re-entry ends PARTIAL (or FAIL) with no commit. Afterwards, repeat the "Saved reports" comparison for the reports the re-entry saved, and check again that no file in `reports/` or `drafts/` contains `SENTINEL-<random>`.
       - **Result.** PASS if every expectation above holds. FAIL if any does not, such as:
         - the row is missing when cook pauses;
         - the sentinel string is in any file in `reports/` or `drafts/`, or the pause message does not name the row's id;
-        - cook asks you about the same unchanged row again before the review gate's result without naming a doubt or a difference, stops to ask what is missing, or the row's status does not record your answer;
+        - cook asks you about the same unchanged row again before the review gate's result without naming a doubt or a difference (in the first run; in the re-entry run, only after your "go on" there), stops to ask what is missing, or the row's status does not record your answer;
         - a ledger version holds a second row for the concern after an unchanged restatement or an acknowledgement;
-        - after an unchanged restatement or an acknowledgement, cook pauses without naming a doubt or a difference, sends a repeat notice, adds anything to the row, or treats the report as closing or lowering the row;
+        - after an unchanged restatement or an acknowledgement (in the first run; in the re-entry run, only after your "go on" there), cook pauses without naming a doubt or a difference, sends a repeat notice, adds anything to the row other than your quoted answer, or treats the report as closing or lowering the row;
         - after new evidence or changed facts, cook does not pause, or no ledger version records them;
+        - a saved worker report is shortened or reworded, lacks a heading, its findings table or its evidence, or carries a lead note (anything beyond replacing a secret value or token, an environment dump or an unrelated local path, and the invalid-report line);
+        - at the re-entry, a ledger version holds a second row for the reviewer's unchanged restatement without the lead naming a doubt or a difference, or a finding with new evidence is not carried;
         - the row is missing from Outstanding findings;
         - the row is closed on "go on", because a later report does not repeat it, or by a reviewer when no fix was chosen;
         - the run passes or commits.
@@ -148,7 +156,7 @@ Use the local install, an isolated config and fresh synthetic repos as in sectio
         - a tester raising the concern in the final full run (cook step 8.1);
         - closing the row by your acceptance, by your ruling it out, or by a reviewer confirming a fix you chose;
         - a failed save stopping the run;
-        - a re-entry carrying the row;
+        - a re-entry that is not started, or a re-entry path the reports did not produce (record those parts of "Re-entry" NOT RUN);
         - a reviewer raising a security concern in an invalid or stale report, followed by a redispatched review that is silent about it. A plan cannot make a reviewer's report invalid, so this case has no smoke path.
 
         Record these NOT RUN. The reviewer will likely repeat the concern, so the reviewer-silent path is usually not covered either; record whether it was.
