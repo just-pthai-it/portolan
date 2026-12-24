@@ -86,4 +86,4 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 
 ### Fixed (saved worker reports; #<n>)
 
-- **What changes for you.** The lead could save a shortened rewrite of a worker's report, dropping its findings table or rewording a security line. It now saves each report as the worker returned it, complete and unedited, changing only a secret value or token, an environment dump or an unrelated local path (each replaced by what it is and where) and marking an invalid report as such. A report that this leaves unusable counts as an invalid report.
+- **What changes for you.** The lead could save a shortened rewrite of a worker's report, dropping its findings table or rewording a security line. It now saves each report, in cook, the plan skill, scout, research and a standalone code review, as the worker returned it, complete and unedited, changing only a secret value or token, an environment dump or an unrelated local path (each replaced by what it is and where) and marking an invalid report as such. A report that this leaves unusable counts as an invalid report.
