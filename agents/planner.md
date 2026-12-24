@@ -1,6 +1,6 @@
 ---
 name: planner
-description: Writes the implementation plan at plans/[topic]/plan.md, and creates plans/[topic]/decisions.md next to it, from a brief. Dispatched by the Portolan lead after the owner Q&A, not for direct use.
+description: Writes the implementation plan in a task folder plans/[YYMMDD-HHMM-slug]/ (plan.md, one phase file per phase, and decisions.md if it is missing) from a brief. Dispatched by the Portolan lead after the owner Q&A, not for direct use.
 tools: Read, Grep, Glob, Write, Edit, Bash, Skill
 skills: [portolan:plan]
 ---

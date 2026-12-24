@@ -17,10 +17,11 @@ Recommended: <number>, because <reason>.
 - The lead core's "Asking the owner" applies to every question: explain first, include one bounded structural option when the design causes the problem, and a dismissed dialog is never approval.
 - When there are real options, give two to four and mark exactly one recommendation; never invent options to fill the format. The end-of-run batch of `decide` findings is the exception: it has its own fixed choices ("End-of-run batch" in [qc-rounds.md](qc-rounds.md)).
 - Say for each option whether it is a complete fix or a workaround.
+- When a simpler option is worth checking but not yet proven, include it, mark it unverified, and name the small, safe check that would settle it, run locally where possible, so the owner can settle it before a larger fix is built. It is not the recommendation until that check passes, and it never loosens a safety or approval gate.
 - One decision per question. How many questions go in one message depends on the skill: the brainstorm skills ask one question per message and wait; elsewhere, independent questions may share one numbered message, and cook's end-of-run batch is always one message.
 - Never ask what the approved inputs already answer.
 - Silence is not an answer. If no answer can arrive (a non-interactive run, a scheduled task, CI), stop and report the question as the outcome.
-- Record the owner's answer where the work needs it: an entry in `plans/<topic>/decisions.md` outside a cook run (scope, approver, date, and a non-sensitive quote or reference; sanitize anything that could land in a tracked file), or the round log in the run's reports directory during a cook run. That directory is local (`plans/` is ignored), so the owner's words can be quoted there for any approval or accepted finding.
+- Record the owner's answer where the work needs it: an entry in the task's `decisions.md` outside a cook run (scope, approver, date, and a non-sensitive quote or reference; sanitize anything that could land in a tracked file), or the step log (`reports/step-log.md` in the task folder) during a cook run. That folder is local (`plans/` is ignored), so the owner's words can be quoted there for any approval or accepted finding.
 
 ## Example
 

@@ -36,6 +36,8 @@ Ideas from other skill packs may inform the design. Never copy their text, and n
 
 Brainstorm, then plan (written by a strong model and reviewed independently), then owner approval, then one builder per task, each followed by a spec review and a quality review, with one commit per task. Then manual smoke with cleanup, then a whole-PR review. Push and open a PR only with the owner's yes. Merge only when the owner asks. Release only when the owner asks.
 
+When review makes a fix grow and a simpler option is worth checking, raise that option early, say what is unverified, and propose a small, safe test before widening the fix. Prefer a local synthetic test you can run; ask the owner to try only when their part is needed. This never relaxes a safety or approval gate, and unverified never means recommended.
+
 Model routing: planning and plan revisions use the strongest model. Builders, reviewers, smoke testers and post-review fixes use a mid model at medium effort.
 
 ## Git rules

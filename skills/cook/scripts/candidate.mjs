@@ -2,12 +2,20 @@
 // skills/cook/scripts/candidate.mjs
 // Dependency-free helper for the cook skill (decision D13). It checks and sets up the ignore lines
 // for `.portolan/` and `plans/`, checks that the actual paths Portolan writes are ignored and
-// untracked, pins approved inputs, creates the run's reports directory exclusively, builds and checks
-// the reviewed candidate, computes a tripwire token of the main checkout, and, for the git skill
+// untracked, pins approved inputs, creates the run directory exclusively, builds and checks the
+// reviewed candidate, computes a tripwire token of the main checkout, and, for the git skill
 // (decision D14), checks the real index and a new commit against a reviewed candidate
-// (`staged-check`). It never stages, commits or changes a branch. Layout: the worktree is
-// `.portolan/worktrees/<topic>/` and the run's reports directory is `plans/<topic>/reports/<run-id>/`,
-// both in the main checkout.
+// (`staged-check`). It never stages, commits or changes a branch. Layout, for a task folder
+// `plans/<task>/` named `YYMMDD-HHMM-<slug>`: the worktree is `.portolan/worktrees/<task>/`, the run
+// directory `plans/<task>/runs/<run-id>/` holds the machine data (input manifest and copies,
+// candidates, handoff), and reports go to the task's flat folder `plans/<task>/reports/`, all in the
+// main checkout. The `--reports` option of copy-inputs, tripwire and staged-check takes the run
+// directory.
+//
+// Reports: every report is saved through `report-save`, which names it from this helper's clock,
+// writes it without overwriting anything and then appends the save to the append-only
+// `reports/order.log`. The time in a report's name is a label only; the order of the log's lines is
+// what a gates-only re-entry reads, and `carry-list` checks the folder against it.
 //
 // The candidate is a git tree. Git itself computes it: a temporary index in the output directory
 // is loaded from the base commit, `git add -A` records the final view of the worktree (tracked files
@@ -47,7 +55,8 @@
 // error line, at most 200 characters.
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { appendFileSync, chmodSync, constants, copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, closeSync, constants, copyFileSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -59,7 +68,10 @@ export class CandidateError extends Error {
 }
 
 const WINDOWS = process.platform === "win32";
-const TOPIC = /^[a-z0-9][a-z0-9-]*$/;
+// A task folder name: the local time the plan was created, then a kebab-case slug. An old-layout
+// plans/<topic>/ folder does not match and is refused, never guessed at.
+const TASK = /^[0-9]{6}-[0-9]{4}-[a-z0-9][a-z0-9-]*$/;
+const TASK_RULE = "the task must be a task folder name, YYMMDD-HHMM-<slug> (lowercase letters, digits and hyphens); an old plans/<topic>/ folder is not supported";
 const OID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 const GIT_CONFIG = [
   "-c", "core.quotePath=false",
@@ -249,7 +261,7 @@ export function pinInputs(repo, base, branch, paths) {
     const blob = baseBlob(repo, baseSha, path);
     const inBase = blob !== null && out(git(repo, ["hash-object", "--no-filters", "--", path])).trim() === blob;
     // Where workers read it: in the worktree (exact content in the base), in place in the main
-    // checkout (under plans/, which is local), or from a read-only copy in the reports directory.
+    // checkout (under plans/, which is local), or from a read-only copy in the run directory.
     const read = inBase ? "worktree" : path.startsWith("plans/") ? "main" : "snapshot";
     inputs.push({ path, sha256: hash, inBase, read });
   }
@@ -296,7 +308,7 @@ function writeReadOnly(path, data) {
   chmodSync(path, 0o444);
 }
 
-// Writes the confirmed input set into the reports directory: the read-only manifest, plus read-only
+// Writes the confirmed input set into the run directory: the read-only manifest, plus read-only
 // copies of the inputs that are neither in the base nor under plans/. Re-pins first: any change since
 // the owner confirmed set `expectSet` is drift (exit 3).
 export function copyInputs(repo, base, branch, reports, expectSet, paths) {
@@ -363,8 +375,8 @@ function relInRepo(repo, p) {
   return r.split(sep).join("/");
 }
 
-// Checks the actual paths Portolan will write (the plan, the decisions file, the reports directory,
-// the worktree), not a placeholder: each must be ignored by git and hold nothing tracked, and no
+// Checks the actual paths Portolan will write (the plan, the decisions file, the reports folder, the
+// run directory, the worktree), not a placeholder: each must be ignored by git and hold nothing tracked, and no
 // existing component may be a symlink. A path given with a trailing "/" is a directory; git is asked
 // about the directory and about a child inside it, because a partial rule or a negation can ignore one
 // and not the other. Writes nothing.
@@ -404,32 +416,258 @@ export function pathCheck(repo, paths) {
   return { ok: results.every((r) => r.ok), paths: results };
 }
 
-// Creates the run's reports directory plans/<topic>/reports/<run-id>/ exclusively. Before anything is
-// created, the actual directory must pass pathCheck. Missing parents are created; none may be a
-// symlink. A collision stops; nothing that already exists is removed or reused.
-export function reportsInit(repo, topic) {
-  if (!TOPIC.test(topic)) throw new CandidateError("the topic must match ^[a-z0-9][a-z0-9-]*$");
+// Creates the run directory plans/<task>/runs/<run-id>/ exclusively, with inputs/ and candidates/,
+// and the task's flat reports folder plans/<task>/reports/ when it is missing (every run of the task
+// shares it; nothing in it is removed or reused). Before anything is created, both actual paths must
+// pass pathCheck. Missing parents are created; none may be a symlink. A collision stops.
+export function reportsInit(repo, task) {
+  if (!TASK.test(task)) throw new CandidateError(TASK_RULE);
   requireRoot(repo);
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*$/, "").replace("T", "-");
   const runId = `${stamp}-${randomBytes(2).toString("hex")}`;
-  const pc = pathCheck(repo, [`plans/${topic}/reports/${runId}/`]);
-  if (!pc.ok) throw new CandidateError(`the reports directory is not safe to write: ${pc.paths[0].problem}`, 3);
-  let cur = repo;
-  for (const seg of ["plans", topic, "reports"]) {
-    cur = join(cur, seg);
-    const st = lstatOrNull(cur);
-    if (st?.isSymbolicLink()) throw new CandidateError(`${show(seg)} in the reports path is a symlink`, 3);
-    if (st && !st.isDirectory()) throw new CandidateError(`${show(seg)} in the reports path is not a directory`, 3);
-    if (!st) mkdirSync(cur);
-  }
-  const reports = join(cur, runId);
+  const pc = pathCheck(repo, [`plans/${task}/reports/`, `plans/${task}/runs/${runId}/`, `plans/${task}/drafts/`]);
+  const unsafe = pc.paths.find((p) => !p.ok);
+  if (unsafe) throw new CandidateError(`${show(unsafe.path)} is not safe to write: ${unsafe.problem}`, 3);
+  const dirOf = (segs) => {
+    let cur = repo;
+    for (const seg of segs) {
+      cur = join(cur, seg);
+      const st = lstatOrNull(cur);
+      if (st?.isSymbolicLink()) throw new CandidateError(`${show(seg)} in the task folder path is a symlink`, 3);
+      if (st && !st.isDirectory()) throw new CandidateError(`${show(seg)} in the task folder path is not a directory`, 3);
+      if (!st) mkdirSync(cur);
+    }
+    return cur;
+  };
+  const reports = dirOf(["plans", task, "reports"]);
+  const run = join(dirOf(["plans", task, "runs"]), runId);
   try {
-    mkdirSync(reports);
+    mkdirSync(run);
   } catch (e) {
-    throw new CandidateError(`cannot create the reports directory (${e.code})`, e.code === "EEXIST" ? 3 : 2);
+    throw new CandidateError(`cannot create the run directory (${e.code})`, e.code === "EEXIST" ? 3 : 2);
   }
-  for (const d of ["inputs", "rounds"]) mkdirSync(join(reports, d));
-  return { reports, runId };
+  for (const d of ["inputs", "candidates"]) mkdirSync(join(run, d));
+  return { run, reports, runId };
+}
+
+// Report saves and their order (owner decision, 2026-12-23). report-save writes the report file
+// first (exclusive, flushed), then appends `\n<run id or none>\t<UTC time>\t<sha256>\t<name>\n` to
+// `reports/order.log` with one write to a file opened for appending. The order of the lines is the
+// save order; no sequence number is stored. Every append starts with a newline, so an append cut
+// short stays a line of its own (a "cut line"); header and empty lines are skipped wherever they are,
+// since simultaneous first saves can each write the header. Nothing here repairs, edits or deletes
+// the log or a report.
+const ORDER_LOG = "order.log";
+const ORDER_HEADER = "# portolan report order v1";
+const RUN_ID = /^[0-9]{8}-[0-9]{6}-[0-9a-f]{4}$/;
+const ROLE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+const SUBJECT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const REPORT_NAME = /^[0-9]{6}-[0-9]{4}-[a-z0-9][a-z0-9-]*\.md$/;
+const LEDGER_NAME = /^[0-9]{6}-[0-9]{4}-lead-findings-r[0-9]+(?:-[0-9]+)?\.md$/;
+const ISO_SHAPE = "0000-00-00T00:00:00.000Z";
+const SYSTEM_FILES = new Set(["thumbs.db", "desktop.ini"]);
+const kindOf = (name) => (LEDGER_NAME.test(name) ? "ledger" : "report");
+const pad2 = (n) => String(n).padStart(2, "0");
+// The time label of a report name, from this helper's local clock.
+const localStamp = (d) => `${pad2(d.getFullYear() % 100)}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}`;
+const isoPrefix = (f) => f.length <= ISO_SHAPE.length && [...f].every((c, i) => (ISO_SHAPE[i] === "0" ? c >= "0" && c <= "9" : c === ISO_SHAPE[i]));
+// For each field of a log entry: whether it is complete and valid, and whether it could be the start
+// of a valid field (what an append cut short can leave).
+const FIELDS = [
+  { full: (f) => f === "none" || RUN_ID.test(f), part: (f) => "none".startsWith(f) || /^[0-9]{0,8}(?:-[0-9]{0,6}(?:-[0-9a-f]{0,4})?)?$/.test(f) },
+  { full: (f) => f.length === ISO_SHAPE.length && isoPrefix(f), part: isoPrefix },
+  { full: (f) => /^[0-9a-f]{64}$/.test(f), part: (f) => /^[0-9a-f]{0,64}$/.test(f) },
+  { full: (f) => REPORT_NAME.test(f), part: (f) => /^[0-9a-z.-]*$/.test(f) },
+];
+
+// "entry", "cut" (the start of an entry or of the header, left by an append cut short) or null
+// (malformed).
+function lineKind(line) {
+  if (ORDER_HEADER.startsWith(line)) return "cut";
+  const f = line.split("\t");
+  if (f.length === FIELDS.length && f.every((x, i) => FIELDS[i].full(x))) return "entry";
+  if (f.length <= FIELDS.length && f.slice(0, -1).every((x, i) => FIELDS[i].full(x)) && FIELDS[f.length - 1].part(f[f.length - 1])) return "cut";
+  return null;
+}
+
+// Returns the real directory plans/<task>/<segs...>, or stops. No component may be a symlink or a
+// file; with `create`, a missing last component is created (a simultaneous creation is fine).
+function taskSubdir(repo, task, segs, create = false) {
+  const rel = ["plans", task, ...segs];
+  let cur = repo;
+  for (let i = 0; i < rel.length; i++) {
+    cur = join(cur, rel[i]);
+    let st = lstatOrNull(cur);
+    if (!st && create && i === rel.length - 1) {
+      try {
+        mkdirSync(cur);
+      } catch (e) {
+        if (e.code !== "EEXIST") throw new CandidateError(`cannot create ${show(rel.join("/"))} (${e.code})`, 2);
+      }
+      st = lstatOrNull(cur);
+    }
+    if (!st || st.isSymbolicLink() || !st.isDirectory()) throw new CandidateError(`${show(rel.slice(0, i + 1).join("/"))} is not an existing real directory`, 3);
+  }
+  return cur;
+}
+
+// Reads reports/order.log without writing: the entries in line order, the line numbers of cut lines,
+// and the problems that make the log malformed (a line that is neither, or a name logged twice).
+function readOrder(reports) {
+  const r = { exists: false, entries: [], cut: [], problems: [] };
+  const path = join(reports, ORDER_LOG);
+  const st = lstatOrNull(path);
+  if (!st) return r;
+  r.exists = true;
+  if (st.isSymbolicLink() || !st.isFile()) {
+    r.problems.push(`${ORDER_LOG} is not a regular file`);
+    return r;
+  }
+  const names = new Set();
+  readFileSync(path, "utf8")
+    .split("\n")
+    .forEach((line, i) => {
+      if (line === "" || line === ORDER_HEADER) return;
+      const kind = lineKind(line);
+      if (kind === "cut") r.cut.push(i + 1);
+      else if (kind === null) r.problems.push(`${ORDER_LOG} line ${i + 1} is not a save entry`);
+      else {
+        const [run, at, sha, name] = line.split("\t");
+        if (names.has(name)) r.problems.push(`${show(name)} is logged twice in ${ORDER_LOG}`);
+        names.add(name);
+        r.entries.push({ line: i + 1, run, at, sha256: sha, name });
+      }
+    });
+  return r;
+}
+
+// Appends text with one write to a file opened for appending, then flushes it. A write cut short is
+// not continued, so what it left stays one line of its own.
+function appendOnce(path, text) {
+  const buf = Buffer.from(text);
+  const fd = openSync(path, "a");
+  try {
+    if (writeSync(fd, buf, 0, buf.length) !== buf.length) throw Object.assign(new Error("short write"), { code: "ESHORT" });
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+
+// Saves the draft plans/<task>/drafts/<file> as a new report in the task's reports folder: it creates
+// the file under a name the helper picks, never overwriting one, writes and flushes it, then appends
+// the save to order.log. It refuses only a malformed log among the folder's states, never prints the
+// content and never deletes the draft. `run` is a run id that reports-init printed, or "none"
+// outside a run (a ledger needs a run).
+export function reportSave(repo, task, run, role, subject, from) {
+  if (!TASK.test(task)) throw new CandidateError(TASK_RULE);
+  if (run !== "none" && !RUN_ID.test(run)) throw new CandidateError("--run is a run id that reports-init printed, or none outside a run");
+  if (!ROLE.test(role) || role.length > 32) throw new CandidateError("--role is a short kebab-case role, such as code-reviewer");
+  if (!SUBJECT.test(subject) || subject.length > 64) throw new CandidateError("--subject is a short kebab-case subject, such as r1-fixes or a tree's first 12 characters");
+  const ledger = role === "lead" && /^findings-r[0-9]+$/.test(subject);
+  if (!ledger && `-${role}-${subject}-`.includes("-lead-findings-")) throw new CandidateError("a ledger is role lead with subject findings-r<N>");
+  if (ledger && run === "none") throw new CandidateError("a ledger is saved only inside a run");
+  requireRoot(repo);
+  const draft = relInRepo(repo, from);
+  if (!draft || posix.dirname(draft) !== `plans/${task}/drafts` || unsupportedPath(draft)) throw new CandidateError(`--from is a draft file directly in plans/${task}/drafts/`);
+  const pc = pathCheck(repo, [`plans/${task}/reports/`, draft]);
+  const unsafe = pc.paths.find((p) => !p.ok);
+  if (unsafe) return { ok: false, problems: [`${show(unsafe.path)} is not safe to use: ${unsafe.problem}`] };
+  const dst = lstatOrNull(abs(repo, draft));
+  if (!dst || !dst.isFile()) return { ok: false, problems: ["the draft is not a regular file"] };
+  if (run !== "none") taskSubdir(repo, task, ["runs", run]);
+  const reports = taskSubdir(repo, task, ["reports"], true);
+  const order = readOrder(reports);
+  if (order.problems.length) return { ok: false, problems: order.problems };
+  const logged = new Set(order.entries.map((e) => e.name));
+  const data = readFileSync(abs(repo, draft));
+  const sha = sha256(data);
+  const stamp = localStamp(new Date());
+  let name = null;
+  for (let k = 1; k <= 999 && !name; k++) {
+    const n = `${stamp}-${role}-${subject}${k > 1 ? `-${k}` : ""}.md`;
+    if (logged.has(n)) continue;
+    let fd;
+    try {
+      fd = openSync(join(reports, n), "wx");
+    } catch (e) {
+      if (e.code === "EEXIST") continue;
+      throw new CandidateError(`cannot create the report (${e.code}); nothing was saved`, 2);
+    }
+    name = n;
+    try {
+      let off = 0;
+      while (off < data.length) off += writeSync(fd, data, off, data.length - off);
+      fsyncSync(fd);
+    } catch (e) {
+      throw new CandidateError(`${show(n)} was created but not completely written (${e.code}); it is not in ${ORDER_LOG}, so the save-order check stops on it`, 2);
+    } finally {
+      closeSync(fd);
+    }
+  }
+  if (!name) return { ok: false, problems: ["no free name for this role and subject in this minute"] };
+  const at = new Date().toISOString();
+  const entry = `\n${run}\t${at}\t${sha}\t${name}\n`;
+  try {
+    appendOnce(join(reports, ORDER_LOG), order.exists ? entry : `${ORDER_HEADER}\n${entry}`);
+  } catch (e) {
+    throw new CandidateError(`${show(name)} was written but its save was not logged (${e.code}); the save-order check stops on it`, 2);
+  }
+  return { ok: true, run, name, sha256: sha, at };
+}
+
+// Why a file in the reports folder that is not in the log cannot be a report, or null when it may
+// be one (any .md file, in any letter case, that is not a dotfile).
+function strayReason(name, st) {
+  if (name.startsWith(".")) return "dotfile";
+  if (SYSTEM_FILES.has(name.toLowerCase())) return "system file";
+  if (st && !st.isSymbolicLink() && st.isDirectory()) return "directory";
+  if (!name.toLowerCase().endsWith(".md")) return "not markdown";
+  return null;
+}
+
+// Checks the task's reports folder against its save order and lists what a gates-only re-entry
+// anchored on ledger `anchor` of run `anchorRun` reads: every other logged file, in line order
+// (`read`). Not ok (exit 3) on a malformed log, a logged file missing or changed, a .md file not in
+// the log (a save cut off before its line, possibly truncated, or a file written by hand), an anchor
+// not in the log or saved by another run, or a ledger of the anchor's run saved after it. Cut lines
+// (`cut`) are listed, not a stop: the file of a cut line is written before the line starts, so while
+// no unlogged .md file exists, a cut line refers to no file present. Proven-harmless strays are
+// ignored and listed (`ignored`). Writes nothing.
+export function carryList(repo, task, anchorRun, anchor) {
+  if (!TASK.test(task)) throw new CandidateError(TASK_RULE);
+  if (!RUN_ID.test(anchorRun)) throw new CandidateError("--anchor-run is the run id of the record's run directory");
+  if (!LEDGER_NAME.test(anchor)) throw new CandidateError("--anchor is a ledger name, YYMMDD-HHMM-lead-findings-r<N>.md");
+  requireRoot(repo);
+  const reports = taskSubdir(repo, task, ["reports"]);
+  // List the folder before reading the log: a save that finishes between the two then has its line
+  // in the log, so it cannot look unlogged.
+  const listing = readdirSync(reports).sort(byBytes);
+  const order = readOrder(reports);
+  const problems = [...order.problems];
+  const logged = new Map(order.entries.map((e) => [e.name, e]));
+  const ignored = [];
+  for (const name of listing) {
+    if (name === ORDER_LOG || name === "step-log.md" || logged.has(name)) continue;
+    const reason = strayReason(name, lstatOrNull(join(reports, name)));
+    if (reason) ignored.push({ name, reason });
+    else problems.push(`${show(name)} is not in ${ORDER_LOG}: a save cut off before its log line, or a file written without the helper; it may be incomplete`);
+  }
+  for (const e of order.entries) {
+    const p = join(reports, e.name);
+    const st = lstatOrNull(p);
+    if (!st || st.isSymbolicLink() || !st.isFile()) problems.push(`${show(e.name)} is in ${ORDER_LOG} but missing or not a regular file`);
+    else if (sha256(readFileSync(p)) !== e.sha256) problems.push(`${show(e.name)} changed after it was saved`);
+  }
+  const a = logged.get(anchor);
+  if (!a) problems.push(`the anchor ${show(anchor)} is not in ${ORDER_LOG}, so what was saved after it cannot be told`);
+  else if (a.run !== anchorRun) problems.push(`the anchor ${show(anchor)} was saved by run ${a.run}, not ${anchorRun}`);
+  else if (order.entries.some((e) => e.line > a.line && e.run === a.run && kindOf(e.name) === "ledger")) problems.push("a ledger of the anchor's run was saved after the anchor");
+  if (problems.length) return { ok: false, problems, cut: order.cut, ignored };
+  const lastLedger = new Map();
+  for (const e of order.entries) if (kindOf(e.name) === "ledger") lastLedger.set(e.run, e.name);
+  const item = (e) => ({ run: e.run, name: e.name, kind: kindOf(e.name), ...(kindOf(e.name) === "ledger" ? { current: lastLedger.get(e.run) === e.name } : {}) });
+  return { ok: true, anchor: { run: a.run, name: a.name }, read: order.entries.filter((e) => e !== a).map(item), cut: order.cut, ignored };
 }
 
 const IGNORE_COMMENT = "# Portolan: local plans, reports and worktrees";
@@ -492,9 +730,9 @@ export function ignoreAdd(repo, lines, expectId) {
 }
 
 // Read-only setup checks before the owner confirms anything.
-export function setupCheck(repo, topic, branch, baseRef) {
+export function setupCheck(repo, task, branch, baseRef) {
   const problems = [];
-  if (!TOPIC.test(topic)) problems.push("the topic must match ^[a-z0-9][a-z0-9-]*$");
+  if (!TASK.test(task)) problems.push(TASK_RULE);
   requireRoot(repo);
   const [gitDir, common] = out(git(repo, ["rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir"])).trim().split("\n");
   if (resolve(gitDir) !== resolve(common)) problems.push("this checkout is a linked worktree; run cook from the main checkout");
@@ -512,7 +750,7 @@ export function setupCheck(repo, topic, branch, baseRef) {
   for (const rel of [".portolan", ".portolan/worktrees", "plans"]) {
     if (lstatOrNull(abs(repo, rel))?.isSymbolicLink()) problems.push(`${rel} is a symlink`);
   }
-  const worktreePath = abs(repo, `.portolan/worktrees/${topic}`);
+  const worktreePath = abs(repo, `.portolan/worktrees/${task}`);
   if (lstatOrNull(worktreePath)) problems.push("the worktree directory already exists");
   const norm = (p) => (WINDOWS ? resolve(p).toLowerCase() : resolve(p));
   // Line-based porcelain (git before 2.36 has no -z here); cook's worktree path has no newline.
@@ -521,7 +759,7 @@ export function setupCheck(repo, topic, branch, baseRef) {
     .filter((l) => l.startsWith("worktree "))
     .some((l) => norm(l.slice("worktree ".length)) === norm(worktreePath));
   if (registered) problems.push("a worktree is already registered at that path");
-  return { ok: problems.length === 0, problems, hasCommits, base, branchExists, worktreePath, reportsParent: abs(repo, `plans/${topic}/reports`), ignore: ignoreCheck(repo) };
+  return { ok: problems.length === 0, problems, hasCommits, base, branchExists, worktreePath, reports: abs(repo, `plans/${task}/reports`), runsParent: abs(repo, `plans/${task}/runs`), ignore: ignoreCheck(repo) };
 }
 
 // The index audit: cook expects HEAD at the base and nothing staged.
@@ -679,6 +917,29 @@ export function checkCandidate(worktree, manifestPath, expectSet, dir, C) {
   };
 }
 
+// Lists the paths whose content, mode or presence differs between a tree or commit (`since`) and the
+// worktree's candidate view now, built as `build` builds it (approved inputs reset to the base). Cook
+// takes a view before a parallel group of builders and compares after it, to see every path the group
+// changed. Like build, it writes unreferenced git objects and runs clean filters; it writes no file in
+// the repository and changes no ref and no real index. The temporary index lives in the system's
+// temporary directory and is removed.
+export function changedSince(worktree, base, manifestPath, expectSet, since) {
+  const manifest = loadManifest(manifestPath, expectSet);
+  requireRoot(worktree);
+  const r = git(worktree, ["rev-parse", "--verify", "--quiet", "--end-of-options", `${since}^{tree}`], [0, 1, 128]);
+  const sinceTree = r.status === 0 ? out(r).trim() : "";
+  if (!OID.test(sinceTree)) throw new CandidateError("--since does not resolve to a tree");
+  const tmp = mkdtempSync(join(tmpdir(), "portolan-changed-"));
+  let now;
+  try {
+    now = collectCandidate(worktree, base, manifest.inputs.map((i) => i.path), tmp);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+  const changed = now.tree === sinceTree ? [] : parseNameStatus(git(worktree, ["diff-tree", "-r", "-z", "--no-renames", "--name-status", sinceTree, now.tree, "--"]).stdout);
+  return { since: sinceTree, tree: now.tree, changed, indexClean: now.indexClean, staged: now.staged, excluded: now.excluded };
+}
+
 // Content digest of a status entry: a file's sha256, a symlink's target, or a marker.
 function entryDigest(path) {
   const st = lstatOrNull(path);
@@ -694,12 +955,12 @@ const h32 = (buf) => sha256(buf).slice(0, 32);
 // symbolic HEAD (the branch ref, or detached), a hash of the logical `git ls-files --stage` entries,
 // the status entries, a hash of every changed or untracked file's content, and the identity of the
 // root .gitignore (kept apart so that the one authorized setup edit can be allowed exactly). Entries
-// under the given skip paths (the current worktree and reports directory) are left out. The setup
+// under the given skip paths (the current worktree and run directory) are left out. The setup
 // scope also leaves out untracked entries under .portolan/ and plans/, because the authorized ignore
 // edit hides exactly those; it is used only for the snapshot before setup and the check right after
 // it, and its tokens start with "t1s" so the two scopes cannot be mixed. It reads the
 // main checkout only and writes nothing. It is a tripwire, not enforcement: it does not see ignored
-// files, `.portolan/` or the reports directories, changes made and reverted between two checks,
+// files, `.portolan/` or `plans/`, changes made and reverted between two checks,
 // sibling worktrees, ref changes other than HEAD, other sessions, or some submodule internals.
 export function tripwireState(repo, skipPaths = [], setup = false) {
   requireRoot(repo);
@@ -758,7 +1019,7 @@ function indexDiff(worktree, tree) {
 // their NUL-terminated path list (`pathsSha256`), which is deterministic for (B, T). With `pathsOut`,
 // a passing check also writes that list, deletions included and sorted by bytes, to a new read-only
 // file for literal staging with `git --literal-pathspecs add --pathspec-from-file=<file>
-// --pathspec-file-nul`. The file must lie directly in `reports` (the run's reports directory, an
+// --pathspec-file-nul`. The file must lie directly in `reports` (the run directory, an
 // existing real directory, not a symlink, outside the worktree by its real path), must not exist yet,
 // and is created exclusively and made read-only (if that fails, it is removed and the result is NOT RUN); the list comes from B and T, never from the display-oriented files.txt.
 export function stagedCheck(worktree, base, tree, branch, expect, pathsOut = null, reports = null) {
@@ -766,7 +1027,7 @@ export function stagedCheck(worktree, base, tree, branch, expect, pathsOut = nul
   if (!OID.test(base ?? "")) throw new CandidateError("--base needs a full commit id");
   if (!OID.test(tree ?? "")) throw new CandidateError("--tree needs a full tree id");
   if (pathsOut !== null && !isAbsolute(pathsOut)) throw new CandidateError("--paths-out needs an absolute path");
-  if (pathsOut !== null && (reports === null || !isAbsolute(reports))) throw new CandidateError("--paths-out needs --reports, the absolute path of the run's reports directory");
+  if (pathsOut !== null && (reports === null || !isAbsolute(reports))) throw new CandidateError("--paths-out needs --reports, the absolute path of the run directory");
   requireRoot(worktree);
   if (pathsOut !== null) {
     if (relInRepo(worktree, reports) !== null || relInRepo(worktree, pathsOut) !== null) throw new CandidateError("--paths-out and --reports must be outside the worktree");
@@ -891,7 +1152,7 @@ export function run(argv) {
   };
   switch (cmd) {
     case "setup-check": {
-      const r = setupCheck(need("repo"), need("topic"), need("branch"), opts.base ?? "HEAD");
+      const r = setupCheck(need("repo"), need("task"), need("branch"), opts.base ?? "HEAD");
       return { result: r, code: r.ok ? 0 : 3 };
     }
     case "pin-inputs":
@@ -909,7 +1170,15 @@ export function run(argv) {
       return { result: r, code: r.ok ? 0 : 3 };
     }
     case "reports-init":
-      return { result: reportsInit(need("repo"), need("topic")), code: 0 };
+      return { result: reportsInit(need("repo"), need("task")), code: 0 };
+    case "report-save": {
+      const r = reportSave(need("repo"), need("task"), need("run"), need("role"), need("subject"), need("from"));
+      return { result: r, code: r.ok ? 0 : 3 };
+    }
+    case "carry-list": {
+      const r = carryList(need("repo"), need("task"), need("anchor-run"), need("anchor"));
+      return { result: r, code: r.ok ? 0 : 3 };
+    }
     case "copy-inputs":
       return { result: copyInputs(need("repo"), need("base"), need("branch"), need("reports"), need("expect-set"), paths), code: 0 };
     case "verify-inputs": {
@@ -922,6 +1191,10 @@ export function run(argv) {
       const C = { base: need("base"), tree: need("tree"), evidence: need("evidence"), patch: need("patch-sha256"), files: need("files-sha256") };
       const r = checkCandidate(need("worktree"), opts.manifest, opts["expect-set"], need("dir"), C);
       return { result: r, code: r.same && r.evidenceOk && r.indexClean && r.excluded.length === 0 ? 0 : 3 };
+    }
+    case "changed": {
+      const r = changedSince(need("worktree"), need("base"), need("manifest"), need("expect-set"), need("since"));
+      return { result: r, code: r.indexClean && r.excluded.length === 0 ? 0 : 3 };
     }
     case "tripwire": {
       const skip = [opts.worktree, opts.reports].filter(Boolean);
