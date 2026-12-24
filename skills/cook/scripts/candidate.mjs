@@ -32,7 +32,8 @@
 // repository, as every `git add` does; `git worktree add`, which cook runs, can run checkout hooks.
 // No ref and no real index is changed by this helper.
 //
-// Git is started without a shell (argument arrays). Every git call uses literal pathspecs (paths
+// Git is started without a shell (argument arrays), never with the target checkout as its working
+// directory (see NEUTRAL_CWD). Every git call uses literal pathspecs (paths
 // given to check-ignore, which refuses that setting, start with "./" so a leading ":" is never read
 // as pathspec magic), an explicit `--` before paths, `--end-of-options` before a user-supplied
 // revision, NUL-delimited output decoded as strict UTF-8, no external diff drivers, no textconv, no
@@ -89,6 +90,12 @@ const FILE_MODES = new Set(["100644", "100755", "120000"]);
 const NO_MODE = "000000";
 const RESERVED = /^(con|prn|aux|nul|com[0-9\u00b9\u00b2\u00b3]|lpt[0-9\u00b9\u00b2\u00b3]|conin\$|conout\$)$/i;
 
+// Where git is started. On Windows a program started by name is looked for in its working directory
+// before PATH, so a git.exe lying in the checkout would run instead of git. The checkout is therefore
+// named with `git -C`, and git starts in the directory of the Node binary that runs this helper. A
+// checkout that holds that Node is not supported, and PATH is used as it is.
+const NEUTRAL_CWD = dirname(process.execPath);
+
 function gitEnv(literal, index) {
   const env = { ...process.env, GIT_OPTIONAL_LOCKS: "0", LC_ALL: "C" };
   for (const k of ["GIT_EXTERNAL_DIFF", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_DIFF_OPTS", "GIT_GLOB_PATHSPECS", "GIT_ICASE_PATHSPECS", "GIT_NOGLOB_PATHSPECS", "GIT_LITERAL_PATHSPECS"]) {
@@ -99,11 +106,11 @@ function gitEnv(literal, index) {
   return env;
 }
 
-// Runs git in cwd; exit codes outside `allow` are hard failures (NOT RUN). Pathspecs are literal
+// Runs git on the checkout `cwd`; other exit codes than `allow` are NOT RUN. Pathspecs are literal
 // unless `literal` is false (check-ignore rejects the literal magic; use ignoredByGit for it).
 // `index` points git at a temporary index file.
 export function git(cwd, args, allow = [0], { literal = true, index = null } = {}) {
-  const r = spawnSync("git", [...GIT_CONFIG, ...args], { cwd, env: gitEnv(literal, index), maxBuffer: 1024 * 1024 * 1024 });
+  const r = spawnSync("git", ["-C", resolve(cwd), ...GIT_CONFIG, ...args], { cwd: NEUTRAL_CWD, env: gitEnv(literal, index), maxBuffer: 1024 * 1024 * 1024 });
   if (r.error) throw new CandidateError(`git could not run (${r.error.code ?? r.error.message})`);
   if (!allow.includes(r.status)) {
     const first = r.stderr.toString("utf8").split("\n").find((l) => /^(fatal|error):/.test(l)) ?? "";

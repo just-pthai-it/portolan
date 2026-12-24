@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import fs, { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -41,7 +41,7 @@ function tempDir(t, prefix) {
     try {
       unlock(dir);
     } catch {}
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   });
   return dir;
 }
@@ -873,6 +873,68 @@ test("changed needs the confirmed input set and a view that resolves to a tree",
   assert.equal(cli([...base, "--manifest", copy.manifest, "--expect-set", "0000000000000000", "--since", r.base]).code, 3, "another input set");
   assert.equal(cli([...base, ...set, "--since", "--all"]).code, 2);
   assert.equal(cli([...base, ...set, "--since", "0".repeat(40)]).code, 2);
+});
+
+test("changed names a path with a space or non-ASCII letters exactly", (t) => {
+  const { pin, copy, wt, r } = cookSetup(t);
+  const names = ["dir with space/two words.txt", "ghi chú.txt", "日本.txt"];
+  for (const name of names) write(wt, name, "x\n");
+  const res = cli(["changed", "--worktree", wt, "--base", r.base, "--manifest", copy.manifest, "--expect-set", pin.setId, "--since", r.base]);
+  assert.equal(res.code, 0, res.stderr);
+  assert.deepEqual(res.json.changed, names.map((path) => ({ status: "added", path })));
+});
+
+test("changed lists a file whose mode alone changed", { skip: POSIX ? false : "the executable bit is not tracked on Windows" }, (t) => {
+  const { pin, copy, wt, r } = cookSetup(t);
+  chmodSync(join(wt, "a.txt"), 0o755);
+  const res = cli(["changed", "--worktree", wt, "--base", r.base, "--manifest", copy.manifest, "--expect-set", pin.setId, "--since", r.base]);
+  assert.equal(res.code, 0, res.stderr);
+  assert.deepEqual(res.json.changed, [{ status: "modified", path: "a.txt" }]);
+});
+
+test("changed does not list a change in an ignored folder", (t) => {
+  const { pin, copy, wt, r } = cookSetup(t);
+  write(wt, "plans/scratch/note.txt", "ignored\n");
+  const res = cli(["changed", "--worktree", wt, "--base", r.base, "--manifest", copy.manifest, "--expect-set", pin.setId, "--since", r.base]);
+  assert.equal(res.code, 0, res.stderr);
+  assert.deepEqual(res.json.changed, []);
+});
+
+test("paths given relative to the caller's directory work as absolute ones do", (t) => {
+  const r = repo(t);
+  write(r.dir, "a.txt", "a2\n");
+  const { C } = build(t, r);
+  const out = join(tempDir(t, "portolan-out-"), "c1");
+  const res = cli(["build", "--worktree", ".", "--base", r.base, "--out", relative(r.dir, out)], r.dir);
+  assert.equal(res.code, 0, res.stderr);
+  assert.deepEqual(res.json.C, C);
+  assert.ok(existsSync(join(out, "candidate.patch")));
+});
+
+// Windows looks for a program started by name in the working directory before PATH. The stand-in is a
+// copy of this Node named git.exe: it does nothing but append one line to a marker file, through a
+// preload script that is silent in every other program. The first start proves the stand-in works;
+// without that, an absent marker would prove nothing.
+test("a git.exe lying in the target checkout is never run", { skip: POSIX ? "only Windows looks for a program in the working directory" : false }, (t) => {
+  const r = repo(t, { ".gitignore": "/git.exe\n" });
+  write(r.dir, "a.txt", "a2\n");
+  const aside = tempDir(t, "portolan-marker-");
+  const marker = join(aside, "ran.txt");
+  const preload = join(aside, "mark.cjs");
+  writeFileSync(preload, `if (/[\\\\/]git\\.exe$/i.test(process.execPath)) require("node:fs").appendFileSync(${JSON.stringify(marker)}, "ran\\n");\n`);
+  copyFileSync(process.execPath, join(r.dir, "git.exe"));
+  const env = { ...process.env, NODE_OPTIONS: `--require "${preload.replaceAll("\\", "/")}"` };
+  spawnSync("git", ["-e", "0"], { cwd: r.dir, env });
+  if (!existsSync(marker)) {
+    t.skip("this system does not run a program from the working directory");
+    return;
+  }
+  unlinkSync(marker);
+  const out = join(tempDir(t, "portolan-out-"), "c1");
+  const res = spawnSync(process.execPath, [helper, "build", "--worktree", r.dir, "--base", r.base, "--out", out], { cwd: r.dir, env, encoding: "utf8" });
+  assert.equal(existsSync(marker), false, "the git.exe in the checkout ran");
+  assert.equal(res.status, 0, res.stderr);
+  assert.equal(JSON.parse(res.stdout).files, 1);
 });
 
 test("copy-inputs removes its partial work, read-only copies included, when a copy fails", async (t) => {
