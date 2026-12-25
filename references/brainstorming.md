@@ -19,7 +19,6 @@ Whatever the topic, cover failure and empty states, how different roles or users
 
 - Record only what the owner actually decided. A "you decide" is recorded as a delegation with the bounds the owner set, and your choice stays inside them. Task decisions go to `decisions.md` in the task's folder: the one it already has (ask the owner when unsure which), otherwise a new `plans/YYMMDD-HHMM-<slug>/`, created as "Task folders" in [gates.md](gates.md) says; one entry per decision with its scope, the approver, the date and a non-sensitive quote or reference ([decisions template](../skills/plan/references/decisions-template.md)).
 - A decision that spans tasks (architecture) goes to the repository's decision convention, or `docs/decisions/` if it has none ([decision record template](../skills/plan/references/decision-record-template.md)). It must be public-safe, and it is committed only through the `git` skill with the owner's yes.
-- `plans/` is private and local: before the first write under it, run the checks the skill you are running names.
 
 ## End
 

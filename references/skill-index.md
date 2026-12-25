@@ -37,5 +37,5 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 - [report-formats.md](report-formats.md): builder, tester, reviewer, debugger, planner and cook reports, and the result rule.
 - [owner-questions.md](owner-questions.md): the format the lead uses to ask the owner.
 - [qc-rounds.md](qc-rounds.md): the checks after every worker, fix-round counting, worker failures, sorting findings, rechecks, the end-of-run batch and the ledger.
-- [gates.md](gates.md): input and output gates, the local-files contract for `plans/` and `.portolan/`, and the task folder layout.
+- [gates.md](gates.md): input and output gates, and the task folder layout.
 - [brainstorming.md](brainstorming.md): how both brainstorm skills ask, what they record, and how they end.

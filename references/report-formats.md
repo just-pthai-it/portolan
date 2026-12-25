@@ -1,6 +1,6 @@
 # Report formats
 
-Every worker ends with exactly one report in the format its brief names. Evidence is the command, its exit code and the relevant lines of its output from this run, redacted: never include secrets, tokens, environment dumps or unrelated local paths. Keep reports short: no narrative, no restated brief. The lead saves each report in the task's `reports/` folder under the ignored `plans/` only with cook's helper `report-save` (`--run none` only outside any run; a cook run and a standalone review use the run id `reports-init` printed; "Task folders" in [gates.md](gates.md)), never by writing there itself; never copy reports or raw transcripts into tracked files. What the lead saves is the worker's report as returned, complete and unedited: its headings, tables, evidence and attribution stay. The only changes are a secret value or token, an environment dump or an unrelated local path, each replaced by what it is and where, and, for an invalid report, a first line saying so. The lead's own notes and status go into the ledger or the step log, never into a saved report, and raw transcripts are never saved. A report that redaction leaves unusable as evidence is handled as an invalid report ("Worker failures and stale results" in [qc-rounds.md](qc-rounds.md)).
+Every worker ends with exactly one report in the format its brief names. Evidence is the command, its exit code and the relevant lines of its output from this run, redacted: never include secrets, tokens, environment dumps or unrelated local paths. Keep reports short: no narrative, no restated brief. The lead saves each report in the task's `reports/` folder only with cook's helper `report-save` (`--run none` only outside any run; a cook run and a standalone review use the run id `reports-init` printed; "Task folders" in [gates.md](gates.md)), never by writing there itself; never copy reports or raw transcripts anywhere else in the repository. What the lead saves is the worker's report as returned, complete and unedited: its headings, tables, evidence and attribution stay. The only changes are a secret value or token, an environment dump or an unrelated local path, each replaced by what it is and where, and, for an invalid report, a first line saying so. The lead's own notes and status go into the ledger or the step log, never into a saved report, and raw transcripts are never saved. A report that redaction leaves unusable as evidence is handled as an invalid report ("Worker failures and stale results" in [qc-rounds.md](qc-rounds.md)).
 
 ## Result rule
 
@@ -42,7 +42,7 @@ Missing inputs and questions: <for the lead to relay, or "none">
 ```text
 Location: <toplevel> @ <HEAD> on <branch>
 Candidate: <C from the brief, as "<tree first 12>/<evidence id>">
-Declared generated outputs: <paths the plan says the checks write (they must be ignored by git, and are not part of the candidate identity), or "none">
+Declared generated outputs: <paths the plan says the checks write, or "none">
 Checks:
 | # | Check | Required | Command | Result | Cause | Evidence |
 |---|---|---|---|---|---|---|
@@ -138,17 +138,15 @@ Result: <n> findings; the owner decides on each recommendation
 Task: <task folder name>
 Base: <full SHA> (<what it is, such as HEAD of feature-x>)
 Branch and worktree: <branch> at <path>
-Ignore lines added to .gitignore: <lines, or "none">; .gitignore dirty before cook: yes | no; not committed, and stays out of commits unless the owner separately authorizes it
 Input set: <set id>; each input: <path>, sha256 <first 12>, read in the worktree | in place | from a copy <path>
-Reports: <reports folder>; run directory <path> (local: plans/ is ignored; never staged)
+Reports: <reports folder>; run directory <path> (never staged by cook)
 Candidate C: base <full SHA>; tree <full id>; evidence id <id>; candidate.patch sha256 <full>; files.txt sha256 <full>
 Candidate files: <n> (list: <files.txt path>); excluded input paths: <list or "none">
 Index audit: clean | <staged entries>
 Ignored outputs created by the checks (not part of the candidate identity): <paths, or "none">
 Final full run: <tester report path> | not needed: every required check passed on this C in <tester report path>
 Phases: <each phase: built | not built: reason (NOT RUN)>
-Final checks: tripwire against the baseline <exit code>; verify-inputs <exit code>; candidate check against C <exit code>
-Setup check: tripwire against the pre-setup snapshot <exit code>
+Final checks: tripwire against the baseline taken before setup <exit code>; verify-inputs <exit code>; candidate check against C <exit code>
 Gates:
 | Gate | Result | Fix rounds used (whole run chain) | Evidence |
 |---|---|---|---|
@@ -174,9 +172,9 @@ Used when cook ends without a gated candidate. It has no candidate, no gate tabl
 ```text
 Task: <task folder name>
 Result: NOT RUN
-Stopped at: <step>; reason: not a task folder | setup problem | path or branch collision | tracked files under .portolan/ or plans/ | ignore setup not possible or changed since confirmation | actual path not ignored | no authorizer | access refused | tripwire or input check failed or could not run | changed-path check stopped | builder report unusable after its redispatch | unsupported path | report save failed | no candidate
+Stopped at: <step>; reason: not a task folder | setup problem | path or branch collision | unsafe path | no authorizer | access refused | tripwire or input check failed or could not run | changed-path check stopped | builder report unusable after its redispatch | unsupported path | report save failed | no candidate
 What failed: <the access, check or command, its exit code, and the helper's one-line reason, redacted>
-Created so far: <nothing | .gitignore lines, W, BR and the run directory, all kept and uncommitted; nothing belonging to another run was touched>
+Created so far: <nothing | the run directory, and W and BR once created, all kept and uncommitted; nothing belonging to another run was touched>
 Base and inputs: <B and the set id if pinned, or "not pinned">
 Open security concerns: <id or "not in a ledger", and one line of status, no secret value; or "none">
 What would let it run: <one or two lines>

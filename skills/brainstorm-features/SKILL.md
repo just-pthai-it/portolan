@@ -16,10 +16,6 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/brainstorming.md` before the first questi
 - Cover what the work needs: the problem and who has it; the outcome that means success; what is in and out of scope; acceptance criteria someone could check; constraints such as compatibility, privacy or deadlines; what stays undecided.
 - Leave how to build it to `brainstorm-technical`.
 
-## Before writing under `plans/`
-
-Follow "Local files" in `${CLAUDE_PLUGIN_ROOT}/references/gates.md`, with H = `MSYS_NO_PATHCONV=1 node "${CLAUDE_PLUGIN_ROOT}/skills/cook/scripts/candidate.mjs"` in Git Bash (without the prefix in PowerShell or cmd), and write nothing there if a check stops.
-
 ## End
 
 If how to build it is still open, suggest `brainstorm-technical` before `/portolan:plan <task folder>` (`<topic>` when nothing was recorded, so there is no folder).
