@@ -18,7 +18,7 @@ Every question and every approval card reaches the owner this way:
 
 1. **Text first.** Your reply holds the full information as text: the format above or, for a card, every field the step lists. Tool output, tool calls and earlier summaries do not count. While a field is missing, do not ask.
 2. **Then a dialog, in the same turn,** with no other tool call in between: the question tool (`AskUserQuestion`). Its question names the action and the object by itself (which commit, which branch, pushed where), because the text may be hidden while the dialog is open. Keep the options short; when there is a real recommendation, that option comes first and is marked.
-   - A card is any question whose yes authorizes an action, approves something, or accepts or drops a finding. It has a dialog of its own, with one question and one choice. Its refusal, or the option that decides least, is the first one and none is marked as recommended, because an Enter typed at the wrong moment takes the first one.
+   - A card is any question whose yes authorizes an action, approves something, or accepts a blocking or security finding. It has a dialog of its own, with one question and one choice. Its refusal, or the option that decides least, is the first one and none is marked as recommended, because an Enter typed at the wrong moment takes the first one.
    - Questions that do not fit go into a next dialog. The text lists every option, and the owner can type one the dialog leaves out.
    - A question with no real options is asked in text.
 3. **What counts as a yes.** Only a clearly affirmative choice or typed answer; an unclear one is not a yes.
@@ -30,7 +30,7 @@ Every question and every approval card reaches the owner this way:
 ## Rules
 
 - The lead core's "Asking the owner" applies to every question: explain first, and include one bounded structural option when the design causes the problem.
-- When there are real options, give two to four and mark exactly one recommendation; never invent options to fill the format. The end-of-run batch of `decide` findings is the exception: it has its own fixed choices ("End-of-run batch" in [qc-rounds.md](qc-rounds.md)).
+- When there are real options, give two to four and mark exactly one recommendation, except on a card; never invent options to fill the format. The end-of-run batch of `decide` findings is the exception: it has its own fixed choices ("End-of-run batch" in [qc-rounds.md](qc-rounds.md)).
 - Say for each option whether it is a complete fix or a workaround.
 - When a simpler option is worth checking but not yet proven, include it, mark it unverified, and name the small, safe check that would settle it, run locally where possible, so the owner can settle it before a larger fix is built. It is not the recommendation until that check passes, and it never loosens a safety or approval gate.
 - One decision per question. How many questions go in one message depends on the skill: the brainstorm skills ask one question per message and wait; elsewhere, independent questions may share one numbered message, and cook's end-of-run batch is always one message.
