@@ -38,8 +38,6 @@ Use the local install and a fresh synthetic repo with at least two commits on `m
 
 Task folders: since the task-folder change, `/portolan:plan demo` creates a task folder named from the local time and the slug, such as `plans/261221-1430-demo/`. Below, `<demo-task>` stands for that folder's full name, and `<demo2-task>` for the one `demo2` gets; every cook command, branch, worktree and `plans/` path uses it. Reports are in the folder's `reports/`, and each run's data in `runs/<run-id>/`.
 
-Git Bash note: on Windows, Git Bash converts an argument that starts with `/` into a Windows path when it starts a native program, so text such as `/plans/` typed into a terminal, or passed through tooling, can arrive as `C:/Program Files/Git/plans/`. The skills run the helper with `MSYS_NO_PATHCONV=1` in Git Bash for this reason. Do the same for any helper command you type yourself in Git Bash.
-
 11. **Build loop.**
     - **11a. Preload by full name.** Dispatch `portolan:planner` (or `portolan:tester`). The subagent transcript or `claude --debug` output shows the preloaded skill content (`skills: [portolan:plan]`), and the debug log has no "skipped" warning for the skill.
     - **11b. Nested scout, or its fallback (observation).** Run `/portolan:plan demo` through to the planner. Record whether the planner's `portolan:scout` call ran and returned before the planner continued, or whether the planner reported "Scout: failed" and the lead ran scout instead. Either path is acceptable (D13). `background: false` alone does not prove the nested path works.

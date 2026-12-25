@@ -458,6 +458,10 @@ export function reportsInit(repo, task) {
 // short stays a line of its own (a "cut line"); header and empty lines are skipped wherever they are,
 // since simultaneous first saves can each write the header. Nothing here repairs, edits or deletes
 // the log or a report.
+//
+// The reports folder may be committed, and git may then check it out with CRLF line endings
+// (core.autocrlf). So the log is read with either ending, and a report's hash ignores the difference.
+const reportHash = (data) => sha256(Buffer.from(data.toString("latin1").replaceAll("\r\n", "\n"), "latin1"));
 const ORDER_LOG = "order.log";
 const ORDER_HEADER = "# portolan report order v1";
 const RUN_ID = /^[0-9]{8}-[0-9]{6}-[0-9a-f]{4}$/;
@@ -526,7 +530,7 @@ function readOrder(reports) {
   }
   const names = new Set();
   readFileSync(path, "utf8")
-    .split("\n")
+    .split(/\r?\n/)
     .forEach((line, i) => {
       if (line === "" || line === ORDER_HEADER) return;
       const kind = lineKind(line);
@@ -582,7 +586,7 @@ export function reportSave(repo, task, run, role, subject, from) {
   if (order.problems.length) return { ok: false, problems: order.problems };
   const logged = new Set(order.entries.map((e) => e.name));
   const data = readFileSync(abs(repo, draft));
-  const sha = sha256(data);
+  const sha = reportHash(data);
   const stamp = localStamp(new Date());
   let name = null;
   for (let k = 1; k <= 999 && !name; k++) {
@@ -658,7 +662,7 @@ export function carryList(repo, task, anchorRun, anchor) {
     const p = join(reports, e.name);
     const st = lstatOrNull(p);
     if (!st || st.isSymbolicLink() || !st.isFile()) problems.push(`${show(e.name)} is in ${ORDER_LOG} but missing or not a regular file`);
-    else if (sha256(readFileSync(p)) !== e.sha256) problems.push(`${show(e.name)} changed after it was saved`);
+    else if (reportHash(readFileSync(p)) !== e.sha256) problems.push(`${show(e.name)} changed after it was saved`);
   }
   const a = logged.get(anchor);
   if (!a) problems.push(`the anchor ${show(anchor)} is not in ${ORDER_LOG}, so what was saved after it cannot be told`);
