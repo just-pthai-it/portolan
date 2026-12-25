@@ -59,7 +59,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 
 - **What changes for you.** When the lead offers you options and a simpler one is worth checking but not yet proven, it lists that option marked unverified, with the small check that would settle it, and does not recommend it until the check passes.
 
-### Changed (questions: full text, then a dialog; #<n>)
+### Changed (questions: full text, then a dialog; #11)
 
 - **What changes for you.** Every question and approval card now gives you the full information as text and then opens a dialog, so you neither miss the question nor lose the facts. You can choose an option or type your own answer; typing your yes is no longer required.
 - **Closing a dialog** is neither a yes nor a no: Claude explains more and asks once more. If you set Claude Code to close idle questions, a dialog that closes that way is no answer, and Claude waits.
