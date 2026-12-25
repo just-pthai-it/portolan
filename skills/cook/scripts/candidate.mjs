@@ -567,7 +567,7 @@ function appendOnce(path, text) {
 // Saves the draft plans/<task>/drafts/<file> as a new report in the task's reports folder: it creates
 // the file under a name the helper picks, never overwriting one, writes and flushes it, then appends
 // the save to order.log. It refuses only a malformed log among the folder's states, never prints the
-// content and never deletes the draft. `run` is a run id that reports-init printed, or "none"
+// content, and deletes the draft once the save is logged (one it cannot delete stays). `run` is a run id that reports-init printed, or "none"
 // outside a run (a ledger needs a run).
 export function reportSave(repo, task, run, role, subject, from) {
   if (!TASK.test(task)) throw new CandidateError(TASK_RULE);
@@ -622,6 +622,11 @@ export function reportSave(repo, task, run, role, subject, from) {
     appendOnce(join(reports, ORDER_LOG), order.exists ? entry : `${ORDER_HEADER}\n${entry}`);
   } catch (e) {
     throw new CandidateError(`${show(name)} was written but its save was not logged (${e.code}); the save-order check stops on it`, 2);
+  }
+  try {
+    rmSync(abs(repo, draft), { force: true });
+  } catch {
+    // The report is saved; a leftover draft does no harm.
   }
   return { ok: true, run, name, sha256: sha, at };
 }

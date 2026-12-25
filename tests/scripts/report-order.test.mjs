@@ -88,7 +88,7 @@ test("report-save names and writes each report itself, then logs it; it never ov
   assert.deepEqual([r.json.run, r.json.sha256], [run, sha(`${secret}\n`)]);
   assert.ok(!r.stdout.includes(secret) && !r.stderr.includes(secret), "no content in the output");
   assert.equal(readFileSync(join(s.reports, r.json.name), "utf8"), `${secret}\n`);
-  assert.ok(existsSync(join(s.task, "drafts", "d1.md")), "the draft stays");
+  assert.equal(existsSync(join(s.task, "drafts", "d1.md")), false, "the draft is gone once the report is saved");
   const second = s.save(run, "code-reviewer", "aaaaaaaaaaaa", "second\n");
   assert.notEqual(second, r.json.name);
   if (second.slice(0, 11) === r.json.name.slice(0, 11)) assert.equal(second, r.json.name.replace(/\.md$/, "-2.md"), "a taken name gets -2");
@@ -123,6 +123,7 @@ test("report-save refuses bad names, drafts outside drafts/, a missing run and a
   ]) {
     assert.notEqual(cli(s.saveArgs(runId, role, subject, from)).code, 0, `${runId} ${role} ${subject} ${from}`);
   }
+  assert.ok(existsSync(draft), "a refused save keeps the draft");
   assert.equal(s.log(), before, "refusals append nothing");
   assert.deepEqual(readdirSync(s.reports).sort(), [first, "order.log"].sort());
 });
