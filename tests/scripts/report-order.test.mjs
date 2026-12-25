@@ -1,13 +1,12 @@
 // tests/scripts/report-order.test.mjs
-// Tests for the report save and order commands of skills/cook/scripts/candidate.mjs (report-save and
-// carry-list) in real temporary repositories. Order must come from the save, never from the time in
-// a name or the start of a run, and anything that may be incomplete or unregistered evidence must
-// stop the check.
+// Tests for report-save, a command of skills/cook/scripts/candidate.mjs, in real temporary
+// repositories: it never overwrites a report, and the order of the log's lines is the order of the
+// saves.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,7 +40,7 @@ function cliAsync(args) {
 }
 
 // A repository that ignores plans/, with the task's drafts folder. `save` writes a new draft and
-// saves it through the helper; `carry` runs carry-list; `entries` are the log's entry lines.
+// saves it through the helper; `entries` are the log's entry lines.
 function setup(t) {
   const dir = mkdtempSync(join(tmpdir(), "portolan-order-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -67,15 +66,9 @@ function setup(t) {
     assert.equal(r.code, 0, `${r.stderr}${r.stdout}`);
     return r.json.name;
   };
-  const carry = (anchorRun, anchor) => cli(["carry-list", "--repo", dir, "--task", TASK, "--anchor-run", anchorRun, "--anchor", anchor]);
   const log = () => readFileSync(join(reports, "order.log"), "utf8");
   const entries = () => log().split("\n").filter((l) => l.includes("\t"));
-  const stops = (r, expect) => {
-    assert.equal(r.code, 3, JSON.stringify(r.json));
-    assert.equal(r.json.ok, false);
-    assert.ok(r.json.problems.some((p) => p.includes(expect)), JSON.stringify(r.json.problems));
-  };
-  return { dir, task, reports, runInit, saveArgs, trySave, save, carry, log, entries, stops };
+  return { dir, task, reports, runInit, saveArgs, trySave, save, log, entries };
 }
 
 test("report-save names and writes each report itself, then logs it; it never overwrites and prints no content", (t) => {
@@ -128,7 +121,7 @@ test("report-save refuses bad names, drafts outside drafts/, a missing run and a
   assert.deepEqual(readdirSync(s.reports).sort(), [first, "order.log"].sort());
 });
 
-test("a malformed log is refused by report-save and stops carry-list, and is left as it is", (t) => {
+test("a malformed log is refused by report-save, and is left as it is", (t) => {
   const s = setup(t);
   const run = s.runInit();
   const anchor = s.save(run, "lead", "findings-r1", "| ledger |\n");
@@ -143,38 +136,23 @@ test("a malformed log is refused by report-save and stops carry-list, and is lef
     writeFileSync(logPath, bad);
     const files = readdirSync(s.reports).sort();
     assert.equal(s.trySave(run, "tester", "aaaaaaaaaaaa", "x\n").code, 3, JSON.stringify(bad));
-    assert.equal(s.carry(run, anchor).code, 3, JSON.stringify(bad));
     assert.equal(s.log(), bad, "nothing is appended to a malformed log");
     assert.deepEqual(readdirSync(s.reports).sort(), files, "a refused save writes no file");
   }
 });
 
-test("a cut log line is a line of its own: saves go on, and it is listed while no unlogged file exists, else carry-list stops", (t) => {
+test("saves go on after a cut log line, which stays a line of its own, and after a checkout with CRLF endings", (t) => {
   const s = setup(t);
   const run = s.runInit();
-  writeFileSync(join(s.reports, "order.log"), "# portolan rep"); // a first save cut inside the header
-  const first = s.save(run, "tester", "aaaaaaaaaaaa", "t\n");
-  appendFileSync(join(s.reports, "order.log"), `\n${run}\t2026-12-23T04:0`); // an append cut inside the time
-  const second = s.save(run, "code-reviewer", "aaaaaaaaaaaa", "r\n");
-  const anchor = s.save(run, "lead", "findings-r1", "| ledger |\n");
-  const r = s.carry(run, anchor);
-  assert.equal(r.code, 0, JSON.stringify(r.json));
-  assert.deepEqual(r.json.read.map((e) => e.name), [first, second]);
-  assert.equal(r.json.cut.length, 2);
-  // With an unlogged report beside it, the cut line may be that report's save: stop.
-  writeFileSync(join(s.reports, "261223-1200-code-reviewer-bbbbbbbbbbbb.md"), "cut off\n");
-  s.stops(s.carry(run, anchor), '"261223-1200-code-reviewer-bbbbbbbbbbbb.md" is not in order.log');
-});
-
-test("cut after the file and before its log line: carry-list stops and names the file; saves still work", (t) => {
-  const s = setup(t);
-  const run = s.runInit();
-  const anchor = s.save(run, "lead", "findings-r1", "| ledger |\n");
-  writeFileSync(join(s.reports, "261223-1100-tester-bbbbbbbbbbbb.md"), "a complete report whose line was never written\n");
-  s.stops(s.carry(run, anchor), '"261223-1100-tester-bbbbbbbbbbbb.md" is not in order.log');
-  assert.equal(s.trySave(run, "tester", "cccccccccccc", "t\n").code, 0, "only a malformed log refuses a save");
-  writeFileSync(join(s.reports, "LATE-NOTE.MD"), "upper-case extension\n");
-  s.stops(s.carry(run, anchor), '"LATE-NOTE.MD" is not in order.log');
+  const logPath = join(s.reports, "order.log");
+  writeFileSync(logPath, "# portolan rep"); // a first save cut inside the header
+  const names = [s.save(run, "tester", "aaaaaaaaaaaa", "t\n")];
+  appendFileSync(logPath, `\n${run}\t2026-12-23T04:0`); // an append cut inside the time
+  names.push(s.save(run, "code-reviewer", "aaaaaaaaaaaa", "r\n"));
+  writeFileSync(logPath, s.log().replaceAll("\n", "\r\n"));
+  names.push(s.save(run, "lead", "findings-r1", "| ledger |\n"));
+  const logged = s.log().split(/\r?\n/).map((l) => l.split("\t")).filter((f) => f.length === 4);
+  assert.deepEqual(logged.map((f) => f[3]), names);
 });
 
 test("reports-init refuses a symlinked drafts folder before it writes anything", (t) => {
@@ -187,16 +165,6 @@ test("reports-init refuses a symlinked drafts folder before it writes anything",
   const r = cli(["reports-init", "--repo", s.dir, "--task", TASK]);
   assert.equal(r.code, 3, r.stderr);
   assert.ok(!existsSync(join(s.task, "runs")) && !existsSync(s.reports), "nothing was created");
-});
-
-test("a truncated ledger that was never logged stops carry-list and is named", (t) => {
-  const s = setup(t);
-  const run = s.runInit();
-  const anchor = s.save(run, "lead", "findings-r1", "| ledger |\n");
-  writeFileSync(join(s.reports, "261223-1101-lead-findings-r2.md"), "| Id | Gat");
-  const r = s.carry(run, anchor);
-  s.stops(r, '"261223-1101-lead-findings-r2.md" is not in order.log');
-  assert.ok(!("read" in r.json), "nothing is listed to read");
 });
 
 test("parallel saves each get their own file and one whole log line", async (t) => {
@@ -220,102 +188,4 @@ test("parallel saves each get their own file and one whole log line", async (t) 
     const [, , hash, name] = l.split("\t");
     assert.equal(sha(readFileSync(join(s.reports, name), "utf8")), hash);
   }
-  const anchor = s.save(run, "lead", "findings-r1", "| ledger |\n");
-  const r = s.carry(run, anchor);
-  assert.equal(r.code, 0, JSON.stringify(r.json));
-  assert.equal(r.json.read.length, count);
-  assert.deepEqual(r.json.cut, []);
-});
-
-test("a saved file changed or missing does not refuse a save but stops carry-list until it is restored", (t) => {
-  const s = setup(t);
-  const run = s.runInit();
-  const tester = s.save(run, "tester", "aaaaaaaaaaaa", "tester\n");
-  const anchor = s.save(run, "lead", "findings-r1", "| ledger |\n");
-  const backup = readFileSync(join(s.reports, tester));
-  appendFileSync(join(s.reports, tester), "edited\n");
-  assert.equal(s.trySave(run, "code-reviewer", "aaaaaaaaaaaa", "r\n").code, 0);
-  s.stops(s.carry(run, anchor), "changed after it was saved");
-  writeFileSync(join(s.reports, tester), backup);
-  assert.equal(s.carry(run, anchor).code, 0, "the restored file passes again");
-  renameSync(join(s.reports, tester), join(s.task, "moved.md"));
-  s.stops(s.carry(run, anchor), "missing or not a regular file");
-  renameSync(join(s.task, "moved.md"), join(s.reports, tester));
-  assert.equal(s.carry(run, anchor).code, 0);
-});
-
-test("a checkout that turns the log and the reports into CRLF changes nothing, and a real change still stops", (t) => {
-  const s = setup(t);
-  const run = s.runInit();
-  const tester = s.save(run, "tester", "aaaaaaaaaaaa", "line one\nline two\n");
-  const anchor = s.save(run, "lead", "findings-r1", "| ledger |\n");
-  for (const name of ["order.log", tester, anchor]) {
-    const file = join(s.reports, name);
-    writeFileSync(file, readFileSync(file, "utf8").replaceAll("\n", "\r\n"));
-  }
-  const later = s.save(run, "code-reviewer", "aaaaaaaaaaaa", "saved after the checkout\n");
-  const r = s.carry(run, anchor);
-  assert.equal(r.code, 0, JSON.stringify(r.json));
-  assert.deepEqual(r.json.read.map((e) => e.name), [tester, later]);
-  appendFileSync(join(s.reports, tester), "edited\r\n");
-  s.stops(s.carry(run, anchor), "changed after it was saved");
-});
-
-test("a review saved after the end-of-run check is read at the next re-entry, whenever its run started and whatever its name's time", (t) => {
-  const s = setup(t);
-  const review = s.runInit(); // a standalone review whose run starts first
-  const run1 = s.runInit();
-  const tester = s.save(run1, "tester", "aaaaaaaaaaaa", "fail\n");
-  const r0 = s.save(run1, "lead", "findings-r0", "| r0 |\n");
-  const anchor = s.save(run1, "lead", "findings-r1", "| r1 |\n");
-  assert.equal(s.carry(run1, anchor).code, 0, "the check before the commit passes");
-  // Saved later from a clock twelve hours behind: its name's time sorts before the anchor's.
-  const late = s.save(review, "code-reviewer", "bbbbbbbbbbbb", "a new High finding\n", { TZ: "Etc/GMT+12" });
-  assert.ok(late < anchor, `${late} sorts before ${anchor}`);
-  const run2 = s.runInit(); // the next re-entry
-  const r = s.carry(run1, anchor);
-  assert.equal(r.code, 0, JSON.stringify(r.json));
-  assert.deepEqual(r.json.read.map((e) => [e.run, e.name, e.kind, e.current]), [
-    [run1, tester, "report", undefined],
-    [run1, r0, "ledger", false],
-    [review, late, "report", undefined],
-  ]);
-  s.stops(s.carry(run2, anchor), "was saved by run");
-  s.save(run1, "lead", "findings-r2", "| later |\n");
-  s.stops(s.carry(run1, anchor), "saved after the anchor");
-});
-
-test("a normally planned task re-enters: reports saved with --run none are read, and stray files are ignored but listed", (t) => {
-  const s = setup(t);
-  const planning = [
-    s.save("none", "lead", "owner-answers", "answers\n"),
-    s.save("none", "scout", "code-map", "map\n"),
-    s.save("none", "planner", "plan", "plan report\n"),
-    s.save("none", "plan-audit", "plan", "audit\n"),
-  ];
-  const run = s.runInit();
-  const built = [s.save(run, "builder", "r1", "built\n"), s.save(run, "tester", "aaaaaaaaaaaa", "pass\n"), s.save(run, "code-reviewer", "aaaaaaaaaaaa", "review\n")];
-  const anchor = s.save(run, "lead", "findings-r1", "| ledger |\n");
-  writeFileSync(join(s.reports, "step-log.md"), "log\n");
-  for (const f of ["Thumbs.db", "desktop.ini", ".DS_Store", ".hidden.md", "notes.txt", "v1.2-notes"]) writeFileSync(join(s.reports, f), "x\n");
-  mkdirSync(join(s.reports, "sub"));
-  const r = s.carry(run, anchor);
-  assert.equal(r.code, 0, JSON.stringify(r.json));
-  assert.deepEqual(r.json.read.map((e) => [e.run, e.name]), [...planning.map((n) => ["none", n]), ...built.map((n) => [run, n])]);
-  assert.deepEqual(
-    r.json.ignored.map((e) => `${e.name}: ${e.reason}`).sort(),
-    [".DS_Store: dotfile", ".hidden.md: dotfile", "Thumbs.db: system file", "desktop.ini: system file", "notes.txt: not markdown", "sub: directory", "v1.2-notes: not markdown"].sort(),
-  );
-});
-
-test("an old-form folder stops at the re-entry, naming its unlogged files, and nothing is written", (t) => {
-  const s = setup(t);
-  const run = s.runInit();
-  writeFileSync(join(s.reports, "261223-1100-tester-aaaaaaaaaaaa.md"), "old report\n");
-  writeFileSync(join(s.reports, "261223-1108-lead-findings-r1.md"), "| old ledger |\n");
-  const before = readdirSync(s.reports).sort();
-  const r = s.carry(run, "261223-1108-lead-findings-r1.md");
-  s.stops(r, "the anchor \"261223-1108-lead-findings-r1.md\" is not in order.log");
-  s.stops(r, '"261223-1100-tester-aaaaaaaaaaaa.md" is not in order.log');
-  assert.deepEqual(readdirSync(s.reports).sort(), before);
 });

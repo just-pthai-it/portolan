@@ -29,7 +29,7 @@ Location: <output of git rev-parse --show-toplevel> @ <output of git rev-parse H
 Status: DONE | PARTIAL | BLOCKED
 Changed files (new files included), or "none" when this dispatch changed nothing ("none" is not a path):
 - <path>: added | modified | deleted | renamed from <old path>; <one line on why>
-Self-checks (labelled; they never replace the test or review gate):
+Self-checks (labelled; they never replace the test or review gate); run after the last edit: yes | no
 - <command>: <exit code>; <key output lines>
 Not done: <scope items not done and why, or "none">
 Fix items (fix skill only):
@@ -144,39 +144,40 @@ Candidate C: base <full SHA>; tree <full id>; evidence id <id>; candidate.patch 
 Candidate files: <n> (list: <files.txt path>); excluded input paths: <list or "none">
 Index audit: clean | <staged entries>
 Ignored outputs created by the checks (not part of the candidate identity): <paths, or "none">
-Final full run: <tester report path> | not needed: every required check passed on this C in <tester report path>
-Phases: <each phase: built | not built: reason (NOT RUN)>
+Phases: <each phase: committed <SHA>, <n>/3 fix rounds | in the last commit>
 Final checks: tripwire against the baseline taken before setup <exit code>; verify-inputs <exit code>; candidate check against C <exit code>
 Gates:
-| Gate | Result | Fix rounds used (whole run chain) | Evidence |
+| Gate | Result | Fix rounds used | Evidence |
 |---|---|---|---|
-| test | PASS/FAIL/NOT RUN | <n>/3 or unverified since <run id> | <report path> |
-| review | PASS/FAIL/NOT RUN | <n>/3 or unverified since <run id> | <report path> |
+| test | PASS/FAIL/NOT RUN | <n>/3 | <report path> |
+| review | PASS/FAIL/NOT RUN | <n>/3 | <report path> |
 Result: PASS | PARTIAL | FAIL (by the result rule)
 Outstanding findings: <every row still open in the run's last ledger version, open `security` rows included, whoever raised them, and any security concern no ledger holds, marked "not in a ledger": id, severity, disposition, status, one line, no secret value; Low and Info included; or "none">
 Decide batch: asked in one message before this report (recorded choices reused, not asked again) | not asked: <"no owner could answer" or "the run stopped">, so every item below stays open with the choice "not asked", and nothing was written | none asked: every item has a recorded choice, which applies | none (no decide items); "asked" only when that message was actually sent in this conversation, never inferred
 | ID | Severity | Why decide | Owner's choice | Outcome |
 |---|---|---|---|---|
-| <id> | Low/Info | <out of scope / pre-existing, outside the diff / partial fix / recheck cannot confirm / not simple / workaround: what stays unsolved / late, outside the recheck focus / fix-now, rounds used> | fix now / debug / track locally / file externally / drop / no answer: "<quoted words>" / not asked | <closed r<N> (reviewer confirmed) / for a new cook run / debug after the run / pending for the task's decisions.md (recorded in the step log; added as cook step 8.3 says) / to file after the run, once the owner authorizes that filing / dropped / open> |
+| <id> | Low/Info | <out of scope / pre-existing, outside the diff / partial fix / recheck cannot confirm / not simple / workaround: what stays unsolved / late, outside the recheck focus / fix-now, rounds used> | fix now / debug / track locally / file externally / drop / no answer: "<quoted words>" / not asked | <closed r<N> (reviewer confirmed) / for a new or changed phase in the plan, then `/portolan:cook <task>` / debug after the run / pending for the task's decisions.md (recorded in the step log; added as cook step 6.3 says) / to file after the run, once the owner authorizes that filing / dropped / open> |
 Accepted by the owner: <blocking or security finding id and the owner's quoted words; or "none">
-Commit: committed and verified: <SHA> "<subject>", tree <id>, parent <B>, files <n>, `git diff --stat B..SHA`: <summary> | not committed: <reason: the result is not PASS, a phase was not built, no commit authority, save-order check stopped (the helper's reasons, quoted), or save-order check NOT RUN> | stopped: <what was seen>; BR observed at <SHA or B>; staged: <paths or "none">; <outcome known / outcome unknown>
-The Result line is the gates' outcome and the Commit line the commit's: a PASS whose commit stopped has no verified commit, and nothing is published from it. The Commit line is one line in exactly one of its three forms above, never split into bullets or reworded.
-Handoff: <end-of-run record in the run directory> (read-only; it grants nothing); push, pull request, merge and cleanup are separate git steps the owner authorizes one by one, starting only from a commit that is committed and verified
+Commit: committed and verified: <SHA> "<subject>", tree <id>, parent <SHA>, files <n>, `git diff --stat <parent>..<SHA>`: <summary> | not committed: the result is not PASS | stopped: <what was seen>; BR observed at <SHA>; staged: <paths or "none">; <outcome known / outcome unknown>
+The Result line is the gates' outcome and the Commit line the last commit's (the phases' are above): a PASS whose commit stopped has no verified commit, and nothing is published from it. The Commit line is one line in exactly one of its three forms above, never split into bullets or reworded.
+Handoff: <end-of-run record in the run directory> (read-only; it grants nothing) | none: no verified last commit; what would let `/portolan:cook <task>` go on: <one or two lines>
 Questions for the owner: <or "none">
 ```
 
-## Cook NOT RUN report
+## Cook stop report
 
-Used when cook ends without a gated candidate. It has no candidate, no gate table and no handoff.
+Used when a cook run ends before its final gates. Nothing is pushed or cleaned up, and there is no handoff.
 
 ```text
 Task: <task folder name>
-Result: NOT RUN
-Stopped at: <step>; reason: not a task folder | setup problem | path or branch collision | unsafe path | no authorizer | access refused | tripwire or input check failed or could not run | changed-path check stopped | builder report unusable after its redispatch | unsupported path | report save failed | no candidate
+Result: FAIL (a required check failed or a blocking finding is open) | PARTIAL (a phase is committed, the rest is NOT RUN) | NOT RUN (no phase is committed)
+Stopped at: <step>; reason: not a task folder | setup problem | path or branch collision | unsafe path | no authorizer | missing input | a phase does not stand alone | access refused | tripwire or input check failed or could not run | changed-path check stopped | builder report unusable after its redispatch | unsupported path | report save failed | fix rounds used | commit stopped | waiting for the owner's decision | plan change
 What failed: <the access, check or command, its exit code, and the helper's one-line reason, redacted>
-Created so far: <nothing | the run directory, and W and BR once created, all kept and uncommitted; nothing belonging to another run was touched>
+Phases: <each phase: committed <SHA> | unfinished in W | not built: reason>
+Commit, when one stopped: <what was seen>; BR observed at <SHA>; staged: <paths or "none">; <outcome known / outcome unknown>
 Base and inputs: <B and the set id if pinned, or "not pinned">
+Open findings: <id, severity, disposition, status and one line each, or "none">
 Open security concerns: <id or "not in a ledger", and one line of status, no secret value; or "none">
-What would let it run: <one or two lines>
+What would let `/portolan:cook <task>` go on: <one or two lines>
 Questions for the owner: <or "none">
 ```

@@ -14,7 +14,7 @@
 // Reports: every report is saved through `report-save`, which names it from this helper's clock,
 // writes it without overwriting anything and then appends the save to the append-only
 // `reports/order.log`. The time in a report's name is a label only; the order of the log's lines is
-// what a gates-only re-entry reads, and `carry-list` checks the folder against it.
+// the order of the saves.
 //
 // The candidate is a git tree. Git itself computes it: a temporary index outside the repository
 // is loaded from the base commit, `git add -A` records the final view of the worktree (tracked files
@@ -54,7 +54,7 @@
 // error line, at most 200 characters.
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { chmodSync, closeSync, constants, copyFileSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { chmodSync, closeSync, constants, copyFileSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -185,6 +185,14 @@ function resolveCommit(dir, ref) {
   const r = git(dir, ["rev-parse", "--verify", "--quiet", "--end-of-options", `${ref}^{commit}`], [0, 1]);
   if (r.status === 1) return null;
   return out(r).trim();
+}
+
+// The commit the worktree's HEAD must be: `head`, a full commit id, once cook has committed phases,
+// otherwise the base.
+function expectedHead(dir, head, baseSha) {
+  if (head === null) return baseSha;
+  if (!OID.test(head) || resolveCommit(dir, head) !== head) throw new CandidateError("--head needs the full id of a commit in this repository");
+  return head;
 }
 
 function commonDir(dir) {
@@ -351,19 +359,19 @@ export function copyInputs(repo, base, branch, reports, expectSet, paths) {
 
 // Re-hashes every input (the source in the main checkout and the read-only copy for snapshot inputs,
 // by their bytes; the worktree copy for inputs in the base, as git sees it) and checks that the
-// worktree belongs to the approved repository, is on the approved branch and still has the base as
-// HEAD. A worktree copy is checked out with the worktree's line-ending conversion (core.autocrlf,
+// worktree belongs to the approved repository, is on the approved branch and has the expected HEAD
+// (`head`, or the base). A worktree copy is checked out with the worktree's line-ending conversion (core.autocrlf,
 // .gitattributes), so its bytes can differ from the blob: it is unchanged when the blob id git gives
 // it there (`hash-object --path`, with that conversion and any clean filter) is the base blob.
-export function verifyInputs(manifestPath, expectSet, repo, worktree) {
+export function verifyInputs(manifestPath, expectSet, repo, worktree, head = null) {
   const manifest = loadManifest(manifestPath, expectSet);
   const setDir = dirname(manifestPath);
   const problems = [];
   if (commonDir(repo) !== manifest.repo) problems.push("the main checkout is not the approved repository");
   if (commonDir(worktree) !== manifest.repo) problems.push("the worktree does not belong to the approved repository");
-  const head = git(worktree, ["symbolic-ref", "-q", "HEAD"], [0, 1]);
-  if (head.status !== 0 || out(head).trim() !== `refs/heads/${manifest.branch}`) problems.push("the worktree is not on the approved branch");
-  if (resolveCommit(worktree, "HEAD") !== manifest.base) problems.push("the worktree HEAD is not the approved base");
+  const sym = git(worktree, ["symbolic-ref", "-q", "HEAD"], [0, 1]);
+  if (sym.status !== 0 || out(sym).trim() !== `refs/heads/${manifest.branch}`) problems.push("the worktree is not on the approved branch");
+  if (resolveCommit(worktree, "HEAD") !== expectedHead(worktree, head, manifest.base)) problems.push("the worktree HEAD is not the expected commit");
   const check = (root, input, where, same) => {
     const why = unsafeInput(root, input.path);
     if (why) return problems.push(`${show(input.path)}: ${where} ${why}`);
@@ -453,18 +461,14 @@ export function reportsInit(repo, task) {
 // the log or a report.
 //
 // The reports folder may be committed, and git may then check it out with CRLF line endings
-// (core.autocrlf). So the log is read with either ending, and a report's hash ignores the difference.
-const reportHash = (data) => sha256(Buffer.from(data.toString("latin1").replaceAll("\r\n", "\n"), "latin1"));
+// (core.autocrlf), so the log is read with either ending.
 const ORDER_LOG = "order.log";
 const ORDER_HEADER = "# portolan report order v1";
 const RUN_ID = /^[0-9]{8}-[0-9]{6}-[0-9a-f]{4}$/;
 const ROLE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const SUBJECT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const REPORT_NAME = /^[0-9]{6}-[0-9]{4}-[a-z0-9][a-z0-9-]*\.md$/;
-const LEDGER_NAME = /^[0-9]{6}-[0-9]{4}-lead-findings-r[0-9]+(?:-[0-9]+)?\.md$/;
 const ISO_SHAPE = "0000-00-00T00:00:00.000Z";
-const SYSTEM_FILES = new Set(["thumbs.db", "desktop.ini"]);
-const kindOf = (name) => (LEDGER_NAME.test(name) ? "ledger" : "report");
 const pad2 = (n) => String(n).padStart(2, "0");
 // The time label of a report name, from this helper's local clock.
 const localStamp = (d) => `${pad2(d.getFullYear() % 100)}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}`;
@@ -509,10 +513,10 @@ function taskSubdir(repo, task, segs, create = false) {
   return cur;
 }
 
-// Reads reports/order.log without writing: the entries in line order, the line numbers of cut lines,
-// and the problems that make the log malformed (a line that is neither, or a name logged twice).
+// Reads reports/order.log without writing: the names logged, and the problems that make the log
+// malformed (a line that is neither an entry nor a cut one, or a name logged twice).
 function readOrder(reports) {
-  const r = { exists: false, entries: [], cut: [], problems: [] };
+  const r = { exists: false, names: new Set(), problems: [] };
   const path = join(reports, ORDER_LOG);
   const st = lstatOrNull(path);
   if (!st) return r;
@@ -521,19 +525,16 @@ function readOrder(reports) {
     r.problems.push(`${ORDER_LOG} is not a regular file`);
     return r;
   }
-  const names = new Set();
   readFileSync(path, "utf8")
     .split(/\r?\n/)
     .forEach((line, i) => {
       if (line === "" || line === ORDER_HEADER) return;
       const kind = lineKind(line);
-      if (kind === "cut") r.cut.push(i + 1);
-      else if (kind === null) r.problems.push(`${ORDER_LOG} line ${i + 1} is not a save entry`);
-      else {
-        const [run, at, sha, name] = line.split("\t");
-        if (names.has(name)) r.problems.push(`${show(name)} is logged twice in ${ORDER_LOG}`);
-        names.add(name);
-        r.entries.push({ line: i + 1, run, at, sha256: sha, name });
+      if (kind === null) r.problems.push(`${ORDER_LOG} line ${i + 1} is not a save entry`);
+      else if (kind === "entry") {
+        const name = line.split("\t")[3];
+        if (r.names.has(name)) r.problems.push(`${show(name)} is logged twice in ${ORDER_LOG}`);
+        r.names.add(name);
       }
     });
   return r;
@@ -577,14 +578,13 @@ export function reportSave(repo, task, run, role, subject, from) {
   const reports = taskSubdir(repo, task, ["reports"], true);
   const order = readOrder(reports);
   if (order.problems.length) return { ok: false, problems: order.problems };
-  const logged = new Set(order.entries.map((e) => e.name));
   const data = readFileSync(abs(repo, draft));
-  const sha = reportHash(data);
+  const sha = sha256(data);
   const stamp = localStamp(new Date());
   let name = null;
   for (let k = 1; k <= 999 && !name; k++) {
     const n = `${stamp}-${role}-${subject}${k > 1 ? `-${k}` : ""}.md`;
-    if (logged.has(n)) continue;
+    if (order.names.has(n)) continue;
     let fd;
     try {
       fd = openSync(join(reports, n), "wx");
@@ -598,7 +598,7 @@ export function reportSave(repo, task, run, role, subject, from) {
       while (off < data.length) off += writeSync(fd, data, off, data.length - off);
       fsyncSync(fd);
     } catch (e) {
-      throw new CandidateError(`${show(n)} was created but not completely written (${e.code}); it is not in ${ORDER_LOG}, so the save-order check stops on it`, 2);
+      throw new CandidateError(`${show(n)} was created but not completely written (${e.code}); it is not in ${ORDER_LOG}, so it is incomplete`, 2);
     } finally {
       closeSync(fd);
     }
@@ -609,7 +609,7 @@ export function reportSave(repo, task, run, role, subject, from) {
   try {
     appendOnce(join(reports, ORDER_LOG), order.exists ? entry : `${ORDER_HEADER}\n${entry}`);
   } catch (e) {
-    throw new CandidateError(`${show(name)} was written but its save was not logged (${e.code}); the save-order check stops on it`, 2);
+    throw new CandidateError(`${show(name)} was written but its save was not logged (${e.code})`, 2);
   }
   try {
     rmSync(abs(repo, draft), { force: true });
@@ -617,60 +617,6 @@ export function reportSave(repo, task, run, role, subject, from) {
     // The report is saved; a leftover draft does no harm.
   }
   return { ok: true, run, name, sha256: sha, at };
-}
-
-// Why a file in the reports folder that is not in the log cannot be a report, or null when it may
-// be one (any .md file, in any letter case, that is not a dotfile).
-function strayReason(name, st) {
-  if (name.startsWith(".")) return "dotfile";
-  if (SYSTEM_FILES.has(name.toLowerCase())) return "system file";
-  if (st && !st.isSymbolicLink() && st.isDirectory()) return "directory";
-  if (!name.toLowerCase().endsWith(".md")) return "not markdown";
-  return null;
-}
-
-// Checks the task's reports folder against its save order and lists what a gates-only re-entry
-// anchored on ledger `anchor` of run `anchorRun` reads: every other logged file, in line order
-// (`read`). Not ok (exit 3) on a malformed log, a logged file missing or changed, a .md file not in
-// the log (a save cut off before its line, possibly truncated, or a file written by hand), an anchor
-// not in the log or saved by another run, or a ledger of the anchor's run saved after it. Cut lines
-// (`cut`) are listed, not a stop: the file of a cut line is written before the line starts, so while
-// no unlogged .md file exists, a cut line refers to no file present. Proven-harmless strays are
-// ignored and listed (`ignored`). Writes nothing.
-export function carryList(repo, task, anchorRun, anchor) {
-  if (!TASK.test(task)) throw new CandidateError(TASK_RULE);
-  if (!RUN_ID.test(anchorRun)) throw new CandidateError("--anchor-run is the run id of the record's run directory");
-  if (!LEDGER_NAME.test(anchor)) throw new CandidateError("--anchor is a ledger name, YYMMDD-HHMM-lead-findings-r<N>.md");
-  requireRoot(repo);
-  const reports = taskSubdir(repo, task, ["reports"]);
-  // List the folder before reading the log: a save that finishes between the two then has its line
-  // in the log, so it cannot look unlogged.
-  const listing = readdirSync(reports).sort(byBytes);
-  const order = readOrder(reports);
-  const problems = [...order.problems];
-  const logged = new Map(order.entries.map((e) => [e.name, e]));
-  const ignored = [];
-  for (const name of listing) {
-    if (name === ORDER_LOG || name === "step-log.md" || logged.has(name)) continue;
-    const reason = strayReason(name, lstatOrNull(join(reports, name)));
-    if (reason) ignored.push({ name, reason });
-    else problems.push(`${show(name)} is not in ${ORDER_LOG}: a save cut off before its log line, or a file written without the helper; it may be incomplete`);
-  }
-  for (const e of order.entries) {
-    const p = join(reports, e.name);
-    const st = lstatOrNull(p);
-    if (!st || st.isSymbolicLink() || !st.isFile()) problems.push(`${show(e.name)} is in ${ORDER_LOG} but missing or not a regular file`);
-    else if (reportHash(readFileSync(p)) !== e.sha256) problems.push(`${show(e.name)} changed after it was saved`);
-  }
-  const a = logged.get(anchor);
-  if (!a) problems.push(`the anchor ${show(anchor)} is not in ${ORDER_LOG}, so what was saved after it cannot be told`);
-  else if (a.run !== anchorRun) problems.push(`the anchor ${show(anchor)} was saved by run ${a.run}, not ${anchorRun}`);
-  else if (order.entries.some((e) => e.line > a.line && e.run === a.run && kindOf(e.name) === "ledger")) problems.push("a ledger of the anchor's run was saved after the anchor");
-  if (problems.length) return { ok: false, problems, cut: order.cut, ignored };
-  const lastLedger = new Map();
-  for (const e of order.entries) if (kindOf(e.name) === "ledger") lastLedger.set(e.run, e.name);
-  const item = (e) => ({ run: e.run, name: e.name, kind: kindOf(e.name), ...(kindOf(e.name) === "ledger" ? { current: lastLedger.get(e.run) === e.name } : {}) });
-  return { ok: true, anchor: { run: a.run, name: a.name }, read: order.entries.filter((e) => e !== a).map(item), cut: order.cut, ignored };
 }
 
 // Read-only setup checks before the owner confirms anything.
@@ -706,11 +652,11 @@ export function setupCheck(repo, task, branch, baseRef) {
   return { ok: problems.length === 0, problems, hasCommits, base, branchExists, worktreePath, reports: abs(repo, `plans/${task}/reports`), runsParent: abs(repo, `plans/${task}/runs`) };
 }
 
-// The index audit: cook expects HEAD at the base and nothing staged.
-function indexAudit(worktree, baseSha) {
+// The index audit: cook expects HEAD at `headSha` and nothing staged there.
+function indexAudit(worktree, headSha) {
   const head = resolveCommit(worktree, "HEAD");
-  const staged = parseNameStatus(git(worktree, ["diff-index", "--cached", "--no-renames", "--name-status", "-z", baseSha, "--"]).stdout);
-  return { head, headIsBase: head === baseSha, indexClean: head === baseSha && staged.length === 0, staged };
+  const staged = parseNameStatus(git(worktree, ["diff-index", "--cached", "--no-renames", "--name-status", "-z", headSha, "--"]).stdout);
+  return { head, headOk: head === headSha, indexClean: head === headSha && staged.length === 0, staged };
 }
 
 // Records the final view of the worktree as a tree, with approved input paths reset to the base and,
@@ -775,11 +721,11 @@ function ignoredList(worktree) {
 // itself (a review outside cook), plans/ and .portolan/ are left out: the review's own run data
 // and reports would otherwise be part of what it reviews and change with every save, and a cook
 // worktree would be an unsupported embedded repository.
-function collectCandidate(worktree, base, exclusions, evidence = null) {
+function collectCandidate(worktree, base, exclusions, evidence = null, head = null) {
   requireRoot(worktree);
   const baseSha = resolveCommit(worktree, base);
   if (!baseSha) throw new CandidateError("the base does not resolve to a commit");
-  const audit = indexAudit(worktree, baseSha);
+  const audit = indexAudit(worktree, expectedHead(worktree, head, baseSha));
   const noOwn = evidence !== null && relInRepo(worktree, resolve(evidence)) !== null;
   const tmp = mkdtempSync(join(tmpdir(), "portolan-index-"));
   let view;
@@ -796,11 +742,12 @@ function collectCandidate(worktree, base, exclusions, evidence = null) {
 const evidenceIdOf = (base, tree, inputSet, patch, files) => sha256(Buffer.from(JSON.stringify({ base, tree, inputSet, patch, files }))).slice(0, 16);
 
 // Writes candidate.json (informational), files.txt and candidate.patch, all read-only, into a fresh
-// directory, and prints the expected identity C for the lead to keep.
-export function buildCandidate(worktree, base, manifestPath, expectSet, outDir) {
+// directory, and prints the expected identity C for the lead to keep. `head` is where HEAD must be
+// when it is not the base: the whole change of a run whose earlier phases are committed.
+export function buildCandidate(worktree, base, manifestPath, expectSet, outDir, head = null) {
   const manifest = manifestPath ? loadManifest(manifestPath, expectSet) : null;
   return atomicDir(outDir, (tmp) => {
-    const cand = collectCandidate(worktree, base, manifest ? manifest.inputs.map((i) => i.path) : [], outDir);
+    const cand = collectCandidate(worktree, base, manifest ? manifest.inputs.map((i) => i.path) : [], outDir, head);
     const { filesTxt, patch } = renderEvidence(worktree, cand.base, cand.tree, cand.files);
     const inputSet = manifest ? manifest.setId : null;
     const C = { base: cand.base, tree: cand.tree, evidence: null, patch: sha256(patch), files: sha256(filesTxt) };
@@ -815,7 +762,7 @@ export function buildCandidate(worktree, base, manifestPath, expectSet, outDir) 
       files: cand.files.length,
       inputSet,
       indexClean: cand.indexClean,
-      headIsBase: cand.headIsBase,
+      headOk: cand.headOk,
       staged: cand.staged,
       excluded: cand.excluded,
       ignoredNotInIdentity: record.ignoredNotInIdentity,
@@ -828,7 +775,7 @@ export function buildCandidate(worktree, base, manifestPath, expectSet, outDir) 
 // candidate.json): the evidence id follows from C and the input set; the file list and patch
 // recomputed from (base, tree) have C's hashes; the evidence files on disk have C's hashes; and the
 // worktree now gives C's tree with a clean index and unchanged inputs.
-export function checkCandidate(worktree, manifestPath, expectSet, dir, C) {
+export function checkCandidate(worktree, manifestPath, expectSet, dir, C, head = null) {
   for (const [k, re] of [["base", OID], ["tree", OID], ["patch", /^[0-9a-f]{64}$/], ["files", /^[0-9a-f]{64}$/], ["evidence", /^[0-9a-f]{16}$/]]) {
     if (!re.test(C[k] ?? "")) throw new CandidateError(`the expected identity needs a valid --${k === "patch" || k === "files" ? `${k}-sha256` : k}`);
   }
@@ -850,7 +797,7 @@ export function checkCandidate(worktree, manifestPath, expectSet, dir, C) {
     }
     if (sha256(disk) !== want) problems.push(`${name}: the file on disk is not the expected evidence`);
   }
-  const now = collectCandidate(worktree, C.base, manifest ? manifest.inputs.map((i) => i.path) : [], dir);
+  const now = collectCandidate(worktree, C.base, manifest ? manifest.inputs.map((i) => i.path) : [], dir, head);
   const key = (f) => `${f.status}\0${f.newMode}\0${f.blob}`;
   const before = new Map(files.map((f) => [f.path, key(f)]));
   const after = new Map(now.files.map((f) => [f.path, key(f)]));
@@ -941,7 +888,7 @@ function indexDiff(worktree, tree) {
 }
 
 // Checks the real index of a worktree, and then a new commit, against a pinned change (base B, tree
-// T) on branch BR: a reviewed cook candidate for the git skill's commit from a handoff (D14), or the
+// T) on branch BR: a reviewed cook candidate for the git skill's commit (D14), or the
 // index tree the owner approved for another commit. `expect` is the stage:
 //   base       HEAD is B on BR and nothing is staged (the index tree is B's tree);
 //   candidate  HEAD is B on BR and the full tree of the index (`git write-tree`) is T;
@@ -1102,21 +1049,17 @@ export function run(argv) {
       const r = reportSave(need("repo"), need("task"), need("run"), need("role"), need("subject"), need("from"));
       return { result: r, code: r.ok ? 0 : 3 };
     }
-    case "carry-list": {
-      const r = carryList(need("repo"), need("task"), need("anchor-run"), need("anchor"));
-      return { result: r, code: r.ok ? 0 : 3 };
-    }
     case "copy-inputs":
       return { result: copyInputs(need("repo"), need("base"), need("branch"), need("reports"), need("expect-set"), paths), code: 0 };
     case "verify-inputs": {
-      const r = verifyInputs(need("manifest"), need("expect-set"), need("repo"), need("worktree"));
+      const r = verifyInputs(need("manifest"), need("expect-set"), need("repo"), need("worktree"), opts.head ?? null);
       return { result: r, code: r.ok ? 0 : 3 };
     }
     case "build":
-      return { result: buildCandidate(need("worktree"), need("base"), opts.manifest, opts["expect-set"], need("out")), code: 0 };
+      return { result: buildCandidate(need("worktree"), need("base"), opts.manifest, opts["expect-set"], need("out"), opts.head ?? null), code: 0 };
     case "check": {
       const C = { base: need("base"), tree: need("tree"), evidence: need("evidence"), patch: need("patch-sha256"), files: need("files-sha256") };
-      const r = checkCandidate(need("worktree"), opts.manifest, opts["expect-set"], need("dir"), C);
+      const r = checkCandidate(need("worktree"), opts.manifest, opts["expect-set"], need("dir"), C, opts.head ?? null);
       return { result: r, code: r.same && r.evidenceOk && r.indexClean && r.excluded.length === 0 ? 0 : 3 };
     }
     case "changed": {
