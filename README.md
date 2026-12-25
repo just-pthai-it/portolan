@@ -65,7 +65,7 @@ Cook is meant to be started by you: Claude does not load it on its own, and typi
 
 Your part in a build is the brainstorm, approving the plan, starting cook (with its setup card), deciding the review findings that come to you and answering the card for a commit hook's change if one comes; there are no other manual steps.
 
-Plans, task decisions and reports live in task folders under `plans/`, and worktrees under `.portolan/`, which hides itself from git. `plans/` is an ordinary folder: commit it or not, as you like. To keep plans local, add `/plans/` to your `.gitignore`, or ask Claude to. A `/portolan:code-review` outside cook does not cover changes under `plans/`. Cross-task architecture decisions go to `docs/decisions/` (or your repository's convention) and are committed. In a non-interactive run (`claude -p`), cook stops at the confirmation and creates nothing. Portolan's privacy hook applies to files in the worktree exactly as in your main checkout.
+Plans, task decisions and reports live in task folders under `plans/`, and worktrees under `.portolan/`, which hides itself from git. `plans/` is an ordinary folder: commit it or not, as you like; only each task's `runs/` folder, with raw diffs and input copies, hides itself too. To keep plans local, add `/plans/` to your `.gitignore`, or ask Claude to. A `/portolan:code-review` outside cook does not cover changes under `plans/`. Cross-task architecture decisions go to `docs/decisions/` (or your repository's convention) and are committed. In a non-interactive run (`claude -p`), cook stops at the confirmation and creates nothing. Portolan's privacy hook applies to files in the worktree exactly as in your main checkout.
 
 ### Task folders
 

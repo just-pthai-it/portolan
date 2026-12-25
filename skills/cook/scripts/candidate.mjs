@@ -412,8 +412,9 @@ export function pathCheck(repo, paths) {
 
 // Creates the run directory plans/<task>/runs/<run-id>/ exclusively, with inputs/ and candidates/,
 // and the task's flat reports folder plans/<task>/reports/ when it is missing (every run of the task
-// shares it; nothing in it is removed or reused). It also makes `.portolan/` hide itself from git: a
-// `.portolan/.gitignore` with the line `*`, written only when absent. Before anything is created, every
+// shares it; nothing in it is removed or reused). It also makes `.portolan/` and the task's
+// `runs/`, whose raw diffs and input copies nobody redacts, hide themselves from git: a `.gitignore`
+// with the line `*` in each, written only when absent. Before anything is created, every
 // path must pass pathCheck. Missing parents are created; none may be a symlink. A collision stops.
 export function reportsInit(repo, task) {
   if (!TASK.test(task)) throw new CandidateError(TASK_RULE);
@@ -434,14 +435,18 @@ export function reportsInit(repo, task) {
     }
     return cur;
   };
-  const hide = join(dirOf([".portolan"]), ".gitignore");
-  try {
-    writeFileSync(hide, "*\n", { flag: "wx" });
-  } catch (e) {
-    if (e.code !== "EEXIST") throw new CandidateError(`cannot write .portolan/.gitignore (${e.code})`);
-  }
+  const hiddenDir = (segs) => {
+    const dir = dirOf(segs);
+    try {
+      writeFileSync(join(dir, ".gitignore"), "*\n", { flag: "wx" });
+    } catch (e) {
+      if (e.code !== "EEXIST") throw new CandidateError(`cannot write ${segs.join("/")}/.gitignore (${e.code})`);
+    }
+    return dir;
+  };
+  hiddenDir([".portolan"]);
   const reports = dirOf(["plans", task, "reports"]);
-  const run = join(dirOf(["plans", task, "runs"]), runId);
+  const run = join(hiddenDir(["plans", task, "runs"]), runId);
   try {
     mkdirSync(run);
   } catch (e) {

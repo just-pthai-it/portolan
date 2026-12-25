@@ -549,15 +549,18 @@ test("reports-init works when plans/ is tracked and not ignored, and writes no r
   assert.equal(existsSync(join(r.dir, ".gitignore")), false);
 });
 
-test("reports-init makes .portolan/ hide itself, and leaves an existing .portolan/.gitignore alone", (t) => {
+test("reports-init makes .portolan/ and the task's runs/ hide themselves, and leaves an existing .gitignore there alone", (t) => {
   const r = repo(t);
-  const hide = join(r.dir, ".portolan", ".gitignore");
+  const hidden = [join(r.dir, ".portolan", ".gitignore"), join(r.dir, "plans", TASK, "runs", ".gitignore")];
+  const { run } = reportsFor(r);
+  writeFileSync(join(run, "candidates", "raw.patch"), "a raw diff\n");
+  for (const file of hidden) {
+    assert.equal(readFileSync(file, "utf8"), "*\n");
+    writeFileSync(file, "*\n# mine\n");
+  }
+  assert.equal(sh(r.dir, ["status", "--porcelain", "--untracked-files=all"]), "");
   reportsFor(r);
-  assert.equal(readFileSync(hide, "utf8"), "*\n");
-  assert.doesNotMatch(sh(r.dir, ["status", "--porcelain", "--untracked-files=all"]), /\.portolan/);
-  writeFileSync(hide, "*\n# mine\n");
-  reportsFor(r);
-  assert.equal(readFileSync(hide, "utf8"), "*\n# mine\n");
+  for (const file of hidden) assert.equal(readFileSync(file, "utf8"), "*\n# mine\n");
 });
 
 test("reports-init refuses a symlinked plans directory", (t) => {
