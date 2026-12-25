@@ -68,10 +68,11 @@ const REQUIRED_SKILLS = {
 };
 
 // The agents slice 2 must ship (decision D6). `skills` are short names, preloaded by full
-// name (`<plugin>:<name>`), exactly this set; `tools`, when given, is the exact tool set.
+// name (`<plugin>:<name>`), exactly this set; `tools`, when given, is the exact tool set;
+// `disallowedTools`, when given, is the exact set removed from the inherited tools, with no `tools`.
 const REQUIRED_AGENTS = {
   planner: { skills: ["plan"] },
-  builder: { skills: [] },
+  builder: { skills: [], disallowedTools: ["Agent"] },
   tester: { skills: ["test"] },
   "code-reviewer": { skills: ["code-review"], tools: ["Read", "Grep", "Glob"] },
   debugger: { skills: ["debug"] },
@@ -476,8 +477,10 @@ function checkAgents(ctx, pluginName, skills) {
     }
     const parsedTools = parseListField(fm, "tools", { commaString: true });
     if (parsedTools.error) errors.push(`${rel}: ${parsedTools.error}`);
+    const parsedDenied = parseListField(fm, "disallowedTools", { commaString: true });
+    if (parsedDenied.error) errors.push(`${rel}: ${parsedDenied.error}`);
     if (name && SKILL_NAME.test(name) && name === fileName && !found.has(name)) {
-      found.set(name, { rel, skills: parsedSkills.error ? null : preloads, tools: parsedTools.error ? undefined : parsedTools.items });
+      found.set(name, { rel, skills: parsedSkills.error ? null : preloads, tools: parsedTools.error ? undefined : parsedTools.items, denied: parsedDenied.error ? undefined : parsedDenied.items });
     }
   }
   for (const [name, req] of Object.entries(REQUIRED_AGENTS)) {
@@ -492,6 +495,12 @@ function checkAgents(ctx, pluginName, skills) {
     }
     if (req.tools && agent.tools !== undefined && !(agent.tools && sameSet(agent.tools, req.tools))) {
       errors.push(`${agent.rel}: tools must be exactly ${req.tools.join(", ")}`);
+    }
+    if (req.disallowedTools) {
+      if (agent.denied !== undefined && !(agent.denied && sameSet(agent.denied, req.disallowedTools))) {
+        errors.push(`${agent.rel}: disallowedTools must be exactly ${req.disallowedTools.join(", ")}`);
+      }
+      if (agent.tools) errors.push(`${agent.rel}: tools must not be set (it would drop every tool it does not name)`);
     }
   }
 }

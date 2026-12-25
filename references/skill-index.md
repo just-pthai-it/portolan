@@ -26,7 +26,7 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 | Agent | Preloads | Tools | Role |
 |---|---|---|---|
 | `portolan:planner` | `portolan:plan` | Read, Grep, Glob, Write, Edit, Bash, Skill | Writes the plan; never commits it. |
-| `portolan:builder` | none | inherited | Implements the brief's scope in cook's worktree; fixes with `portolan:fix`. |
+| `portolan:builder` | none | inherited, without Agent | Implements the brief's scope in cook's worktree; fixes with `portolan:fix`. |
 | `portolan:tester` | `portolan:test` | inherited | Runs checks; never edits tests or source (behavioral rule). |
 | `portolan:code-reviewer` | `portolan:code-review` | Read, Grep, Glob | Independent review, and the optional plan audit; never the author. |
 | `portolan:debugger` | `portolan:debug` | inherited | Root cause for larger bugs. |

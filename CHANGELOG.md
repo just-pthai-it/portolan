@@ -84,6 +84,26 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Now.** Cook saves the concern, with no secret value, as an open security row before it goes on. This now holds for every worker, the reviewer included. If you let the run go on at that pause, cook does not ask again before the review result in that run (a re-entry asks again), and a later report of that same concern with nothing new does not pause the run again and changes nothing on the row. The row closes only when you decide that concern itself, or when a reviewer confirms a fix you chose. "Go on" does not close it, and neither does a later report that stays silent about it. While it is open, the run cannot pass or commit, also when the concern comes up in the final test run, and the end report lists it.
 - **Re-entry.** At a gates-only re-entry, a saved report that only restates an open security concern, unchanged and with nothing new, is not carried again as a second row. Any difference or doubt still carries it, and it is put to you.
 
+### Changed (pull request, merge and remote URL guards; #7)
+
+- **Moved target branch.** The `git` skill's merge question tells you how many commits the target branch has that the pull request does not contain, or that this is unknown, and what the host's checks say. Your yes decides; if the head or the target branch changes after it, you are asked again.
+- **Remote URLs.** A remote URL is shown only when all of it has a plain form. Any other, such as one with a password, a token in its query, or a helper prefix, is shown as `URL withheld`, and pushing stops until you fix the remote; a token inside a plain path or as the SSH user name is not detected. This replaces hiding only the credential part, which printed some of these forms with their token.
+- **Update.** A remote with an unusual but harmless URL (accented letters in a local path, an IPv6 address), or with several URLs, is withheld too: give it one plain URL before asking for a push.
+- **Pushing a cook commit.** The card now lists the commits that would go out in the same session as well.
+
+### Fixed (cook helper on Windows; #7)
+
+- **Security.** On Windows, a `git.exe` lying in the repository cook works on could run in place of your installed git. The helper no longer starts git from that folder.
+- **What changes for you.** When another program, such as a virus scanner, briefly holds a new candidate folder, the helper tries again for about 1.5 seconds instead of ending the run.
+
+### Changed (cook: what comes to you; #7)
+
+- **Environment failures.** A required check that ran and failed because of the environment, such as a service with the wrong data, now comes to you instead of using up a fix round. Repair the environment and the affected checks run once more, or have the test fixed. A pass in that rerun is the one exception to a failed check staying FAIL.
+- **Security concerns.** Cook no longer pauses again only because a reviewer gives the first severity to an open concern; it records the level and shows it at the end, the only change to the earlier rule for repeated reports. When the fix you chose fails its check, cook goes on with the usual fix rounds. A suspected finding waiting for you no longer delays that fix.
+- **Cards.** Asking a question while the hook-change card waits no longer ends the run, and cook checks the set id and input hashes on its setup card before it writes anything.
+- **End report.** When the end-of-run list of findings was not put to you, the report gives one of two reasons: no owner could answer, or the run stopped.
+- **Builder.** The builder no longer has the Agent tool.
+
 ### Fixed (saved worker reports; #6)
 
 - **What changes for you.** The lead could save a shortened rewrite of a worker's report, dropping its findings table or rewording a security line. It now saves each report, in cook, the plan skill, scout, research and a standalone code review, as the worker returned it, complete and unedited, changing only a secret value or token, an environment dump or an unrelated local path (each replaced by what it is and where) and marking an invalid report as such. A report that this leaves unusable counts as an invalid report.
