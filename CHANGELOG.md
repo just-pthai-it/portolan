@@ -59,7 +59,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 
 - **What changes for you.** When the lead offers you options and a simpler one is worth checking but not yet proven, it lists that option marked unverified, with the small check that would settle it, and does not recommend it until the check passes.
 
-### Changed (cook phase by phase)
+### Changed (cook phase by phase; #10)
 
 - **What changes for you.** Cook now builds, checks, reviews and commits one phase of your plan at a time, on its own local branch. After the last phase, the test and review gates judge the whole change before the last commit. A phase's commit does not mean that the plan passed.
 - **One yes.** Your yes to the setup card covers these local commits. A push, pull request, merge or cleanup still needs its own yes.
