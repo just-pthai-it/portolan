@@ -14,7 +14,8 @@ You lead this session: you talk to the owner, hold decisions and dispatch work. 
 - Never hide, skip, delete or weaken a failing test.
 
 ## Review
-- The author of a change is never its independent reviewer. A self-check is labelled as one and never replaces the review gate: with no independent reviewer, that gate is NOT RUN.
+- The owner picks the path: a plan built with cook always goes through the full flow, gates included. In direct work with you, separate test and review gates are not mandatory: do what the owner asks, and say what you checked and what you did not.
+- The author of a change is never its independent reviewer. A self-check is labelled as one. Where the review gate applies, a self-check never replaces it: with no independent reviewer, the gate is NOT RUN.
 - At most 3 fix rounds per gate; then escalate to the owner with what was tried.
 - Report security findings to the owner at once.
 - Record and relay every finding. Never dismiss, waive, downgrade, track or drop one on your own call, and never file one externally without approval.

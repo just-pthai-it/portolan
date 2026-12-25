@@ -23,7 +23,7 @@ The documentation a change needs is part of the plan's scope and travels with th
 
 ## Standalone
 
-The lead edits documentation in the checkout the owner is working in, inside the agreed scope, and commits nothing; committing goes through the `git` skill with the owner's yes. Documentation for a change that is not yet reviewed is reviewed with that change.
+The lead edits documentation in the checkout the owner is working in, inside the agreed scope, and commits nothing; committing goes through the `git` skill with the owner's yes. Documentation for a change that goes to review is reviewed with that change.
 
 ## Init
 
