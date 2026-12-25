@@ -542,25 +542,13 @@ test("reports-init creates a fresh run directory for each run next to the shared
   assert.deepEqual(readdirSync(join(r.dir, "plans")), [TASK], "an old-layout name creates nothing");
 });
 
-test("reports-init works when plans/ is tracked and not ignored, and writes no root .gitignore", (t) => {
+test("reports-init works when plans/ is tracked and not ignored, and writes no .gitignore anywhere", (t) => {
   const r = repo(t, { [`plans/${TASK}/plan.md`]: "# a tracked plan\n" });
   const rep = reportsFor(r);
   assert.deepEqual(readdirSync(rep.run).sort(), ["candidates", "inputs"]);
   assert.equal(existsSync(join(r.dir, ".gitignore")), false);
-});
-
-test("reports-init makes .portolan/ and the task's runs/ hide themselves, and leaves an existing .gitignore there alone", (t) => {
-  const r = repo(t);
-  const hidden = [join(r.dir, ".portolan", ".gitignore"), join(r.dir, "plans", TASK, "runs", ".gitignore")];
-  const { run } = reportsFor(r);
-  writeFileSync(join(run, "candidates", "raw.patch"), "a raw diff\n");
-  for (const file of hidden) {
-    assert.equal(readFileSync(file, "utf8"), "*\n");
-    writeFileSync(file, "*\n# mine\n");
-  }
-  assert.equal(sh(r.dir, ["status", "--porcelain", "--untracked-files=all"]), "");
-  reportsFor(r);
-  for (const file of hidden) assert.equal(readFileSync(file, "utf8"), "*\n# mine\n");
+  assert.equal(existsSync(join(r.dir, ".portolan")), false);
+  assert.deepEqual(readdirSync(join(r.dir, "plans", TASK, "runs")), [rep.runId]);
 });
 
 test("reports-init refuses a symlinked plans directory", (t) => {
@@ -977,7 +965,6 @@ test("one tripwire token serves setup and the run: cook's own writes are quiet, 
   assert.equal(copy.code, 0, copy.stderr);
   writeFileSync(join(rep.reports, "261221-1431-builder-r0.md"), "a report\n");
   assert.deepEqual(changed(), [], "setup, the run directory and a report are cook's own writes");
-  assert.doesNotMatch(sh(r.dir, ["add", "--dry-run", "."]), /\.portolan/, "git add . skips .portolan/");
 
   write(r.dir, "notes.md", "# notes, edited by a worker\n");
   assert.deepEqual(changed(), ["files"]);
@@ -1011,11 +998,15 @@ test("an approved input whose name looks like a glob is matched literally", (t) 
   assert.deepEqual(paths(cand), ["modified:a.txt"], "only the input itself is reset to the base");
 });
 
-test("a review whose evidence lies in the reviewed checkout leaves plans/ out; evidence outside it leaves nothing out", (t) => {
+test("a review whose evidence lies in the reviewed checkout leaves plans/ and cook's worktrees out; evidence outside it leaves plans/ in", (t) => {
   const r = repo(t);
   const old = "plans/261221-1200-old/reports/old.md";
   write(r.dir, "a.txt", "a2\n");
   write(r.dir, old, "an earlier report\n");
+  assert.ok(paths(build(t, r).cand).includes(`added:${old}`), "as in a cook worktree, plans/ is a folder like any other");
+  const wt = join(r.dir, ".portolan", "worktrees", TASK);
+  sh(r.dir, ["worktree", "add", "-q", "-b", "portolan/demo", "--", wt, r.base]);
+  t.after(() => spawnSync("git", ["worktree", "remove", "--force", wt], { cwd: r.dir }));
   const rep = reportsFor(r);
   const out = join(rep.run, "candidates", "review-1");
   const res = cli(["build", "--worktree", r.dir, "--base", r.base, "--out", out]);
@@ -1024,7 +1015,6 @@ test("a review whose evidence lies in the reviewed checkout leaves plans/ out; e
   writeFileSync(join(rep.reports, "261221-1431-code-reviewer-x.md"), "a report\n");
   const check = cli(checkArgs(r, out, res.json.C));
   assert.equal(check.code, 0, check.stderr || JSON.stringify(check.json));
-  assert.ok(paths(build(t, r).cand).includes(`added:${old}`), "as in a cook worktree, plans/ is a folder like any other");
 });
 
 test("the helper runs when it is reached through a symlink or a junction", (t) => {

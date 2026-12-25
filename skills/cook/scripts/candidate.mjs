@@ -412,16 +412,14 @@ export function pathCheck(repo, paths) {
 
 // Creates the run directory plans/<task>/runs/<run-id>/ exclusively, with inputs/ and candidates/,
 // and the task's flat reports folder plans/<task>/reports/ when it is missing (every run of the task
-// shares it; nothing in it is removed or reused). It also makes `.portolan/` and the task's
-// `runs/`, whose raw diffs and input copies nobody redacts, hide themselves from git: a `.gitignore`
-// with the line `*` in each, written only when absent. Before anything is created, every
-// path must pass pathCheck. Missing parents are created; none may be a symlink. A collision stops.
+// shares it; nothing in it is removed or reused). Before anything is created, every path
+// must pass pathCheck. Missing parents are created; none may be a symlink. A collision stops.
 export function reportsInit(repo, task) {
   if (!TASK.test(task)) throw new CandidateError(TASK_RULE);
   requireRoot(repo);
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*$/, "").replace("T", "-");
   const runId = `${stamp}-${randomBytes(2).toString("hex")}`;
-  const pc = pathCheck(repo, [`plans/${task}/reports/`, `plans/${task}/runs/${runId}/`, `plans/${task}/drafts/`, ".portolan/.gitignore"]);
+  const pc = pathCheck(repo, [`plans/${task}/reports/`, `plans/${task}/runs/${runId}/`, `plans/${task}/drafts/`]);
   const unsafe = pc.paths.find((p) => !p.ok);
   if (unsafe) throw new CandidateError(`${show(unsafe.path)} is not safe to write: ${unsafe.problem}`, 3);
   const dirOf = (segs) => {
@@ -435,18 +433,8 @@ export function reportsInit(repo, task) {
     }
     return cur;
   };
-  const hiddenDir = (segs) => {
-    const dir = dirOf(segs);
-    try {
-      writeFileSync(join(dir, ".gitignore"), "*\n", { flag: "wx" });
-    } catch (e) {
-      if (e.code !== "EEXIST") throw new CandidateError(`cannot write ${segs.join("/")}/.gitignore (${e.code})`);
-    }
-    return dir;
-  };
-  hiddenDir([".portolan"]);
   const reports = dirOf(["plans", task, "reports"]);
-  const run = join(hiddenDir(["plans", task, "runs"]), runId);
+  const run = join(dirOf(["plans", task, "runs"]), runId);
   try {
     mkdirSync(run);
   } catch (e) {
@@ -726,12 +714,12 @@ function indexAudit(worktree, baseSha) {
 }
 
 // Records the final view of the worktree as a tree, with approved input paths reset to the base and,
-// with `noPlans`, everything under plans/ too.
-function writeCandidateTree(worktree, baseSha, exclusions, noPlans, index) {
+// with `noOwn`, everything under plans/ and .portolan/ too.
+function writeCandidateTree(worktree, baseSha, exclusions, noOwn, index) {
   const opts = { index };
   git(worktree, ["read-tree", baseSha], [0], opts);
   git(worktree, ["add", "-A"], [0], opts);
-  if (noPlans) git(worktree, ["reset", "-q", baseSha, "--", "plans"], [0], opts);
+  if (noOwn) git(worktree, ["reset", "-q", baseSha, "--", "plans", ".portolan"], [0], opts);
   let excluded = [];
   if (exclusions.length) {
     excluded = parseNameStatus(git(worktree, ["diff-index", "--cached", "--no-renames", "--name-status", "-z", baseSha, "--", ...exclusions], [0], opts).stdout);
@@ -784,18 +772,19 @@ function ignoredList(worktree) {
 
 // Collects the candidate view through a temporary index in the system's temporary directory, which is
 // removed. `evidence` is the directory of the evidence files, or null. When it lies in the checkout
-// itself (a review outside cook), plans/ is left out: the review's own run data and reports would
-// otherwise be part of what it reviews and change with every save.
+// itself (a review outside cook), plans/ and .portolan/ are left out: the review's own run data
+// and reports would otherwise be part of what it reviews and change with every save, and a cook
+// worktree would be an unsupported embedded repository.
 function collectCandidate(worktree, base, exclusions, evidence = null) {
   requireRoot(worktree);
   const baseSha = resolveCommit(worktree, base);
   if (!baseSha) throw new CandidateError("the base does not resolve to a commit");
   const audit = indexAudit(worktree, baseSha);
-  const noPlans = evidence !== null && relInRepo(worktree, resolve(evidence)) !== null;
+  const noOwn = evidence !== null && relInRepo(worktree, resolve(evidence)) !== null;
   const tmp = mkdtempSync(join(tmpdir(), "portolan-index-"));
   let view;
   try {
-    view = writeCandidateTree(worktree, baseSha, exclusions, noPlans, join(tmp, "index"));
+    view = writeCandidateTree(worktree, baseSha, exclusions, noOwn, join(tmp, "index"));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

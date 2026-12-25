@@ -92,10 +92,9 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 
 ### Changed (`plans/` and your `.gitignore`)
 
-- **What changes for you.** Portolan never asks about or changes your `.gitignore`. `plans/` is an ordinary folder that you may commit; when a file there holds local paths, the commit card says so and you decide. To keep plans local, add `/plans/` to your `.gitignore`, or ask Claude to.
-- **`.portolan/` and run data hide themselves.** Cook's helper puts a `.gitignore` with the single line `*` into `.portolan/` and into each task's `runs/` folder, so git never shows cook's worktrees, raw diffs and input copies, and there is nothing to commit.
+- **What changes for you.** Portolan never asks about or changes your `.gitignore`. `plans/` is an ordinary folder that you may commit; when a file there holds local paths, the commit card says so and you decide.
+- **Recommended lines.** Add `/.portolan/` and `/plans/` to your `.gitignore` yourself, or ask Claude to: they are Portolan's local working files. Portolan works the same without them, but `git add .` then picks these files up, raw run data included.
 - **Reviews outside cook.** `/portolan:code-review` keeps its own data under `plans/`, so it does not cover changes there, and its report always says so.
-- **Update.** Nothing to do. If your `.gitignore` already has the lines Portolan used to add, everything keeps working.
 
 ### Fixed (cook helper on Windows; #7)
 
