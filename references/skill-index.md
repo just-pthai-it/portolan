@@ -10,13 +10,13 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 |---|---|---|---|
 | `plan` | model or user | lead, then `portolan:planner` | Owner Q&A, then a phased plan in a task folder `plans/<YYMMDD-HHMM-slug>/`. |
 | `scout` | model or user | forked Explore subagent | Read-only code map for a question. |
-| `cook` | user only (`/portolan:cook`) | lead | Build an approved plan in a worktree through the test and review gates; on PASS the lead commits the candidate to the task branch (local only). |
+| `cook` | user only (`/portolan:cook`) | lead | Build an approved plan phase by phase in a worktree, with a reviewed local commit per phase and the test and review gates on the whole change before the last one; continue a stopped run. |
 | `test` | model or user | `portolan:tester`, or the lead | Run required checks; PASS, FAIL or NOT RUN with evidence. |
 | `code-review` | model or user | `portolan:code-reviewer` | Independent review with findings by severity. |
 | `fix` | model or user | `portolan:builder`, or the lead for a small fix | Scoped fixes for listed failures and findings. |
 | `debug` | model or user | lead inline, or `portolan:debugger` | Root cause from evidence before changing code. |
 | `research` | model or user | forked general-purpose subagent | Web and doc research with public-safe queries; every material claim sourced and dated. |
-| `git` | model or user | lead | Cook's commit of a PASS candidate (checked with `staged-check`, under the yes given at cook's setup), commits of other work, push, pull request, merge, cleanup and release; each other step on the owner's yes. |
+| `git` | model or user | lead | Cook's local commits (checked with `staged-check`, under the yes given at cook's setup), commits of other work, push, pull request, merge, cleanup and release; each other step on the owner's yes. |
 | `docs` | model or user | lead, or `portolan:builder` in cook | Documentation a change needs, reviewed with the candidate; `init` creates a starting doc set from what the repository shows (lead, standalone). |
 | `brainstorm-features` | model or user | lead | What to build, with the owner, one question per message; ends by suggesting `plan`. |
 | `brainstorm-technical` | model or user | lead | How to build it, with the owner, one question per message; ends by suggesting `plan`. |

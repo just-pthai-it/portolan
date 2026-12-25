@@ -685,7 +685,7 @@ test("verify-inputs ties the input set to the approved branch and base", (t) => 
   sh(wt, ["switch", "-q", "portolan/demo"]);
   write(wt, "a.txt", "a2\n");
   sh(wt, ["commit", "-q", "-am", "moved"]);
-  assert.match(cli(verify).json.problems.join("\n"), /HEAD is not the approved base/);
+  assert.match(cli(verify).json.problems.join("\n"), /HEAD is not the expected commit/);
 });
 
 test("build and check bind the confirmed input set and flag a changed input", (t) => {
@@ -702,6 +702,35 @@ test("build and check bind the confirmed input set and flag a changed input", (t
   assert.equal(res.code, 3);
   assert.equal(res.json.same, true, "the input is reset to the base in the candidate");
   assert.deepEqual(res.json.excluded, [{ status: "modified", path: "docs/dr.md" }]);
+});
+
+test("--head: with a phase committed, verify-inputs, build and check expect HEAD there while the candidate keeps the run's base", (t) => {
+  const { r, pin, copy, wt } = cookSetup(t);
+  const w = { dir: wt, base: r.base };
+  const set = ["--manifest", copy.manifest, "--expect-set", pin.setId];
+  write(wt, "a.txt", "a2\n");
+  sh(wt, ["commit", "-q", "-am", "phase 1"]);
+  const tip = sh(wt, ["rev-parse", "HEAD"]).trim();
+  write(wt, "b.txt", "b2\n");
+  const verify = ["verify-inputs", ...set, "--repo", r.dir, "--worktree", wt];
+  assert.equal(cli(verify).code, 3, "without --head, HEAD must be the base");
+  assert.equal(cli([...verify, "--head", tip]).code, 0);
+  const head = [...set, "--head", tip];
+  const { res, cand, out, C } = build(t, w, head);
+  assert.equal(res.json.indexClean, true);
+  assert.deepEqual([C.base, ...paths(cand)], [r.base, "modified:a.txt", "modified:b.txt"], "the whole change from the base");
+  assert.equal(cli(checkArgs(w, out, C, head)).code, 0);
+  assert.equal(cli(checkArgs(w, out, C, set)).json.indexClean, false);
+  assert.equal(cli(checkArgs(w, out, C, [...set, "--head", tip.slice(0, 12)])).code, 2, "--head needs a full id");
+  // The last commit goes on the tip and holds the tree the gates judged.
+  const staged = (expect) => cli(["staged-check", "--worktree", wt, "--base", tip, "--tree", C.tree, "--branch", "portolan/demo", "--expect", expect]);
+  assert.deepEqual(staged("base").json.changes.map((c) => c.path), ["b.txt"]);
+  sh(wt, ["add", "b.txt"]);
+  assert.equal(staged("candidate").code, 0);
+  sh(wt, ["commit", "-q", "-m", "phase 2"]);
+  const last = staged("commit");
+  assert.equal(last.code, 0, JSON.stringify(last.json));
+  assert.deepEqual(last.json.commit.parents, [tip]);
 });
 
 test("an input changed in the worktree before the build is excluded, and check stops until it is reverted", (t) => {
@@ -1035,7 +1064,7 @@ test("the helper runs when it is reached through a symlink or a junction", (t) =
   assert.deepEqual(JSON.parse(res.stdout), { ok: true, paths: [{ path: "plans/", ok: true }] });
 });
 
-// staged-check (D14): the git skill's commit from a cook handoff. The lead stages C's paths with
+// staged-check (D14): the git skill's commit of a cook candidate. The lead stages C's paths with
 // exactly the command the git skill gives, from the NUL-separated list staged-check writes.
 const stagedArgs = (r, C, expect, extra = []) => ["staged-check", "--worktree", r.dir, "--base", C.base, "--tree", C.tree, "--branch", "main", "--expect", expect, ...extra];
 const stageFromList = (r, list) => sh(r.dir, ["--literal-pathspecs", "add", `--pathspec-from-file=${list}`, "--pathspec-file-nul"]);
