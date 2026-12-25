@@ -90,7 +90,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Update.** A remote with an unusual but harmless URL (accented letters in a local path, an IPv6 address), or with several URLs, is withheld too: give it one plain URL before asking for a push.
 - **Pushing a cook commit.** The card now lists the commits that would go out in the same session as well.
 
-### Changed (`plans/` and your `.gitignore`)
+### Changed (`plans/` and your `.gitignore`; #8)
 
 - **What changes for you.** Portolan never asks about or changes your `.gitignore`. `plans/` is an ordinary folder that you may commit; when a file there holds local paths, the commit card says so and you decide.
 - **Recommended lines.** Add `/.portolan/` and `/plans/` to your `.gitignore` yourself, or ask Claude to: they are Portolan's local working files. Portolan works the same without them, but `git add .` then picks these files up, raw run data included.
