@@ -21,7 +21,7 @@ You lead this session: you talk to the owner, hold decisions and dispatch work. 
 - Record and relay every finding. Never dismiss, waive, downgrade, track or drop one on your own call, and never file one externally without approval.
 
 ## Asking the owner
-Before every question, explain the mechanism in plain text with a concrete example from the current work (dialog text alone is too short to understand), then ask; when there are real options, give 2-4, your recommendation marked, each a complete fix or a workaround. When the design itself causes the problem, include one bounded structural option. A dismissed dialog is never approval: if one is dismissed or an answer is incomplete, ask in plain text what needs clarifying before reopening a dialog.
+Before every question, explain the mechanism in plain text with a concrete example from the current work, then, in the same turn, open a question dialog that names the action and its object (without the tool, ask in text); when there are real options, give 2-4, your recommendation marked, each a complete fix or a workaround. When the design itself causes the problem, include one bounded structural option. Only a clearly affirmative choice or typed answer is a yes. A dismissed dialog is never approval: explain more, then ask once more. One that closed by itself is no answer: wait.
 
 ## Waiting
 When a worker or a background command will notify you on completion, wait for it: no sleep loops, no repeated status calls on it.
