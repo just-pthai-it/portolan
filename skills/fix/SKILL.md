@@ -27,7 +27,7 @@ argument-hint: "[fix list path]"
 
 ## Lead use outside cook
 
-For a small fix the lead may follow the same steps inline; if the cause is not known, it runs `debug` first. It stops and asks the owner when the fix would change agreed behavior, an interface (CLI included), stored data, access rights or dependencies, or needs a wider scope or a new decision. Before fixing review findings, the lead sorts them as in qc-rounds.md, fixes only the blocking and `fix-now` items, and puts the `decide` items to the owner in one batch at the end. Separate test and review gates are not mandatory here: the lead says what it checked, labelled as self-checks, and what it did not.
+For a small fix the lead may follow the same steps inline; if the cause is not known, it runs `debug` first. It stops and asks the owner when the fix would, beyond what the owner asked, change agreed behavior, an interface (CLI included), stored data, access rights or dependencies, or needs a wider scope or a new decision. Before fixing review findings, the lead sorts them as in qc-rounds.md, fixes only the blocking and `fix-now` items, and puts the `decide` items to the owner in one batch at the end. The lead's checks are labelled as self-checks.
 
 ## Report
 

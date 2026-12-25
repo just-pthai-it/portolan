@@ -96,7 +96,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Recommended lines.** Add `/.portolan/` and `/plans/` to your `.gitignore` yourself, or ask Claude to: they are Portolan's local working files. Portolan works the same without them, but `git add .` then picks these files up, raw run data included.
 - **Reviews outside cook.** `/portolan:code-review` keeps its own data under `plans/`, so it does not cover changes there, and its report always says so.
 
-### Changed (working rules and agent models; #<n>)
+### Changed (working rules and agent models; #9)
 
 - **You pick the path.** A plan built with cook still goes through every gate. When you ask the main session directly, separate test and review gates are no longer mandatory; it tells you what it checked and what it did not.
 - **Fixing and debugging.** A direct fix with an unknown cause is debugged first, and one that would change agreed behavior, an interface, stored data, access rights or dependencies comes to you. Debugging stops and reports at once when it sees signs of ongoing harm.
