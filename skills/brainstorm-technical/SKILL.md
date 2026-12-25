@@ -18,10 +18,6 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/brainstorming.md` before the first questi
 - Cover what the work needs: the approach; interfaces and contracts; data, migrations and compatibility; security and privacy; how it will be tested and verified; risks and what would make you revisit the choice.
 - Name the inputs the build gates will need (`${CLAUDE_PLUGIN_ROOT}/references/gates.md`): an approved API contract for backend work, an approved design for UI work, and explicit approval of any destructive migration or breaking API change. A missing one stays an open question; never assume it.
 
-## Before writing under `plans/`
-
-Follow "Local files" in `${CLAUDE_PLUGIN_ROOT}/references/gates.md`, with H = `MSYS_NO_PATHCONV=1 node "${CLAUDE_PLUGIN_ROOT}/skills/cook/scripts/candidate.mjs"` in Git Bash (without the prefix in PowerShell or cmd), and write nothing there if a check stops.
-
 ## End
 
 Also list the gate inputs that are still missing.

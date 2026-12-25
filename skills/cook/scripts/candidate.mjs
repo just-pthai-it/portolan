@@ -1,23 +1,22 @@
 #!/usr/bin/env node
 // skills/cook/scripts/candidate.mjs
-// Dependency-free helper for the cook skill (decision D13). It checks and sets up the ignore lines
-// for `.portolan/` and `plans/`, checks that the actual paths Portolan writes are ignored and
-// untracked, pins approved inputs, creates the run directory exclusively, builds and checks the
+// Dependency-free helper for the cook skill (decision D13). It checks that the paths Portolan writes
+// lie in the repository with no symlink on the way, whether or not git ignores or tracks them, pins
+// approved inputs, creates the run directory exclusively, builds and checks the
 // reviewed candidate, computes a tripwire token of the main checkout, and, for the git skill
 // (decision D14), checks the real index and a new commit against a reviewed candidate
 // (`staged-check`). It never stages, commits or changes a branch. Layout, for a task folder
 // `plans/<task>/` named `YYMMDD-HHMM-<slug>`: the worktree is `.portolan/worktrees/<task>/`, the run
 // directory `plans/<task>/runs/<run-id>/` holds the machine data (input manifest and copies,
 // candidates, handoff), and reports go to the task's flat folder `plans/<task>/reports/`, all in the
-// main checkout. The `--reports` option of copy-inputs, tripwire and staged-check takes the run
-// directory.
+// main checkout. The `--reports` option of copy-inputs and staged-check takes the run directory.
 //
 // Reports: every report is saved through `report-save`, which names it from this helper's clock,
 // writes it without overwriting anything and then appends the save to the append-only
 // `reports/order.log`. The time in a report's name is a label only; the order of the log's lines is
 // what a gates-only re-entry reads, and `carry-list` checks the folder against it.
 //
-// The candidate is a git tree. Git itself computes it: a temporary index in the output directory
+// The candidate is a git tree. Git itself computes it: a temporary index outside the repository
 // is loaded from the base commit, `git add -A` records the final view of the worktree (tracked files
 // plus untracked files git does not ignore, with git's own line-ending conversion, attributes,
 // executable bit and symlinks), approved input paths are reset to the base, and `git write-tree`
@@ -33,9 +32,8 @@
 // No ref and no real index is changed by this helper.
 //
 // Git is started without a shell (argument arrays), never with the target checkout as its working
-// directory (see NEUTRAL_CWD). Every git call uses literal pathspecs (paths
-// given to check-ignore, which refuses that setting, start with "./" so a leading ":" is never read
-// as pathspec magic), an explicit `--` before paths, `--end-of-options` before a user-supplied
+// directory (see NEUTRAL_CWD). Every git call uses literal pathspecs,
+// an explicit `--` before paths, `--end-of-options` before a user-supplied
 // revision, NUL-delimited output decoded as strict UTF-8, no external diff drivers, no textconv, no
 // optional index locks, and no colors. The patch is rendered with pinned diff settings, so the user's
 // diff configuration cannot change its bytes between build and check. Paths are sorted by their UTF-8 bytes. Outputs are written to a fresh temporary
@@ -56,7 +54,7 @@
 // error line, at most 200 characters.
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { appendFileSync, chmodSync, closeSync, constants, copyFileSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { chmodSync, closeSync, constants, copyFileSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -96,21 +94,20 @@ const RESERVED = /^(con|prn|aux|nul|com[0-9\u00b9\u00b2\u00b3]|lpt[0-9\u00b9\u00
 // checkout that holds that Node is not supported, and PATH is used as it is.
 const NEUTRAL_CWD = dirname(process.execPath);
 
-function gitEnv(literal, index) {
+function gitEnv(index) {
   const env = { ...process.env, GIT_OPTIONAL_LOCKS: "0", LC_ALL: "C" };
   for (const k of ["GIT_EXTERNAL_DIFF", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_DIFF_OPTS", "GIT_GLOB_PATHSPECS", "GIT_ICASE_PATHSPECS", "GIT_NOGLOB_PATHSPECS", "GIT_LITERAL_PATHSPECS"]) {
     delete env[k];
   }
-  if (literal) env.GIT_LITERAL_PATHSPECS = "1";
+  env.GIT_LITERAL_PATHSPECS = "1";
   if (index) env.GIT_INDEX_FILE = index;
   return env;
 }
 
-// Runs git on the checkout `cwd`; other exit codes than `allow` are NOT RUN. Pathspecs are literal
-// unless `literal` is false (check-ignore rejects the literal magic; use ignoredByGit for it).
-// `index` points git at a temporary index file.
-export function git(cwd, args, allow = [0], { literal = true, index = null } = {}) {
-  const r = spawnSync("git", ["-C", resolve(cwd), ...GIT_CONFIG, ...args], { cwd: NEUTRAL_CWD, env: gitEnv(literal, index), maxBuffer: 1024 * 1024 * 1024 });
+// Runs git on the checkout `cwd`; other exit codes than `allow` are NOT RUN. `index` points git at a
+// temporary index file.
+export function git(cwd, args, allow = [0], { index = null } = {}) {
+  const r = spawnSync("git", ["-C", resolve(cwd), ...GIT_CONFIG, ...args], { cwd: NEUTRAL_CWD, env: gitEnv(index), maxBuffer: 1024 * 1024 * 1024 });
   if (r.error) throw new CandidateError(`git could not run (${r.error.code ?? r.error.message})`);
   if (!allow.includes(r.status)) {
     const first = r.stderr.toString("utf8").split("\n").find((l) => /^(fatal|error):/.test(l)) ?? "";
@@ -162,13 +159,6 @@ export function unsupportedPath(path, windows = WINDOWS) {
     if (RESERVED.test(s.split(".")[0].trimEnd())) return "a reserved Windows device name";
   }
   return null;
-}
-
-// Whether git ignores a repository-relative path. check-ignore refuses literal pathspecs, so the
-// path is given as "./<path>": magic is only read at the start of a pathspec, and check-ignore does
-// not match pathspecs as globs.
-function ignoredByGit(repo, rel) {
-  return git(repo, ["check-ignore", "-q", "--no-index", "--", `./${rel}`], [0, 1], { literal: false }).status === 0;
 }
 
 function lstatOrNull(p) {
@@ -268,7 +258,7 @@ export function pinInputs(repo, base, branch, paths) {
     const blob = baseBlob(repo, baseSha, path);
     const inBase = blob !== null && out(git(repo, ["hash-object", "--no-filters", "--", path])).trim() === blob;
     // Where workers read it: in the worktree (exact content in the base), in place in the main
-    // checkout (under plans/, which is local), or from a read-only copy in the run directory.
+    // checkout (under plans/), or from a read-only copy in the run directory.
     const read = inBase ? "worktree" : path.startsWith("plans/") ? "main" : "snapshot";
     inputs.push({ path, sha256: hash, inBase, read });
   }
@@ -401,51 +391,29 @@ function relInRepo(repo, p) {
   return r.split(sep).join("/");
 }
 
-// Checks the actual paths Portolan will write (the plan, the decisions file, the reports folder, the
-// run directory, the worktree), not a placeholder: each must be ignored by git and hold nothing tracked, and no
-// existing component may be a symlink. A path given with a trailing "/" is a directory; git is asked
-// about the directory and about a child inside it, because a partial rule or a negation can ignore one
-// and not the other. Writes nothing.
+// Checks paths Portolan will write: each must be a supported path inside the repository with no
+// symlink among its existing components. Writes nothing.
 export function pathCheck(repo, paths) {
   requireRoot(repo);
   if (paths.length === 0) throw new CandidateError("no paths given");
-  const results = [];
-  for (const p of paths) {
-    const dir = /[\\/]$/.test(p);
+  const results = paths.map((p) => {
     const rel = relInRepo(repo, p);
-    if (!rel || unsupportedPath(rel)) {
-      results.push({ path: p, ok: false, problem: "not a supported path inside the repository" });
-      continue;
-    }
-    const st = lstatOrNull(abs(repo, rel));
-    const isDir = dir || Boolean(st?.isDirectory());
-    // A symlinked component is refused before git is asked (git refuses paths beyond a symlink).
-    let link = null;
+    if (!rel || unsupportedPath(rel)) return { path: p, ok: false, problem: "not a supported path inside the repository" };
+    const path = rel + (/[\\/]$/.test(p) ? "/" : "");
     let cur = repo;
     for (const seg of rel.split("/")) {
       cur = join(cur, seg);
-      if (lstatOrNull(cur)?.isSymbolicLink()) {
-        link = seg;
-        break;
-      }
+      if (lstatOrNull(cur)?.isSymbolicLink()) return { path, ok: false, problem: `${show(seg)} is a symlink` };
     }
-    if (link) {
-      results.push({ path: rel + (isDir ? "/" : ""), ok: false, problem: `${show(link)} is a symlink` });
-      continue;
-    }
-    const probes = isDir ? [`${rel}/`, `${rel}/portolan-probe`] : [rel];
-    const ignored = probes.every((q) => ignoredByGit(repo, q));
-    const tracked = splitNul(git(repo, ["ls-files", "-z", "--", rel]).stdout).length;
-    const problem = !ignored ? "not ignored by git" : tracked ? `${tracked} tracked file(s) under it` : null;
-    results.push({ path: rel + (isDir ? "/" : ""), ok: !problem, ignored, tracked, ...(problem ? { problem } : {}) });
-  }
+    return { path, ok: true };
+  });
   return { ok: results.every((r) => r.ok), paths: results };
 }
 
 // Creates the run directory plans/<task>/runs/<run-id>/ exclusively, with inputs/ and candidates/,
 // and the task's flat reports folder plans/<task>/reports/ when it is missing (every run of the task
-// shares it; nothing in it is removed or reused). Before anything is created, both actual paths must
-// pass pathCheck. Missing parents are created; none may be a symlink. A collision stops.
+// shares it; nothing in it is removed or reused). Before anything is created, every path
+// must pass pathCheck. Missing parents are created; none may be a symlink. A collision stops.
 export function reportsInit(repo, task) {
   if (!TASK.test(task)) throw new CandidateError(TASK_RULE);
   requireRoot(repo);
@@ -483,6 +451,10 @@ export function reportsInit(repo, task) {
 // short stays a line of its own (a "cut line"); header and empty lines are skipped wherever they are,
 // since simultaneous first saves can each write the header. Nothing here repairs, edits or deletes
 // the log or a report.
+//
+// The reports folder may be committed, and git may then check it out with CRLF line endings
+// (core.autocrlf). So the log is read with either ending, and a report's hash ignores the difference.
+const reportHash = (data) => sha256(Buffer.from(data.toString("latin1").replaceAll("\r\n", "\n"), "latin1"));
 const ORDER_LOG = "order.log";
 const ORDER_HEADER = "# portolan report order v1";
 const RUN_ID = /^[0-9]{8}-[0-9]{6}-[0-9a-f]{4}$/;
@@ -551,7 +523,7 @@ function readOrder(reports) {
   }
   const names = new Set();
   readFileSync(path, "utf8")
-    .split("\n")
+    .split(/\r?\n/)
     .forEach((line, i) => {
       if (line === "" || line === ORDER_HEADER) return;
       const kind = lineKind(line);
@@ -583,7 +555,7 @@ function appendOnce(path, text) {
 // Saves the draft plans/<task>/drafts/<file> as a new report in the task's reports folder: it creates
 // the file under a name the helper picks, never overwriting one, writes and flushes it, then appends
 // the save to order.log. It refuses only a malformed log among the folder's states, never prints the
-// content and never deletes the draft. `run` is a run id that reports-init printed, or "none"
+// content, and deletes the draft once the save is logged (one it cannot delete stays). `run` is a run id that reports-init printed, or "none"
 // outside a run (a ledger needs a run).
 export function reportSave(repo, task, run, role, subject, from) {
   if (!TASK.test(task)) throw new CandidateError(TASK_RULE);
@@ -607,7 +579,7 @@ export function reportSave(repo, task, run, role, subject, from) {
   if (order.problems.length) return { ok: false, problems: order.problems };
   const logged = new Set(order.entries.map((e) => e.name));
   const data = readFileSync(abs(repo, draft));
-  const sha = sha256(data);
+  const sha = reportHash(data);
   const stamp = localStamp(new Date());
   let name = null;
   for (let k = 1; k <= 999 && !name; k++) {
@@ -638,6 +610,11 @@ export function reportSave(repo, task, run, role, subject, from) {
     appendOnce(join(reports, ORDER_LOG), order.exists ? entry : `${ORDER_HEADER}\n${entry}`);
   } catch (e) {
     throw new CandidateError(`${show(name)} was written but its save was not logged (${e.code}); the save-order check stops on it`, 2);
+  }
+  try {
+    rmSync(abs(repo, draft), { force: true });
+  } catch {
+    // The report is saved; a leftover draft does no harm.
   }
   return { ok: true, run, name, sha256: sha, at };
 }
@@ -683,7 +660,7 @@ export function carryList(repo, task, anchorRun, anchor) {
     const p = join(reports, e.name);
     const st = lstatOrNull(p);
     if (!st || st.isSymbolicLink() || !st.isFile()) problems.push(`${show(e.name)} is in ${ORDER_LOG} but missing or not a regular file`);
-    else if (sha256(readFileSync(p)) !== e.sha256) problems.push(`${show(e.name)} changed after it was saved`);
+    else if (reportHash(readFileSync(p)) !== e.sha256) problems.push(`${show(e.name)} changed after it was saved`);
   }
   const a = logged.get(anchor);
   if (!a) problems.push(`the anchor ${show(anchor)} is not in ${ORDER_LOG}, so what was saved after it cannot be told`);
@@ -694,65 +671,6 @@ export function carryList(repo, task, anchorRun, anchor) {
   for (const e of order.entries) if (kindOf(e.name) === "ledger") lastLedger.set(e.run, e.name);
   const item = (e) => ({ run: e.run, name: e.name, kind: kindOf(e.name), ...(kindOf(e.name) === "ledger" ? { current: lastLedger.get(e.run) === e.name } : {}) });
   return { ok: true, anchor: { run: a.run, name: a.name }, read: order.entries.filter((e) => e !== a).map(item), cut: order.cut, ignored };
-}
-
-const IGNORE_COMMENT = "# Portolan: local plans, reports and worktrees";
-const IGNORE_LINES = [
-  { line: "/.portolan/", probe: ".portolan/worktrees/probe/" },
-  { line: "/plans/", probe: "plans/probe/plan.md" },
-];
-
-// The identity of the root .gitignore: "absent", "symlink", "other", or the sha256 of its bytes.
-export function gitignoreId(repo) {
-  const path = join(repo, ".gitignore");
-  const st = lstatOrNull(path);
-  if (!st) return "absent";
-  if (st.isSymbolicLink()) return "symlink";
-  return st.isFile() ? sha256(readFileSync(path)) : "other";
-}
-
-// Which ignore lines are missing (checked with probe paths; the actual paths are checked later with
-// pathCheck), what is already tracked under .portolan/ and plans/, and the identity of the root
-// .gitignore and whether it has local changes. Writes nothing.
-export function ignoreCheck(repo) {
-  requireRoot(repo);
-  const missing = IGNORE_LINES.filter((e) => !ignoredByGit(repo, e.probe)).map((e) => e.line);
-  const tracked = {
-    portolan: splitNul(git(repo, ["ls-files", "-z", "--", ".portolan"]).stdout).length,
-    plans: splitNul(git(repo, ["ls-files", "-z", "--", "plans"]).stdout).length,
-  };
-  const id = gitignoreId(repo);
-  const gitignore = id === "absent" || id === "symlink" || id === "other" ? id : "file";
-  const gitignoreDirty = splitNul(git(repo, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", ".gitignore"]).stdout).length > 0;
-  return { ok: missing.length === 0 && tracked.portolan === 0 && tracked.plans === 0, missing, tracked, gitignore, gitignoreId: id, gitignoreDirty };
-}
-
-// Appends exactly the confirmed missing lines to the root .gitignore (creating it if absent), under
-// one comment line, IGNORE_COMMENT, that the owner is shown with them. The owner confirmed a line
-// set and the file's identity at that moment; if either differs now, nothing is written and the
-// owner must reconfirm. A line that Git Bash path conversion rewrote (MSYS turns "/plans/" into a
-// Windows path such as "C:/Program Files/Git/plans/") cannot run and is refused before anything
-// else. Existing content, including local changes, is kept, and the file's line endings are
-// followed. Nothing is written while anything is tracked under .portolan/ or plans/. Never commits.
-// A partial result is reported as a stop.
-export function ignoreAdd(repo, lines, expectId) {
-  const converted = lines.find((l) => /^[A-Za-z]:|:[\\/]|\\/.test(l));
-  if (converted !== undefined) throw new CandidateError(`the line ${show(converted)} looks converted to a Windows path by Git Bash; run the helper with MSYS_NO_PATHCONV=1 in Git Bash`);
-  const before = ignoreCheck(repo);
-  if (before.tracked.portolan || before.tracked.plans) throw new CandidateError("files are tracked under .portolan/ or plans/; ignoring does not untrack them; resolve this with the owner first", 3);
-  const want = [...new Set(lines)].sort().join("\n");
-  if (want !== [...before.missing].sort().join("\n")) throw new CandidateError(`the missing lines are now [${before.missing.join(", ")}], not the confirmed [${lines.join(", ")}]; reconfirm with the owner`, 3);
-  if (before.gitignoreId !== expectId) throw new CandidateError("the root .gitignore changed since the owner confirmed it; reconfirm with the owner", 3);
-  if (before.missing.length === 0) return { added: [], created: false, eol: null, before: expectId, after: expectId, dirtyBefore: before.gitignoreDirty };
-  if (before.gitignore === "symlink" || before.gitignore === "other") throw new CandidateError("the root .gitignore is not a regular file", 3);
-  const path = join(repo, ".gitignore");
-  const current = before.gitignore === "file" ? readFileSync(path) : Buffer.alloc(0);
-  const eol = current.includes("\r\n") ? "\r\n" : "\n";
-  const lead = current.length && current[current.length - 1] !== 0x0a ? eol : "";
-  appendFileSync(path, [lead, IGNORE_COMMENT, eol, ...before.missing.flatMap((l) => [l, eol])].join(""));
-  const after = ignoreCheck(repo);
-  if (after.missing.length) throw new CandidateError(`partial edit: added [${before.missing.join(", ")}] but git still does not ignore [${after.missing.join(", ")}]; the .gitignore now differs from what the owner confirmed`, 3);
-  return { added: before.missing, created: before.gitignore === "absent", eol: eol === "\r\n" ? "crlf" : "lf", before: expectId, after: after.gitignoreId, dirtyBefore: before.gitignoreDirty };
 }
 
 // Read-only setup checks before the owner confirms anything.
@@ -785,7 +703,7 @@ export function setupCheck(repo, task, branch, baseRef) {
     .filter((l) => l.startsWith("worktree "))
     .some((l) => norm(l.slice("worktree ".length)) === norm(worktreePath));
   if (registered) problems.push("a worktree is already registered at that path");
-  return { ok: problems.length === 0, problems, hasCommits, base, branchExists, worktreePath, reports: abs(repo, `plans/${task}/reports`), runsParent: abs(repo, `plans/${task}/runs`), ignore: ignoreCheck(repo) };
+  return { ok: problems.length === 0, problems, hasCommits, base, branchExists, worktreePath, reports: abs(repo, `plans/${task}/reports`), runsParent: abs(repo, `plans/${task}/runs`) };
 }
 
 // The index audit: cook expects HEAD at the base and nothing staged.
@@ -795,11 +713,13 @@ function indexAudit(worktree, baseSha) {
   return { head, headIsBase: head === baseSha, indexClean: head === baseSha && staged.length === 0, staged };
 }
 
-// Records the final view of the worktree as a tree, with approved input paths reset to the base.
-function writeCandidateTree(worktree, baseSha, exclusions, index) {
+// Records the final view of the worktree as a tree, with approved input paths reset to the base and,
+// with `noOwn`, everything under plans/ and .portolan/ too.
+function writeCandidateTree(worktree, baseSha, exclusions, noOwn, index) {
   const opts = { index };
   git(worktree, ["read-tree", baseSha], [0], opts);
   git(worktree, ["add", "-A"], [0], opts);
+  if (noOwn) git(worktree, ["reset", "-q", baseSha, "--", "plans", ".portolan"], [0], opts);
   let excluded = [];
   if (exclusions.length) {
     excluded = parseNameStatus(git(worktree, ["diff-index", "--cached", "--no-renames", "--name-status", "-z", baseSha, "--", ...exclusions], [0], opts).stdout);
@@ -850,13 +770,25 @@ function ignoredList(worktree) {
     .sort(byBytes);
 }
 
-function collectCandidate(worktree, base, exclusions, tmpDir) {
+// Collects the candidate view through a temporary index in the system's temporary directory, which is
+// removed. `evidence` is the directory of the evidence files, or null. When it lies in the checkout
+// itself (a review outside cook), plans/ and .portolan/ are left out: the review's own run data
+// and reports would otherwise be part of what it reviews and change with every save, and a cook
+// worktree would be an unsupported embedded repository.
+function collectCandidate(worktree, base, exclusions, evidence = null) {
   requireRoot(worktree);
   const baseSha = resolveCommit(worktree, base);
   if (!baseSha) throw new CandidateError("the base does not resolve to a commit");
   const audit = indexAudit(worktree, baseSha);
-  const { tree, excluded } = writeCandidateTree(worktree, baseSha, exclusions, join(resolve(tmpDir), "index"));
-  rmSync(join(tmpDir, "index"), { force: true });
+  const noOwn = evidence !== null && relInRepo(worktree, resolve(evidence)) !== null;
+  const tmp = mkdtempSync(join(tmpdir(), "portolan-index-"));
+  let view;
+  try {
+    view = writeCandidateTree(worktree, baseSha, exclusions, noOwn, join(tmp, "index"));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+  const { tree, excluded } = view;
   return { base: baseSha, tree, ...audit, excluded, files: describeTree(worktree, baseSha, tree) };
 }
 
@@ -868,7 +800,7 @@ const evidenceIdOf = (base, tree, inputSet, patch, files) => sha256(Buffer.from(
 export function buildCandidate(worktree, base, manifestPath, expectSet, outDir) {
   const manifest = manifestPath ? loadManifest(manifestPath, expectSet) : null;
   return atomicDir(outDir, (tmp) => {
-    const cand = collectCandidate(worktree, base, manifest ? manifest.inputs.map((i) => i.path) : [], tmp);
+    const cand = collectCandidate(worktree, base, manifest ? manifest.inputs.map((i) => i.path) : [], outDir);
     const { filesTxt, patch } = renderEvidence(worktree, cand.base, cand.tree, cand.files);
     const inputSet = manifest ? manifest.setId : null;
     const C = { base: cand.base, tree: cand.tree, evidence: null, patch: sha256(patch), files: sha256(filesTxt) };
@@ -918,13 +850,7 @@ export function checkCandidate(worktree, manifestPath, expectSet, dir, C) {
     }
     if (sha256(disk) !== want) problems.push(`${name}: the file on disk is not the expected evidence`);
   }
-  const tmp = mkdtempSync(join(dirname(resolve(dir)), ".check-"));
-  let now;
-  try {
-    now = collectCandidate(worktree, C.base, manifest ? manifest.inputs.map((i) => i.path) : [], tmp);
-  } finally {
-    rmSync(tmp, { recursive: true, force: true });
-  }
+  const now = collectCandidate(worktree, C.base, manifest ? manifest.inputs.map((i) => i.path) : [], dir);
   const key = (f) => `${f.status}\0${f.newMode}\0${f.blob}`;
   const before = new Map(files.map((f) => [f.path, key(f)]));
   const after = new Map(now.files.map((f) => [f.path, key(f)]));
@@ -947,21 +873,14 @@ export function checkCandidate(worktree, manifestPath, expectSet, dir, C) {
 // worktree's candidate view now, built as `build` builds it (approved inputs reset to the base). Cook
 // takes a view before a parallel group of builders and compares after it, to see every path the group
 // changed. Like build, it writes unreferenced git objects and runs clean filters; it writes no file in
-// the repository and changes no ref and no real index. The temporary index lives in the system's
-// temporary directory and is removed.
+// the repository and changes no ref and no real index.
 export function changedSince(worktree, base, manifestPath, expectSet, since) {
   const manifest = loadManifest(manifestPath, expectSet);
   requireRoot(worktree);
   const r = git(worktree, ["rev-parse", "--verify", "--quiet", "--end-of-options", `${since}^{tree}`], [0, 1, 128]);
   const sinceTree = r.status === 0 ? out(r).trim() : "";
   if (!OID.test(sinceTree)) throw new CandidateError("--since does not resolve to a tree");
-  const tmp = mkdtempSync(join(tmpdir(), "portolan-changed-"));
-  let now;
-  try {
-    now = collectCandidate(worktree, base, manifest.inputs.map((i) => i.path), tmp);
-  } finally {
-    rmSync(tmp, { recursive: true, force: true });
-  }
+  const now = collectCandidate(worktree, base, manifest.inputs.map((i) => i.path));
   const changed = now.tree === sinceTree ? [] : parseNameStatus(git(worktree, ["diff-tree", "-r", "-z", "--no-renames", "--name-status", sinceTree, now.tree, "--"]).stdout);
   return { since: sinceTree, tree: now.tree, changed, indexClean: now.indexClean, staged: now.staged, excluded: now.excluded };
 }
@@ -979,47 +898,37 @@ const h32 = (buf) => sha256(buf).slice(0, 32);
 
 // The tripwire of the main checkout, as a token the lead keeps in its own state: the HEAD commit, the
 // symbolic HEAD (the branch ref, or detached), a hash of the logical `git ls-files --stage` entries,
-// the status entries, a hash of every changed or untracked file's content, and the identity of the
-// root .gitignore (kept apart so that the one authorized setup edit can be allowed exactly). Entries
-// under the given skip paths (the current worktree and run directory) are left out. The setup
-// scope also leaves out untracked entries under .portolan/ and plans/, because the authorized ignore
-// edit hides exactly those; it is used only for the snapshot before setup and the check right after
-// it, and its tokens start with "t1s" so the two scopes cannot be mixed. It reads the
-// main checkout only and writes nothing. It is a tripwire, not enforcement: it does not see ignored
-// files, `.portolan/` or `plans/`, changes made and reverted between two checks,
-// sibling worktrees, ref changes other than HEAD, other sessions, or some submodule internals.
-export function tripwireState(repo, skipPaths = [], setup = false) {
+// the status entries, and a hash of every changed or untracked file's content. Status entries under
+// `.portolan/` and the task's own folder `plans/<task>/` are left out: cook writes there during a run,
+// so one token, taken before setup, serves the whole run. It reads the main checkout only and writes
+// nothing. It is a tripwire, not enforcement: it does not see file changes in those two folders,
+// ignored files, changes made and reverted between two checks, sibling worktrees, ref changes other
+// than HEAD, other sessions, or some submodule internals.
+export function tripwireState(repo, task) {
+  if (!TASK.test(task)) throw new CandidateError(TASK_RULE);
   requireRoot(repo);
-  const skips = skipPaths.map((p) => relInRepo(repo, p)).filter(Boolean).map((p) => p.replace(/\/?$/, "/"));
-  const skip = (e) => e.path === ".gitignore" || skips.some((s) => e.path.startsWith(s)) || (setup && e.xy === "??" && /^(\.portolan|plans)\//.test(e.path));
+  const own = [".portolan/", `plans/${task}/`];
   const entries = splitNul(git(repo, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames", "--ignored=no"]).stdout)
     .map((e) => ({ raw: e, xy: e.subarray(0, 2).toString("latin1"), path: decodePath(e.subarray(3)) }))
-    .filter((e) => !skip(e));
+    .filter((e) => !own.some((p) => e.path.startsWith(p)));
   const sym = git(repo, ["symbolic-ref", "-q", "HEAD"], [0, 1]);
-  const gi = gitignoreId(repo);
   const parts = {
     head: resolveCommit(repo, "HEAD") ?? "none",
     branch: h32(Buffer.from(sym.status === 0 ? out(sym).trim() : "detached")),
     index: h32(git(repo, ["ls-files", "--stage", "-z"]).stdout),
     status: h32(Buffer.concat(entries.flatMap((e) => [e.raw, Buffer.from([0])]))),
     files: h32(Buffer.from(entries.map((e) => `${e.xy} ${entryDigest(abs(repo, e.path))} ${e.path}`).join("\0"))),
-    gitignore: gitignoreToken(gi),
   };
-  return { token: `${setup ? "t1s" : "t1"}.${TRIP.map((k) => parts[k]).join(".")}`, scope: setup ? "setup" : "run", ...parts, entries: entries.length };
+  return { token: `t1.${TRIP.map((k) => parts[k]).join(".")}`, ...parts, entries: entries.length };
 }
 
-const TRIP = ["head", "branch", "index", "status", "files", "gitignore"];
-const gitignoreToken = (id) => (/^[0-9a-f]{64}$/.test(id) ? id.slice(0, 32) : id);
+const TRIP = ["head", "branch", "index", "status", "files"];
 
-// Compares a token with the main checkout now. `gitignore`, when given, is the authorized identity of
-// the root .gitignore after the setup edit, and replaces the token's .gitignore part.
-export function compareTripwire(token, now, gitignore = null) {
+// Compares a token with the main checkout now.
+export function compareTripwire(token, now) {
   const parts = typeof token === "string" ? token.split(".") : [];
-  const prefix = now.scope === "setup" ? "t1s" : "t1";
-  if (parts.length !== TRIP.length + 1 || parts[0] !== prefix) throw new CandidateError(`the tripwire token is not a ${prefix} token (scope ${now.scope})`);
-  const saved = Object.fromEntries(TRIP.map((k, i) => [k, parts[i + 1]]));
-  if (gitignore !== null) saved.gitignore = gitignoreToken(gitignore);
-  const changed = TRIP.filter((k) => saved[k] !== now[k]);
+  if (parts.length !== TRIP.length + 1 || parts[0] !== "t1") throw new CandidateError("the tripwire token is not a t1 token");
+  const changed = TRIP.filter((k, i) => parts[i + 1] !== now[k]);
   return { same: changed.length === 0, changed };
 }
 
@@ -1183,14 +1092,6 @@ export function run(argv) {
     }
     case "pin-inputs":
       return { result: pinInputs(need("repo"), need("base"), need("branch"), paths), code: 0 };
-    case "ignore-check": {
-      const r = ignoreCheck(need("repo"));
-      return { result: r, code: r.ok ? 0 : 3 };
-    }
-    case "ignore-add": {
-      const lines = need("lines");
-      return { result: ignoreAdd(need("repo"), lines === "none" ? [] : lines.split(","), need("expect-gitignore")), code: 0 };
-    }
     case "path-check": {
       const r = pathCheck(need("repo"), paths);
       return { result: r, code: r.ok ? 0 : 3 };
@@ -1223,11 +1124,9 @@ export function run(argv) {
       return { result: r, code: r.indexClean && r.excluded.length === 0 ? 0 : 3 };
     }
     case "tripwire": {
-      const skip = [opts.worktree, opts.reports].filter(Boolean);
-      if (opts.scope !== undefined && opts.scope !== "setup" && opts.scope !== "run") throw new CandidateError("--scope is setup or run");
-      const now = tripwireState(need("repo"), skip, opts.scope === "setup");
+      const now = tripwireState(need("repo"), need("task"));
       if (opts.against === undefined) return { result: now, code: 0 };
-      const r = compareTripwire(opts.against, now, opts.gitignore ?? null);
+      const r = compareTripwire(opts.against, now);
       return { result: { ...r, token: now.token }, code: r.same ? 0 : 3 };
     }
     case "staged-check": {

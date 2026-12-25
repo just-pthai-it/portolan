@@ -88,7 +88,7 @@ test("report-save names and writes each report itself, then logs it; it never ov
   assert.deepEqual([r.json.run, r.json.sha256], [run, sha(`${secret}\n`)]);
   assert.ok(!r.stdout.includes(secret) && !r.stderr.includes(secret), "no content in the output");
   assert.equal(readFileSync(join(s.reports, r.json.name), "utf8"), `${secret}\n`);
-  assert.ok(existsSync(join(s.task, "drafts", "d1.md")), "the draft stays");
+  assert.equal(existsSync(join(s.task, "drafts", "d1.md")), false, "the draft is gone once the report is saved");
   const second = s.save(run, "code-reviewer", "aaaaaaaaaaaa", "second\n");
   assert.notEqual(second, r.json.name);
   if (second.slice(0, 11) === r.json.name.slice(0, 11)) assert.equal(second, r.json.name.replace(/\.md$/, "-2.md"), "a taken name gets -2");
@@ -123,6 +123,7 @@ test("report-save refuses bad names, drafts outside drafts/, a missing run and a
   ]) {
     assert.notEqual(cli(s.saveArgs(runId, role, subject, from)).code, 0, `${runId} ${role} ${subject} ${from}`);
   }
+  assert.ok(existsSync(draft), "a refused save keeps the draft");
   assert.equal(s.log(), before, "refusals append nothing");
   assert.deepEqual(readdirSync(s.reports).sort(), [first, "order.log"].sort());
 });
@@ -138,7 +139,6 @@ test("a malformed log is refused by report-save and stops carry-list, and is lef
     `${good}not a save entry\n`,
     `${good}\n${entry}\n`,
     `${good}\n${run}\t2026-12-23T04:00:00.000Z\tzz\t${anchor}\n`,
-    good.replace("\n", "\r\n"),
   ]) {
     writeFileSync(logPath, bad);
     const files = readdirSync(s.reports).sort();
@@ -242,6 +242,23 @@ test("a saved file changed or missing does not refuse a save but stops carry-lis
   s.stops(s.carry(run, anchor), "missing or not a regular file");
   renameSync(join(s.task, "moved.md"), join(s.reports, tester));
   assert.equal(s.carry(run, anchor).code, 0);
+});
+
+test("a checkout that turns the log and the reports into CRLF changes nothing, and a real change still stops", (t) => {
+  const s = setup(t);
+  const run = s.runInit();
+  const tester = s.save(run, "tester", "aaaaaaaaaaaa", "line one\nline two\n");
+  const anchor = s.save(run, "lead", "findings-r1", "| ledger |\n");
+  for (const name of ["order.log", tester, anchor]) {
+    const file = join(s.reports, name);
+    writeFileSync(file, readFileSync(file, "utf8").replaceAll("\n", "\r\n"));
+  }
+  const later = s.save(run, "code-reviewer", "aaaaaaaaaaaa", "saved after the checkout\n");
+  const r = s.carry(run, anchor);
+  assert.equal(r.code, 0, JSON.stringify(r.json));
+  assert.deepEqual(r.json.read.map((e) => e.name), [tester, later]);
+  appendFileSync(join(s.reports, tester), "edited\r\n");
+  s.stops(s.carry(run, anchor), "changed after it was saved");
 });
 
 test("a review saved after the end-of-run check is read at the next re-entry, whenever its run started and whatever its name's time", (t) => {

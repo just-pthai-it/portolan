@@ -512,6 +512,7 @@ test("pin-inputs rejects an input behind a symlink", (t) => {
   assert.match(res.stderr, /symlink/);
 });
 
+// The lines earlier versions added to the root .gitignore. A repository that has them keeps working.
 const IGNORED = { ".gitignore": "/.portolan/\n/plans/\n" };
 // A task folder name: the local time the plan was created (YYMMDD-HHMM), then the slug.
 const TASK = "261221-1430-demo";
@@ -541,14 +542,13 @@ test("reports-init creates a fresh run directory for each run next to the shared
   assert.deepEqual(readdirSync(join(r.dir, "plans")), [TASK], "an old-layout name creates nothing");
 });
 
-test("reports-init refuses a reports directory git does not ignore, before creating anything", (t) => {
-  for (const gitignore of [null, "/plans/*/plan.md\n", `/plans/*\n!/plans/${TASK}/\n`, `/plans/${TASK}/reports/\n`]) {
-    const r = repo(t, gitignore ? { ".gitignore": gitignore } : {});
-    const res = cli(["reports-init", "--repo", r.dir, "--task", TASK]);
-    assert.equal(res.code, 3, String(gitignore));
-    assert.match(res.json.problems.join("\n"), /not ignored by git/);
-    assert.equal(existsSync(join(r.dir, "plans")), false);
-  }
+test("reports-init works when plans/ is tracked and not ignored, and writes no .gitignore anywhere", (t) => {
+  const r = repo(t, { [`plans/${TASK}/plan.md`]: "# a tracked plan\n" });
+  const rep = reportsFor(r);
+  assert.deepEqual(readdirSync(rep.run).sort(), ["candidates", "inputs"]);
+  assert.equal(existsSync(join(r.dir, ".gitignore")), false);
+  assert.equal(existsSync(join(r.dir, ".portolan")), false);
+  assert.deepEqual(readdirSync(join(r.dir, "plans", TASK, "runs")), [rep.runId]);
 });
 
 test("reports-init refuses a symlinked plans directory", (t) => {
@@ -582,125 +582,15 @@ test("reports-init refuses a symlinked reports or runs folder inside the task fo
   }
 });
 
-test("path-check checks the actual paths: a partial rule or a negation that fools the probe is caught", (t) => {
-  const actual = ["plans/demo/plan.md", "plans/demo/decisions.md", "plans/demo/reports/r1/", ".portolan/worktrees/demo/"];
-  const r = repo(t, { ".gitignore": "/.portolan/\n/plans/*/plan.md\n" });
-  assert.equal(cli(["ignore-check", "--repo", r.dir]).json.missing.length, 0, "the probes look ignored");
-  const partial = cli(["path-check", "--repo", r.dir, "--", ...actual]);
-  assert.equal(partial.code, 3);
-  assert.deepEqual(partial.json.paths.filter((p) => !p.ok).map((p) => p.path), ["plans/demo/decisions.md", "plans/demo/reports/r1/"]);
-  write(r.dir, ".gitignore", "/.portolan/\n/plans/*\n!/plans/demo/\n");
-  assert.equal(cli(["ignore-check", "--repo", r.dir]).json.missing.length, 0, "the probes look ignored");
-  const negated = cli(["path-check", "--repo", r.dir, "--", ...actual]);
-  assert.equal(negated.code, 3);
-  assert.deepEqual(negated.json.paths.filter((p) => !p.ok).map((p) => p.path), ["plans/demo/plan.md", "plans/demo/decisions.md", "plans/demo/reports/r1/"]);
-  write(r.dir, ".gitignore", "/.portolan/\n/plans/\n");
-  const ok = cli(["path-check", "--repo", r.dir, "--", ...actual.slice(0, 3), join(r.dir, ".portolan", "worktrees", "demo") + "/"]);
-  assert.equal(ok.code, 0, ok.stderr);
-  assert.equal(cli(["path-check", "--repo", r.dir, "--", "../outside/"]).code, 3);
-});
-
 test("path-check accepts a name inside the repository that starts with two dots", (t) => {
-  const r = repo(t, { ".gitignore": "/..foo/\n" });
+  const r = repo(t);
   const res = cli(["path-check", "--repo", r.dir, "--", "..foo/", join(r.dir, "..foo") + "/"]);
   assert.equal(res.code, 0, res.stderr);
   assert.deepEqual(res.json.paths.map((p) => p.path), ["..foo/", "..foo/"]);
   assert.equal(cli(["path-check", "--repo", r.dir, "--", "../foo/"]).code, 3);
 });
 
-test("path-check reads a leading colon literally, never as pathspec magic", { skip: POSIX ? false : "Windows does not allow a colon in a name" }, (t) => {
-  const r = repo(t, IGNORED);
-  const res = cli(["path-check", "--repo", r.dir, "--", ":/plans/demo/", ":(top)plans/demo/plan.md"]);
-  assert.equal(res.code, 3);
-  assert.deepEqual(res.json.paths.map((p) => [p.path, p.problem]), [[":/plans/demo/", "not ignored by git"], [":(top)plans/demo/plan.md", "not ignored by git"]]);
-});
-
-test("ignore-check reports tracked files under .portolan/ and plans/, and path-check refuses them", (t) => {
-  const r = repo(t, { ".portolan/notes.md": "x\n", "plans/demo/plan.md": "# old\n" });
-  write(r.dir, ".gitignore", "/.portolan/\n/plans/\n");
-  const check = cli(["ignore-check", "--repo", r.dir]);
-  assert.equal(check.code, 3);
-  assert.deepEqual([check.json.missing, check.json.tracked], [[], { portolan: 1, plans: 1 }]);
-  const pc = cli(["path-check", "--repo", r.dir, "--", "plans/demo/plan.md", ".portolan/"]);
-  assert.equal(pc.code, 3);
-  assert.deepEqual(pc.json.paths.map((p) => p.problem), ["1 tracked file(s) under it", "1 tracked file(s) under it"]);
-  const add = cli(["ignore-add", "--repo", r.dir, "--lines", "none", "--expect-gitignore", check.json.gitignoreId]);
-  assert.equal(add.code, 3);
-  assert.match(add.json.problems.join("\n"), /tracked under \.portolan\/ or plans\//);
-});
-
-test("ignore-add writes exactly the confirmed lines against the confirmed .gitignore, and never commits", (t) => {
-  const r = repo(t);
-  const check = cli(["ignore-check", "--repo", r.dir]);
-  assert.equal(check.code, 3);
-  assert.deepEqual(check.json, { ok: false, missing: ["/.portolan/", "/plans/"], tracked: { portolan: 0, plans: 0 }, gitignore: "absent", gitignoreId: "absent", gitignoreDirty: false });
-  const add = cli(["ignore-add", "--repo", r.dir, "--lines", "/.portolan/,/plans/", "--expect-gitignore", "absent"]);
-  assert.equal(add.code, 0, add.stderr);
-  assert.equal(add.json.created, true);
-  assert.deepEqual(add.json.added, ["/.portolan/", "/plans/"]);
-  assert.equal(readFileSync(join(r.dir, ".gitignore"), "utf8"), "# Portolan: local plans, reports and worktrees\n/.portolan/\n/plans/\n");
-  assert.equal(add.json.after, cli(["ignore-check", "--repo", r.dir]).json.gitignoreId);
-  assert.equal(cli(["ignore-check", "--repo", r.dir]).code, 0);
-  assert.deepEqual(cli(["ignore-add", "--repo", r.dir, "--lines", "none", "--expect-gitignore", add.json.after]).json.added, []);
-  assert.equal(sh(r.dir, ["rev-parse", "HEAD"]).trim(), r.base);
-  assert.equal(sh(r.dir, ["diff", "--cached", "--name-only"]), "");
-});
-
-test("ignore-add refuses a stale plan: other lines missing, or a .gitignore changed since confirmation", (t) => {
-  const r = repo(t, { ".gitignore": "node_modules\n" });
-  const check = cli(["ignore-check", "--repo", r.dir]).json;
-  const wrongLines = cli(["ignore-add", "--repo", r.dir, "--lines", "/plans/", "--expect-gitignore", check.gitignoreId]);
-  assert.equal(wrongLines.code, 3);
-  assert.match(wrongLines.json.problems.join("\n"), /reconfirm/);
-  write(r.dir, ".gitignore", "node_modules\n/plans/\n");
-  const stale = cli(["ignore-add", "--repo", r.dir, "--lines", "/.portolan/,/plans/", "--expect-gitignore", check.gitignoreId]);
-  assert.equal(stale.code, 3);
-  write(r.dir, ".gitignore", "node_modules\ndist\n");
-  const changed = cli(["ignore-add", "--repo", r.dir, "--lines", "/.portolan/,/plans/", "--expect-gitignore", check.gitignoreId]);
-  assert.equal(changed.code, 3);
-  assert.match(changed.json.problems.join("\n"), /changed since the owner confirmed/);
-  assert.equal(readFileSync(join(r.dir, ".gitignore"), "utf8"), "node_modules\ndist\n");
-});
-
-test("ignore-add refuses lines that Git Bash path conversion rewrote, and writes nothing", (t) => {
-  const r = repo(t);
-  for (const lines of ["C:/Program Files/Git/.portolan/,C:/Program Files/Git/plans/", "/.portolan/,C:\\Program Files\\Git\\plans\\"]) {
-    const add = cli(["ignore-add", "--repo", r.dir, "--lines", lines, "--expect-gitignore", "absent"]);
-    assert.equal(add.code, 2, add.stderr);
-    assert.match(add.stderr, /converted to a Windows path.*MSYS_NO_PATHCONV=1/);
-  }
-  assert.equal(existsSync(join(r.dir, ".gitignore")), false);
-});
-
-test("ignore-add keeps local changes and CRLF line endings, and reports a dirty .gitignore", (t) => {
-  const r = repo(t, { ".gitignore": "node_modules\r\n" });
-  write(r.dir, ".gitignore", "node_modules\r\ndist");
-  const check = cli(["ignore-check", "--repo", r.dir]).json;
-  assert.equal(check.gitignoreDirty, true);
-  const add = cli(["ignore-add", "--repo", r.dir, "--lines", check.missing.join(","), "--expect-gitignore", check.gitignoreId]);
-  assert.equal(add.code, 0, add.stderr);
-  assert.deepEqual([add.json.eol, add.json.dirtyBefore], ["crlf", true]);
-  assert.equal(readFileSync(join(r.dir, ".gitignore"), "utf8"), "node_modules\r\ndist\r\n# Portolan: local plans, reports and worktrees\r\n/.portolan/\r\n/plans/\r\n");
-  assert.equal(cli(["ignore-check", "--repo", r.dir]).code, 0);
-});
-
-test("ignore-add stops on a partial edit when git does not apply the appended lines", (t) => {
-  const r = repo(t);
-  // Recent git skips a pattern file over 100 MiB, so the appended lines have no effect there.
-  writeFileSync(join(r.dir, ".gitignore"), Buffer.alloc(100 * 1024 * 1024 + 1, 0x0a));
-  const check = cli(["ignore-check", "--repo", r.dir]).json;
-  assert.deepEqual(check.missing, ["/.portolan/", "/plans/"]);
-  const add = cli(["ignore-add", "--repo", r.dir, "--lines", check.missing.join(","), "--expect-gitignore", check.gitignoreId]);
-  if (spawnSync("git", ["check-ignore", "-q", "--no-index", "--", "plans/probe/plan.md"], { cwd: r.dir }).status === 0) {
-    t.skip("this git reads a .gitignore over 100 MiB, so the edit is complete");
-    return;
-  }
-  assert.equal(add.code, 3, add.stderr);
-  assert.match(add.json.problems.join("\n"), /partial edit: added \[\/\.portolan\/, \/plans\/\] but git still does not ignore/);
-  assert.notEqual(statSync(join(r.dir, ".gitignore")).size, 100 * 1024 * 1024 + 1, "the lines were appended");
-});
-
-test("setup-check reports the ignore state and tells an absent branch from an existing one, creating nothing", (t) => {
+test("setup-check tells an absent branch from an existing one, creating nothing", (t) => {
   const r = repo(t);
   const before = sh(r.dir, ["status", "--porcelain", "--untracked-files=all", "--ignored"]);
   const ok = cli(["setup-check", "--repo", r.dir, "--task", TASK, "--branch", "portolan/demo"]);
@@ -710,7 +600,6 @@ test("setup-check reports the ignore state and tells an absent branch from an ex
   assert.equal(ok.json.worktreePath, join(r.dir, ".portolan", "worktrees", TASK));
   assert.equal(ok.json.reports, join(r.dir, "plans", TASK, "reports"));
   assert.equal(ok.json.runsParent, join(r.dir, "plans", TASK, "runs"));
-  assert.deepEqual(ok.json.ignore.missing, ["/.portolan/", "/plans/"]);
   sh(r.dir, ["branch", "portolan/demo"]);
   const taken = cli(["setup-check", "--repo", r.dir, "--task", TASK, "--branch", "portolan/demo"]);
   assert.equal(taken.code, 3);
@@ -737,10 +626,11 @@ test("setup-check reports a repository without commits", (t) => {
   assert.equal(res.json.hasCommits, false);
 });
 
-// The cook layout: ignore lines committed in the base, the plan in plans/ (local), a decision record
-// in the base, an edited tracked note (a snapshot input), and the worktree on portolan/demo.
+// The cook layout: a project .gitignore that names neither plans/ nor .portolan/, the plan in plans/
+// (not in the base), a decision record in the base, an edited tracked note (a snapshot input),
+// and the worktree on portolan/demo.
 function cookSetup(t, config = {}) {
-  const r = repo(t, { ...IGNORED, "docs/dr.md": "# dr\n", "notes.md": "# notes\n" }, config);
+  const r = repo(t, { ".gitignore": "/out/\n", "docs/dr.md": "# dr\n", "notes.md": "# notes\n" }, config);
   write(r.dir, "plans/demo/plan.md", "# plan\n");
   write(r.dir, "notes.md", "# notes, edited\n");
   const rep = reportsFor(r);
@@ -894,7 +784,7 @@ test("changed lists a file whose mode alone changed", { skip: POSIX ? false : "t
 
 test("changed does not list a change in an ignored folder", (t) => {
   const { pin, copy, wt, r } = cookSetup(t);
-  write(wt, "plans/scratch/note.txt", "ignored\n");
+  write(wt, "out/note.txt", "ignored\n");
   const res = cli(["changed", "--worktree", wt, "--base", r.base, "--manifest", copy.manifest, "--expect-set", pin.setId, "--since", r.base]);
   assert.equal(res.code, 0, res.stderr);
   assert.deepEqual(res.json.changed, []);
@@ -1031,14 +921,14 @@ test("copy-inputs refuses inputs that changed since confirmation and writes noth
   assert.deepEqual(readdirSync(join(rep.run, "inputs")), []);
 });
 
-const trip = (r, extra = []) => cli(["tripwire", "--repo", r.dir, ...extra]);
+const trip = (r, extra = []) => cli(["tripwire", "--repo", r.dir, "--task", TASK, ...extra]);
 
 test("tripwire catches HEAD, the branch, staging, status and dirty-file edits, and writes nothing", (t) => {
   const r = repo(t);
   write(r.dir, "a.txt", "dirty\n");
   const before = sh(r.dir, ["status", "--porcelain", "--untracked-files=all", "--ignored"]);
   const { token } = trip(r).json;
-  assert.match(token, /^t1(\.[0-9a-z]+){6}$/);
+  assert.match(token, /^t1(\.[0-9a-z]+){5}$/);
   assert.equal(sh(r.dir, ["status", "--porcelain", "--untracked-files=all", "--ignored"]), before);
   const against = () => trip(r, ["--against", token]);
   assert.equal(against().code, 0, against().stderr);
@@ -1057,43 +947,74 @@ test("tripwire catches HEAD, the branch, staging, status and dirty-file edits, a
   assert.equal(trip(r, ["--against", "t1.bad"]).code, 2);
 });
 
-test("tripwire before and after setup allows only the authorized .gitignore change and the run's paths", (t) => {
-  const r = repo(t, { "notes.md": "# notes\n" });
+test("one tripwire token serves setup and the run: cook's own writes are quiet, other changes stop, and verify-inputs catches a changed tracked plan", (t) => {
+  const plan = `plans/${TASK}/plan.md`;
+  const r = repo(t, { [plan]: "# plan\n", "plans/other/notes.md": "other\n", "notes.md": "# notes\n" });
   write(r.dir, "notes.md", "# notes, dirty before cook\n");
-  write(r.dir, "plans/demo/plan.md", "# plan\n");
-  const check = cli(["ignore-check", "--repo", r.dir]).json;
-  const pre = trip(r, ["--scope", "setup"]).json.token;
-  assert.match(pre, /^t1s\./);
-  const add = cli(["ignore-add", "--repo", r.dir, "--lines", check.missing.join(","), "--expect-gitignore", check.gitignoreId]);
-  assert.equal(add.code, 0, add.stderr);
-  const wt = join(r.dir, ".portolan", "worktrees", "demo");
-  assert.equal(cli(["path-check", "--repo", r.dir, "--", "plans/demo/plan.md", "plans/demo/decisions.md", `${wt}/`]).code, 0);
+  const { token } = trip(r).json;
+  const changed = () => trip(r, ["--against", token]).json.changed;
+
+  const rep = reportsFor(r);
+  const wt = join(r.dir, ".portolan", "worktrees", TASK);
+  sh(r.dir, ["worktree", "add", "-q", "-b", "portolan/demo", "--", wt, r.base]);
+  t.after(() => spawnSync("git", ["worktree", "remove", "--force", wt], { cwd: r.dir }));
+  const args = ["--repo", r.dir, "--base", r.base, "--branch", "portolan/demo"];
+  const pin = cli(["pin-inputs", ...args, "--", plan]).json;
+  assert.deepEqual(pin.inputs.map((i) => [i.inBase, i.read]), [[true, "worktree"]], "a plan in the base is read in the worktree");
+  const copy = cli(["copy-inputs", ...args, "--reports", rep.run, "--expect-set", pin.setId, "--", plan]);
+  assert.equal(copy.code, 0, copy.stderr);
+  writeFileSync(join(rep.reports, "261221-1431-builder-r0.md"), "a report\n");
+  assert.deepEqual(changed(), [], "setup, the run directory and a report are cook's own writes");
+
+  write(r.dir, "notes.md", "# notes, edited by a worker\n");
+  assert.deepEqual(changed(), ["files"]);
+  write(r.dir, "notes.md", "# notes, dirty before cook\n");
+  write(r.dir, "plans/other/notes.md", "edited by a worker\n");
+  assert.deepEqual(changed(), ["status", "files"], "another folder under plans/ is not cook's");
+  write(r.dir, "plans/other/notes.md", "other\n");
+  write(r.dir, ".gitignore", "dist/\n");
+  assert.deepEqual(changed(), ["status", "files"], "the project's .gitignore is a file like any other");
+  unlinkSync(join(r.dir, ".gitignore"));
+  assert.deepEqual(changed(), []);
+
+  const verify = ["verify-inputs", "--manifest", copy.json.manifest, "--expect-set", pin.setId, "--repo", r.dir, "--worktree", wt];
+  assert.equal(cli(verify).code, 0);
+  write(r.dir, plan, "# plan, edited during the run\n");
+  assert.equal(cli(verify).code, 3);
+});
+
+test("an approved input whose name looks like a glob is matched literally", (t) => {
+  const r = repo(t, { ...IGNORED, "[ab].txt": "input\n" });
+  const rep = reportsFor(r);
+  const args = ["--repo", r.dir, "--base", r.base, "--branch", "portolan/demo"];
+  const pin = cli(["pin-inputs", ...args, "--", "[ab].txt"]).json;
+  assert.deepEqual(pin.inputs.map((i) => [i.path, i.inBase]), [["[ab].txt", true]]);
+  const copy = cli(["copy-inputs", ...args, "--reports", rep.run, "--expect-set", pin.setId, "--", "[ab].txt"]);
+  assert.equal(copy.code, 0, copy.stderr);
+  write(r.dir, "[ab].txt", "edited\n");
+  write(r.dir, "a.txt", "a2\n");
+  const { res, cand } = build(t, r, ["--manifest", copy.json.manifest, "--expect-set", pin.setId]);
+  assert.deepEqual(res.json.excluded, [{ status: "modified", path: "[ab].txt" }]);
+  assert.deepEqual(paths(cand), ["modified:a.txt"], "only the input itself is reset to the base");
+});
+
+test("a review whose evidence lies in the reviewed checkout leaves plans/ and cook's worktrees out; evidence outside it leaves plans/ in", (t) => {
+  const r = repo(t);
+  const old = "plans/261221-1200-old/reports/old.md";
+  write(r.dir, "a.txt", "a2\n");
+  write(r.dir, old, "an earlier report\n");
+  assert.ok(paths(build(t, r).cand).includes(`added:${old}`), "as in a cook worktree, plans/ is a folder like any other");
+  const wt = join(r.dir, ".portolan", "worktrees", TASK);
   sh(r.dir, ["worktree", "add", "-q", "-b", "portolan/demo", "--", wt, r.base]);
   t.after(() => spawnSync("git", ["worktree", "remove", "--force", wt], { cwd: r.dir }));
   const rep = reportsFor(r);
-  const skip = ["--worktree", wt, "--reports", rep.run];
-  const setup = ["--scope", "setup", ...skip];
-  assert.deepEqual(trip(r, ["--against", pre, ...setup]).json.changed, ["gitignore"], "the edit is visible without authorization");
-  assert.equal(trip(r, ["--against", pre, "--gitignore", add.json.after, ...setup]).code, 0);
-  assert.equal(trip(r, ["--against", pre, "--gitignore", add.json.after, ...skip]).code, 2, "scopes cannot be mixed");
-  write(r.dir, "notes.md", "# notes, edited during setup\n");
-  assert.deepEqual(trip(r, ["--against", pre, "--gitignore", add.json.after, ...setup]).json.changed, ["files"]);
-  write(r.dir, "notes.md", "# notes, dirty before cook\n");
-  const baseline = trip(r, skip).json.token;
-  assert.equal(trip(r, ["--against", baseline, ...skip]).code, 0);
-});
-
-test("tripwire catches a worker's main-checkout edit even when its report is malformed", (t) => {
-  const r = repo(t, IGNORED);
-  const rep = reportsFor(r);
-  const skip = ["--reports", rep.run];
-  const baseline = trip(r, skip).json.token;
-  writeFileSync(join(rep.reports, "261221-1431-builder-r0.md"), "garbage, not a builder report\n");
-  assert.equal(trip(r, ["--against", baseline, ...skip]).code, 0, "a report in the reports directory is not a main-checkout change");
-  write(r.dir, "b.txt", "changed by the worker\n");
-  const res = trip(r, ["--against", baseline, ...skip]);
-  assert.equal(res.code, 3);
-  assert.deepEqual(res.json.changed, ["status", "files"]);
+  const out = join(rep.run, "candidates", "review-1");
+  const res = cli(["build", "--worktree", r.dir, "--base", r.base, "--out", out]);
+  assert.equal(res.code, 0, res.stderr);
+  assert.equal(readFileSync(join(out, "files.txt"), "utf8"), "modified\t100644\ta.txt\n");
+  writeFileSync(join(rep.reports, "261221-1431-code-reviewer-x.md"), "a report\n");
+  const check = cli(checkArgs(r, out, res.json.C));
+  assert.equal(check.code, 0, check.stderr || JSON.stringify(check.json));
 });
 
 test("the helper runs when it is reached through a symlink or a junction", (t) => {
@@ -1109,9 +1030,9 @@ test("the helper runs when it is reached through a symlink or a junction", (t) =
     t.skip(`cannot create a symlink or junction here (${err.code})`);
     return;
   }
-  const res = spawnSync(process.execPath, [join(link, "candidate.mjs"), "ignore-check", "--repo", r.dir], { encoding: "utf8" });
-  assert.equal(res.status, 3, res.stderr);
-  assert.deepEqual(JSON.parse(res.stdout).missing, ["/.portolan/", "/plans/"]);
+  const res = spawnSync(process.execPath, [join(link, "candidate.mjs"), "path-check", "--repo", r.dir, "--", "plans/"], { encoding: "utf8" });
+  assert.equal(res.status, 0, res.stderr);
+  assert.deepEqual(JSON.parse(res.stdout), { ok: true, paths: [{ path: "plans/", ok: true }] });
 });
 
 // staged-check (D14): the git skill's commit from a cook handoff. The lead stages C's paths with

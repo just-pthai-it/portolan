@@ -59,7 +59,7 @@ Each criterion is covered by a required check whose expected result comes from t
 - <AC id>: <why no required check covers it, or "none">
 
 ## Setup and check targets
-- Setup commands: <each exact install or setup command the checks need, with what it writes (ignored outputs only) and what network access it needs, package install scripts included; or "none">
+- Setup commands: <each exact install or setup command the checks need, with what it writes (a file git then shows as new or changed stops the run) and what network access it needs, package install scripts included; or "none">
 - Check targets: <databases, URLs and services the required checks touch, names only, or "local only">
 
 ## Risks
@@ -85,6 +85,6 @@ Plan: [plan.md](../plan.md). Owned files, dependencies and parallel group: the p
 - Steps: <numbered, concrete>
 - Covers: <AC ids>
 - Required checks: <exact commands and expected result>
-- Generated outputs: <paths the checks write, which must be ignored by git, or "none">
+- Generated outputs: <paths the checks write, or "none"; a file git then shows as new or changed makes the result stale>
 - Needs approval: <destructive migration, breaking API change or other irreversible change named exactly, with its recovery path (backup or rollback), or "none">
 ```
