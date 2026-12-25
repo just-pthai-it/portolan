@@ -1,6 +1,6 @@
 # Portolan
 
-Portolan is a skill pack for coding agents, installed as a Claude Code plugin. It guides the agent to plan before building, stop when an input is missing, verify every claim with fresh evidence, get an independent review, and leave decisions to the owner.
+Portolan is a skill pack for coding agents, installed as a Claude Code plugin. It guides the agent to plan before building, stop when an input is missing, verify every claim with fresh evidence, get an independent review, and leave decisions to the owner. You pick the path: a plan built with cook always goes through the test and review gates; when you ask the main session directly, those gates are not mandatory, and it tells you what it checked and what it did not.
 
 ## Status
 
@@ -51,7 +51,7 @@ After a shell update, run `/reload-plugins` in an open session, or restart it. A
 | `/portolan:brainstorm-features` | you or Claude | Works out with you what to build, one question at a time, and records the decisions in the task folder's `decisions.md`, then ends by suggesting `/portolan:plan` (or `brainstorm-technical` first). |
 | `/portolan:brainstorm-technical` | you or Claude | Works out with you how to build it, one question at a time, and ends by suggesting `/portolan:plan`. |
 
-The agents (`portolan:planner`, `portolan:builder`, `portolan:tester`, `portolan:code-reviewer`, `portolan:debugger`) are dispatched by the main session with a written brief; you do not call them directly.
+The agents (`portolan:planner`, `portolan:builder`, `portolan:tester`, `portolan:code-reviewer`, `portolan:debugger`) are dispatched by the main session with a written brief; you do not call them directly. By default the planner asks for Opus, the others for Sonnet at medium effort. Ask for another model or effort when you want one; settings of your Claude Code installation can take precedence ([subagent docs](https://code.claude.com/docs/en/sub-agents)).
 
 Cook is meant to be started by you: Claude does not load it on its own, and typing `/portolan:cook <task>` at the start of a message runs it, where `<task>` is the task folder's name, such as `261221-1430-order-export`. This is a workflow guard, not a security boundary.
 

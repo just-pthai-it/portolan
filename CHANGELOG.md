@@ -96,6 +96,13 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Recommended lines.** Add `/.portolan/` and `/plans/` to your `.gitignore` yourself, or ask Claude to: they are Portolan's local working files. Portolan works the same without them, but `git add .` then picks these files up, raw run data included.
 - **Reviews outside cook.** `/portolan:code-review` keeps its own data under `plans/`, so it does not cover changes there, and its report always says so.
 
+### Changed (working rules and agent models; #<n>)
+
+- **You pick the path.** A plan built with cook still goes through every gate. When you ask the main session directly, separate test and review gates are no longer mandatory; it tells you what it checked and what it did not.
+- **Fixing and debugging.** A direct fix with an unknown cause is debugged first, and one that would change agreed behavior, an interface, stored data, access rights or dependencies comes to you. Debugging stops and reports at once when it sees signs of ongoing harm.
+- **Structure.** When your project has no clear structure and the choice has lasting effect, planning asks you once, with options and a recommendation. The builder follows your repository's coding standards.
+- **Agent models.** By default the planner now asks for Opus and the other agents for Sonnet at medium effort, instead of using your session's model. Ask for another when you want one.
+
 ### Fixed (cook helper on Windows; #7)
 
 - **Security.** On Windows, a `git.exe` lying in the repository cook works on could run in place of your installed git. The helper no longer starts git from that folder.
