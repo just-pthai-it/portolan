@@ -19,6 +19,8 @@ argument-hint: "[symptom or failing command]"
 
 When your brief names a worktree, follow the worker rules in `${CLAUDE_PLUGIN_ROOT}/references/brief-template.md` throughout: the location check first, absolute paths, and its shell rule for every command.
 
+At any point, if the evidence shows signs of ongoing harm (data loss, corruption or a spreading failure), stop before the next reproduction and before anything else that could make it worse. Report at once with the evidence and the options to contain it; act on none of them without the owner.
+
 1. Write down the symptom exactly: the command, the output, expected versus actual. If any part is missing, stop and ask for it (the debugger reports it instead).
 2. Reproduce it. If it does not reproduce, report what you tried and stop; do not guess a fix.
 3. Narrow it down one hypothesis at a time. For each, run a command or read the specific file:line that confirms or rules it out, and record the result. Look at the stack trace locations and at recent changes in the area (`git log -p -- <path>`, `git diff`).

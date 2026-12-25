@@ -1,6 +1,6 @@
 # Gates
 
-An input gate says what must exist, approved, before work of a given kind starts. An output gate says what must pass before work counts as done.
+An input gate says what must exist, approved, before work of a given kind starts. An output gate says what must pass before a cook run's work counts as done.
 
 ## Input gates
 

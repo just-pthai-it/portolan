@@ -37,5 +37,5 @@ Work through every item for the candidate. An item that does not apply needs no 
 ## Hygiene
 - New files are intended: no debug output, scratch files, stray logs or generated artifacts.
 - Dependency, lockfile and config changes are justified by the plan.
-- Names and structure follow the surrounding code. Duplication is a Low finding unless it causes a bug.
+- Names and structure follow the surrounding code; a structure the owner approved wins. Duplication is a Low finding unless it causes a bug.
 - User-facing docs changed where behavior changed.
