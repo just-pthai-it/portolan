@@ -39,7 +39,7 @@
 // revision, NUL-delimited output decoded as strict UTF-8, no external diff drivers, no textconv, no
 // optional index locks, and no colors. The patch is rendered with pinned diff settings, so the user's
 // diff configuration cannot change its bytes between build and check. Paths are sorted by their UTF-8 bytes. Outputs are written to a fresh temporary
-// directory and renamed into place, so a failed run leaves no partial or stale output.
+// directory and renamed into place, so a failed run never leaves output that looks complete.
 //
 // Supported paths: valid UTF-8; no empty, "." or ".." segment; nothing under .git; regular files,
 // executable files and symlinks. A changed symlink (added, modified or turned into one) whose target
@@ -291,8 +291,23 @@ function loadManifest(path, expectSet) {
   return m;
 }
 
+// Windows refuses to rename a directory while another program, such as a virus scanner, has a file in
+// it open. That usually passes at once, so there, and for these two codes only, the rename is tried
+// again after short waits (about 1.5 seconds in all). Then the original error stands.
+const RENAME_WAITS_MS = [50, 100, 200, 400, 800];
+function renameIntoPlace(tmp, target) {
+  for (let i = 0; ; i++) {
+    try {
+      return renameSync(tmp, target);
+    } catch (e) {
+      if (!WINDOWS || (e.code !== "EPERM" && e.code !== "EBUSY") || i === RENAME_WAITS_MS.length) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, RENAME_WAITS_MS[i]);
+    }
+  }
+}
+
 // Creates a fresh output directory atomically: work happens in a temporary sibling that is renamed
-// into place only on success, and removed on failure.
+// into place only on success, and removed on failure (the error says so when that fails too).
 function atomicDir(target, fill) {
   const parent = dirname(resolve(target));
   const pst = lstatOrNull(parent);
@@ -302,10 +317,14 @@ function atomicDir(target, fill) {
   mkdirSync(tmp);
   try {
     const result = fill(tmp);
-    renameSync(tmp, target);
+    renameIntoPlace(tmp, target);
     return result;
   } catch (e) {
-    rmSync(tmp, { recursive: true, force: true });
+    try {
+      rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch {
+      e.message += "; a leftover partial directory may remain";
+    }
     throw e;
   }
 }

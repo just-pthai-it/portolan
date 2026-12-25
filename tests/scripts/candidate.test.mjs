@@ -966,6 +966,60 @@ test("copy-inputs removes its partial work, read-only copies included, when a co
   assert.deepEqual(readdirSync(join(rep.run, "inputs")), []);
 });
 
+// Runs a build in this process with renameSync replaced: `fail(n)` is the error code of attempt n,
+// or null to let it through. Returns the attempts made, the error if one was thrown, and what is left.
+// With `stuck`, removing the partial directory fails as well.
+async function buildWithRename(t, fail, stuck = false) {
+  const { buildCandidate } = await import(pathToFileURL(helper).href);
+  const r = repo(t);
+  write(r.dir, "a.txt", "a2\n");
+  const outRoot = tempDir(t, "portolan-out-");
+  const realRename = fs.renameSync;
+  const realRm = fs.rmSync;
+  let attempts = 0;
+  let error = null;
+  mock.method(fs, "renameSync", (from, to) => {
+    const code = fail(++attempts);
+    if (code) throw Object.assign(new Error("simulated rename failure"), { code });
+    return realRename(from, to);
+  });
+  mock.method(fs, "rmSync", (path, options) => {
+    if (stuck && /\.partial-[^\\/]+$/.test(path)) throw Object.assign(new Error("simulated removal failure"), { code: "EBUSY" });
+    return realRm(path, options);
+  });
+  syncBuiltinESMExports();
+  try {
+    buildCandidate(r.dir, r.base, null, null, join(outRoot, "c1"));
+  } catch (e) {
+    error = e;
+  } finally {
+    mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+  return { attempts, error, left: readdirSync(outRoot) };
+}
+
+test("a rename that Windows refuses for a moment is tried again", { skip: POSIX ? "only Windows is tried again" : false }, async (t) => {
+  for (const code of ["EPERM", "EBUSY"]) {
+    const res = await buildWithRename(t, (n) => (n <= 2 ? code : null));
+    assert.equal(res.error, null, code);
+    assert.deepEqual([res.attempts, res.left], [3, ["c1"]]);
+  }
+});
+
+test("a rename that stays refused, or fails for another reason, keeps its error", async (t) => {
+  for (const [code, attempts] of [["EPERM", POSIX ? 1 : 6], ["ENOSPC", 1]]) {
+    const res = await buildWithRename(t, () => code);
+    assert.deepEqual([res.error?.code, res.attempts, res.left], [code, attempts, []]);
+  }
+});
+
+test("when the partial directory cannot be removed either, the first error says that it may remain", async (t) => {
+  const res = await buildWithRename(t, () => "ENOSPC", true);
+  assert.deepEqual([res.error?.code, res.left.length], ["ENOSPC", 1]);
+  assert.match(res.error.message, /^simulated rename failure; a leftover partial directory may remain$/);
+});
+
 test("copy-inputs refuses inputs that changed since confirmation and writes nothing", (t) => {
   const r = repo(t, IGNORED);
   write(r.dir, "plan.md", "# v1\n");

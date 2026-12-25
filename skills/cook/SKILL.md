@@ -78,7 +78,7 @@ Never call `EnterWorktree`. Never change the user's `worktree.baseRef` setting. 
 
 ## Step 5: Candidate
 
-1. `H build --worktree "W" --base "B" --manifest "M" --expect-set "E" --out "RD/candidates/r<N>-c<k>"`, where k counts candidates within the round. The directory must be new; H refuses to overwrite and leaves nothing partial. It writes three read-only files: `files.txt`, `candidate.patch` (a tree-to-tree diff from B) and `candidate.json` (informational only), and prints C. Copy all five values of C into your own state exactly.
+1. `H build --worktree "W" --base "B" --manifest "M" --expect-set "E" --out "RD/candidates/r<N>-c<k>"`, where k counts candidates within the round. The directory must be new; H refuses to overwrite, and its error says when a leftover of a failed build may remain. It writes three read-only files: `files.txt`, `candidate.patch` (a tree-to-tree diff from B) and `candidate.json` (informational only), and prints C. Copy all five values of C into your own state exactly.
 2. Exit 2 with "unsupported path": a submodule or embedded repository, a changed symlink whose target is absolute or lexically leaves W, a path that is not valid UTF-8, or (on Windows) a name Windows cannot hold. The run is NOT RUN for this candidate; report the reason to the owner.
 3. Index audit. Cook expects the worktree's index untouched. If `indexClean` is false (something is staged, or HEAD moved), stop and ask the owner to restore it; this step never changes the index. If `excluded` is not empty, an approved input changed in W: stop, it is input drift.
 4. Ignored files are not part of the candidate. `ignoredNotInIdentity` lists the ones that exist, for information only.
