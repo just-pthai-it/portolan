@@ -1,9 +1,9 @@
 // tests/scripts/skill-text.test.mjs
 // Claude Code substitutes skill arguments into a skill's text before the model reads it: `$N`
 // is the N-th argument (0-based). A single backslash before the token (`\$1`) is the documented
-// escape; a doubled backslash still expands. The git skill's PowerShell redaction uses `$+` (the
-// last captured group), which holds no digit, so the skill should hold no numbered token at all;
-// any that is added must carry exactly one escaping backslash.
+// escape; a doubled backslash still expands. The git skill's commands need no captured group, so the
+// skill should hold no numbered token at all; any that is added must carry exactly one escaping
+// backslash.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
