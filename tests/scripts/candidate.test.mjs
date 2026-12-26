@@ -1064,8 +1064,8 @@ test("the helper runs when it is reached through a symlink or a junction", (t) =
   assert.deepEqual(JSON.parse(res.stdout), { ok: true, paths: [{ path: "plans/", ok: true }] });
 });
 
-// staged-check (D14): the git skill's commit of a cook candidate. The lead stages C's paths with
-// exactly the command the git skill gives, from the NUL-separated list staged-check writes.
+// staged-check (D14): cook's commit of a candidate. The lead stages C's paths with
+// exactly the command skills/cook/references/commit.md gives, from the NUL-separated list staged-check writes.
 const stagedArgs = (r, C, expect, extra = []) => ["staged-check", "--worktree", r.dir, "--base", C.base, "--tree", C.tree, "--branch", "main", "--expect", expect, ...extra];
 const stageFromList = (r, list) => sh(r.dir, ["--literal-pathspecs", "add", `--pathspec-from-file=${list}`, "--pathspec-file-nul"]);
 const nulList = (file) => readFileSync(file).toString("utf8").split("\0").slice(0, -1);

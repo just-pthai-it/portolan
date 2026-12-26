@@ -3,8 +3,8 @@
 // Dependency-free helper for the cook skill (decision D13). It checks that the paths Portolan writes
 // lie in the repository with no symlink on the way, whether or not git ignores or tracks them, pins
 // approved inputs, creates the run directory exclusively, builds and checks the
-// reviewed candidate, computes a tripwire token of the main checkout, and, for the git skill
-// (decision D14), checks the real index and a new commit against a reviewed candidate
+// reviewed candidate, computes a tripwire token of the main checkout, and, for cook's
+// commits and the git skill (decision D14), checks the real index and a new commit against a reviewed candidate
 // (`staged-check`). It never stages, commits or changes a branch. `worktree-remove` deletes one of
 // cook's worktrees without following links, and `remote-url` shows the URLs of a remote to the git
 // skill without a credential. Layout, for a task folder
@@ -890,7 +890,7 @@ function indexDiff(worktree, tree) {
 }
 
 // Checks the real index of a worktree, and then a new commit, against a pinned change (base B, tree
-// T) on branch BR: a reviewed cook candidate for the git skill's commit (D14), or the
+// T) on branch BR: a reviewed candidate for cook's commit (D14), or the
 // index tree the owner approved for another commit. `expect` is the stage:
 //   base       HEAD is B on BR and nothing is staged (the index tree is B's tree);
 //   candidate  HEAD is B on BR and the full tree of the index (`git write-tree`) is T;
