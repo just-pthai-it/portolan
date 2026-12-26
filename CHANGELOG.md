@@ -66,6 +66,16 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Closing a dialog** decides nothing: the question stays open, and Claude asks again after your next message. If you set Claude Code to close idle questions, a dialog that closes that way is no answer, and Claude waits.
 - **End-of-run findings.** The dialog lists the findings; you can follow all of cook's recommendations at once or answer item by item. Filing in an external tracker still needs its own yes.
 
+### Changed (cook: failures that were already there)
+
+- **What changes for you.** A required check that already failed before cook changed anything no longer uses up fix rounds or keeps finished work from being committed, unless your plan needs that check or the failure keeps the rest of it from running: then cook stops and tells you. A failure your plan is meant to fix gets its fix rounds as before. The check, and the run, are still reported as FAIL, with the reason.
+- **How cook knows.** Only when such a failure comes up, cook runs that one check in a temporary copy of the base, with the setup commands you approved, and removes the copy. The same failure there means that it was there before; anything else counts as new and is handled as before.
+- **Cards.** The setup card now says that such a failure holds back no commit and that cook may use a temporary copy. Pushing that work still needs your yes, and the push card names the failures.
+
+### Fixed (removing a cook worktree on Windows)
+
+- **What changes for you.** Cleaning up a cook worktree could delete files outside it: when the worktree held a junction, such as a `node_modules` linked to your main checkout, `git worktree remove` also deleted the files behind it. Cleanup now removes only the link. It still stops on uncommitted work and on a locked worktree. A worktree that cook did not make is left for you to remove, with the reason.
+
 ### Changed (cook phase by phase; #10)
 
 - **What changes for you.** Cook now builds, checks, reviews and commits one phase of your plan at a time, on its own local branch. After the last phase, the test and review gates judge the whole change before the last commit. A phase's commit does not mean that the plan passed.
