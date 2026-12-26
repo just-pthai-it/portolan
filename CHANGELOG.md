@@ -91,7 +91,11 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 
 ### Changed (smaller reads; #18)
 
-- **What changes for you.** Portolan's agents load less text, so a run uses fewer tokens and leaves more room for your project. Each agent gets only its own report format, and a cook run no longer loads the text for pushes, pull requests, merges and releases. The formats and the rules are the same.
+- **What changes for you.** Portolan's agents load less text, so a run uses fewer tokens and leaves more room for your project. Each agent gets only its own report format, and a cook run no longer loads the text for pushes, pull requests, merges and releases. The formats are the same.
+
+### Fixed (checks before a commit or push; #18)
+
+- **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.
 
 ### Added (saved reports; #6)
 
