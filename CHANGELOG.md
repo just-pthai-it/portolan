@@ -9,7 +9,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **What changes for you.** Installing the plugin adds four hooks: session-start gives the lead its core rules, subagent-start gives Portolan workers theirs, scout-block adds a heads-up when a search reaches into heavy folders such as `node_modules`, and privacy-block, once you turn it on, asks before a Read or Grep aimed at a secret file.
 - **Switches.** Turn each hook on or off in the plugin's options (`/plugin configure portolan`). privacy-block is off until you turn it on; the other three are on.
 - **Without Node.** Claude Code blocks every Read and Grep while the plugin is enabled, even if you never turned privacy-block on.
-- **Secret files.** Portolan's workers are told not to read files that hold secrets, beyond the names of their variables, unless their brief says that you allowed that file. This is an instruction that comes with subagent-start, not a block.
+- **Secret files.** Claude and Portolan's workers are told not to read files that hold secrets, beyond the names of their variables, unless you allowed that file. These are instructions that come with session-start and subagent-start, not a block.
 - **Requires** Claude Code 2.1.295 or later and Node 20.18.0 or later.
 - **Git approvals.** The git skill now asks for your yes to stage and to commit with a card that lists what will be staged or committed and asks one question.
 

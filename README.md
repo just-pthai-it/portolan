@@ -40,9 +40,9 @@ Say you want to export orders as CSV. You need a git repository with at least on
 
 1. **Work out what you want.** Type `/portolan:brainstorm-features export orders as CSV`. Claude asks one question at a time and writes down what you decide. Skip this when you already know.
 2. **Get a plan.** After step 1, type the `/portolan:plan` command that Claude suggests; if you skipped it, type `/portolan:plan order-export`. Claude asks what is still open, then writes a plan in phases into a folder such as `plans/261226-1430-order-export/`. Read it, ask for changes, and say that you approve it.
-3. **Build it.** Type `/portolan:cook` with that folder's name, here `/portolan:cook 261226-1430-order-export`. A dialog shows the branch, the phases and the setup commands; nothing is created before your yes. Then, in one separate git worktree, each phase is built, checked, reviewed by an agent that did not write it, and committed to a local branch. Before the last commit, the whole change is tested and reviewed once more.
-4. **Read the report.** It says PASS, PARTIAL (something could not run or was not built) or FAIL, with the evidence and where the code is. Your own checkout stays on its branch.
-5. **Publish it.** Say "push the cook branch and open a pull request". Claude asks for your yes before each step. The pull request needs the `gh` CLI, signed in.
+3. **Build it.** Type `/portolan:cook` with that folder's name, here `/portolan:cook 261226-1430-order-export`. A dialog shows the branch, the phases and the setup commands; nothing is created before your yes. Then, in one separate git worktree, each phase is built, checked, reviewed by an agent that did not write it, and committed to a local branch. The last commit comes only after the whole change is tested and reviewed. On the way, Claude Code may ask for permission to run commands, and cook stops for you when it needs a decision, for example on a security finding.
+4. **Read the report.** It says PASS, PARTIAL (something could not run or was not built) or FAIL, with the evidence, and names the branch and the folder with the code, so you can try it there. Your own checkout stays on its branch.
+5. **Publish it.** Say "push the cook branch and open a pull request". Claude asks for your yes before each step. The pull request needs the `gh` CLI, signed in. Later, say "merge the pull request" and "clean up the cook worktree".
 
 If a run stops, type the same `/portolan:cook` command again: it goes on after the last commit.
 
@@ -86,7 +86,7 @@ Only `cook` has to be typed by you. Claude can also start the others when they f
 
 These are instructions that Claude follows, not a sandbox. Good to know:
 
-- Portolan's agents, not your main session, are told not to read files that hold secrets, such as `.env`, beyond the names of their variables, unless you allow it. For a prompt when `Read` or `Grep` targets such a file by name, turn on privacy-block below; it has gaps.
+- Claude and Portolan's agents are told not to read files that hold secrets, such as `.env`, beyond the names of their variables, unless you allow it. For a prompt when `Read` or `Grep` targets such a file by name, turn on privacy-block below; it has gaps.
 - `/portolan:git` stops when a remote URL holds a password. It does not notice a token inside a plain path or used as the SSH user name.
 - Notes are plain text files under `.portolan/`, not encrypted, and exist only there: deleting that folder loses them.
 
