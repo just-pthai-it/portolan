@@ -34,7 +34,7 @@ Ideas from other skill packs may inform the design. Never copy their text, and n
 
 ## Workflow
 
-Brainstorm, then plan (written by a strong model and reviewed independently), then owner approval, then one builder per task, each followed by a spec review and a quality review, with one commit per task. Then push and open a PR, only with the owner's yes, then a review of the whole PR, then fixes, then manual smoke with cleanup. Merge only when the owner asks. Release only when the owner asks.
+Brainstorm, then plan (written by a strong model and reviewed independently), then owner approval, then one builder per task, each followed by a spec review and a quality review, with one commit per task. Then a review of the whole branch, fixes, and manual smoke with cleanup, all before anything is pushed. Then push once and open the PR, only with the owner's yes, so that CI runs once; the changelog carries the expected PR number. Merge only when the owner asks. Release only when the owner asks.
 
 When review makes a fix grow and a simpler option is worth checking, raise that option early, say what is unverified, and propose a small, safe test before widening the fix. Prefer a local synthetic test you can run; ask the owner to try only when their part is needed. This never relaxes a safety or approval gate, and unverified never means recommended.
 
@@ -59,7 +59,7 @@ CI runs the tests and the check on ubuntu, windows and macos with Node 20.18.0 a
 
 ## Changelog
 
-The root `CHANGELOG.md` holds `[Unreleased]` and an index of released months. Released versions live in `docs/changelog/YYYY-MM.md`. Entries use `### Added|Changed|Fixed|Removed (<theme>; #PR)`, one per theme, public-safe. Add the PR number once the PR exists. Details are in `docs/changelog/README.md`.
+The root `CHANGELOG.md` holds `[Unreleased]` and an index of released months. Released versions live in `docs/changelog/YYYY-MM.md`. Entries use `### Added|Changed|Fixed|Removed (<theme>; #PR)`, one per theme, public-safe. Use the expected PR number, and correct it if the PR gets another. Details are in `docs/changelog/README.md`.
 
 ## Smoke
 

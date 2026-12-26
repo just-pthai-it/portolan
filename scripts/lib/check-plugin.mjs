@@ -63,8 +63,7 @@ const REQUIRED_SKILLS = {
   git: {},
   docs: {},
   research: { fields: { context: "fork", agent: "general-purpose" } },
-  "brainstorm-features": {},
-  "brainstorm-technical": {},
+  brainstorm: {},
   note: {},
 };
 
