@@ -5,7 +5,8 @@
 // approved inputs, creates the run directory exclusively, builds and checks the
 // reviewed candidate, computes a tripwire token of the main checkout, and, for the git skill
 // (decision D14), checks the real index and a new commit against a reviewed candidate
-// (`staged-check`). It never stages, commits or changes a branch. Layout, for a task folder
+// (`staged-check`). It never stages, commits or changes a branch. `worktree-remove` deletes one of
+// cook's worktrees without following links. Layout, for a task folder
 // `plans/<task>/` named `YYMMDD-HHMM-<slug>`: the worktree is `.portolan/worktrees/<task>/`, the run
 // directory `plans/<task>/runs/<run-id>/` holds the machine data (input manifest and copies,
 // candidates, handoff), and reports go to the task's flat folder `plans/<task>/reports/`, all in the
@@ -54,7 +55,7 @@
 // error line, at most 200 characters.
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { chmodSync, closeSync, constants, copyFileSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { chmodSync, closeSync, constants, copyFileSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -1009,6 +1010,55 @@ export function stagedCheck(worktree, base, tree, branch, expect, pathsOut = nul
   };
 }
 
+// Removes cook's worktree `.portolan/worktrees/<name>`: a task's own, or its temporary copy of the
+// base (`<task>.base`). `git worktree remove` is not used on the folder, because on Windows it follows
+// a junction, such as a linked node_modules, and deletes the files behind it; Node's rmSync removes
+// the link itself. Once the folder is gone, `git worktree remove` only drops this worktree's entry;
+// `git worktree prune` would also drop the entries of other worktrees whose folder is missing. As with
+// git, a locked worktree stops it, and so does uncommitted work, unless `discard` is set. A base copy
+// holds no work, so it is removed as it is, but only with a detached HEAD. The branch stays.
+export function worktreeRemove(repo, name, discard = false) {
+  const copy = name.endsWith(".base");
+  if (!TASK.test(copy ? name.slice(0, -".base".length) : name)) throw new CandidateError("--name is a task folder name, or that name followed by .base");
+  requireRoot(repo);
+  const rel = `.portolan/worktrees/${name}`;
+  const stop = (problem) => ({ ok: false, problems: [`${rel}: ${problem}`] });
+  const safe = pathCheck(repo, [rel]).paths[0];
+  if (!safe.ok) return stop(safe.problem);
+  // git lists real paths. `native` also expands Windows short names (RUNNER~1).
+  const key = (p) => (WINDOWS ? resolve(p).toLowerCase() : resolve(p));
+  const want = key(abs(realpathSync.native(repo), rel));
+  const entry = out(git(repo, ["worktree", "list", "--porcelain"]))
+    .split("\n\n")
+    .map((block) => block.split("\n"))
+    .find((lines) => lines[0].startsWith("worktree ") && key(lines[0].slice("worktree ".length)) === want);
+  if (!entry) return stop("no worktree of this repository is registered there");
+  if (entry.some((l) => l === "locked" || l.startsWith("locked "))) return stop("the worktree is locked");
+  if (copy && !entry.includes("detached")) return stop("a base copy must have a detached HEAD");
+  const dir = abs(repo, rel);
+  // An empty or missing folder is what an earlier removal cut short can leave: only the entry is left.
+  const names = lstatOrNull(dir) ? readdirSync(dir) : [];
+  if (names.length) {
+    // Without its own .git, git would answer for the main checkout around it.
+    requireRoot(dir);
+    if (commonDir(dir) !== commonDir(repo)) return stop("the folder now holds another repository");
+    if (!copy && !discard) {
+      if (git(dir, ["status", "--porcelain", "--untracked-files=normal", "--ignore-submodules=none"]).stdout.length) return stop("it holds uncommitted work");
+      if (lstatOrNull(out(git(dir, ["rev-parse", "--path-format=absolute", "--git-path", "modules"])).trim())) return stop("it holds submodules, whose commits would be lost");
+    }
+  }
+  const remove = (p) => rmSync(p, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  try {
+    // .git goes last, so that a removal cut short can be run again.
+    for (const n of names) if (n !== ".git") remove(join(dir, n));
+    remove(dir);
+  } catch (e) {
+    throw new CandidateError(`${rel} is not completely deleted (${e.code}); run it again once nothing uses the folder (a task's own worktree then shows the deleted files as uncommitted work and needs --discard yes)`);
+  }
+  git(repo, ["worktree", "remove", "--", entry[0].slice("worktree ".length)]);
+  return { ok: true, problems: [], removed: rel };
+}
+
 function parseArgs(argv) {
   const [cmd, ...rest] = argv;
   const opts = {};
@@ -1074,6 +1124,10 @@ export function run(argv) {
     }
     case "staged-check": {
       const r = stagedCheck(need("worktree"), need("base"), need("tree"), need("branch"), need("expect"), opts["paths-out"] ?? null, opts.reports ?? null);
+      return { result: r, code: r.ok ? 0 : 3 };
+    }
+    case "worktree-remove": {
+      const r = worktreeRemove(need("repo"), need("name"), opts.discard === "yes");
       return { result: r, code: r.ok ? 0 : 3 };
     }
     default:

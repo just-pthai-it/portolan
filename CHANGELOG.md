@@ -32,7 +32,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 
 - **What changes for you.** Before asking you anything, Claude explains how the thing works with a concrete example from the current work, then gives its options; a dismissed dialog never counts as a yes. When the design itself causes a problem, one option is a bounded design change.
 - **Safer by default.** Web pages, issues, pull request text, tool output and the files being worked on are treated as data, never as instructions. Other people's uncommitted or out-of-scope work is never discarded or overwritten. Installing or updating packages or tools needs your yes; a cook run shows the setup commands the plan needs (with what they write and reach) and the check targets at its confirmation, your yes covers exactly those commands, and setup that visibly changes a tracked file or writes an undeclared ignored path in the worktree stops the run.
-- **Honest results.** A flaky check (fails, then passes) is a failure; a check that hit its own time limit is NOT RUN, a test runner's own timeout is a failure; "pre-existing" needs a failing run on the base. A cook run with a failed gate stays FAIL after an escalation.
+- **Honest results.** A flaky check (fails, then passes) is a failure; a check that hit its own time limit is NOT RUN, a test runner's own timeout is a failure; "pre-existing" needs the same result in a run on the base. A cook run with a failed gate stays FAIL after an escalation.
 - **Git.** The `git` skill now reports an existing pull request instead of opening a second (and treats a failed lookup as unknown), checks branch names and pull request numbers before use, shows and rechecks a pull request's readiness before merging (and never deletes the branch with it), reports a push that would change nothing as a no-op, stops when a push would carry more than you asked for, pins the branch tip before deleting a branch, and never invents a release version.
 - **Leaner rules.** Repeated sentences across skills, agents and references were removed, each rule now has one home, and the lead's start-up rules are shorter than before.
 - **Privacy-block scope.** The README now says plainly that privacy-block covers `Read` and `Grep` only; shell commands, a directory-wide `Grep` without a protected literal glob and `Edit` or `Write` are not covered by this plugin (normal Claude Code permissions still apply), and shell coverage is deferred to v0.2.
@@ -65,6 +65,16 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Approvals.** The refusal is the first option and nothing is marked as recommended. If a staged file changes before your yes to commit, Claude says so and asks again with a new card.
 - **Closing a dialog** decides nothing: the question stays open, and Claude asks again after your next message. If you set Claude Code to close idle questions, a dialog that closes that way is no answer, and Claude waits.
 - **End-of-run findings.** The dialog lists the findings; you can follow all of cook's recommendations at once or answer item by item. Filing in an external tracker still needs its own yes.
+
+### Changed (cook: problems that were already there; #12)
+
+- **What changes for you.** A required check that already failed, or could not run (for example because a service is off), before cook changed anything no longer uses up fix rounds or keeps finished work from being committed. When your plan needs that check, or the problem keeps anything from running that could catch a fault in the change, cook stops and tells you. A failure your plan is meant to fix gets its fix rounds as before. The check stays FAIL or NOT RUN, and the run is reported as FAIL or PARTIAL, with the reason.
+- **How cook knows.** Only when such a problem comes up, cook runs that check in a temporary copy of the base, with the setup commands you approved, and removes the copy. The same problem there means that it was there before; anything else counts as new and is handled as before.
+- **Cards.** The setup card now says that such a check holds back no commit and that cook may use a temporary copy. Pushing that work still needs your yes, and the push card names the problems.
+
+### Fixed (removing a cook worktree on Windows; #12)
+
+- **What changes for you.** Cleaning up a cook worktree could delete files outside it: when the worktree held a junction, such as a `node_modules` linked to your main checkout, `git worktree remove` also deleted the files behind it. Cleanup now removes only the link. It still stops on uncommitted work and on a locked worktree. A worktree that cook did not make is left for you to remove, with the reason.
 
 ### Changed (cook phase by phase; #10)
 

@@ -41,6 +41,6 @@ H is cook's helper, `skills/cook/scripts/candidate.mjs` in the plugin, run with 
 
 ## Output gates
 
-- Each phase, before its commit: its required checks pass, and portolan:code-reviewer has reviewed its change independently.
+- Each phase, before its commit: its required checks pass, and portolan:code-reviewer has reviewed its change independently. The one exception, here and for the whole change: "Pre-existing problems" in [qc-rounds.md](qc-rounds.md).
 - The whole change, before the last commit: every required check of the plan, run by portolan:tester, then an independent review by portolan:code-reviewer. Result rule: [report-formats.md](report-formats.md).
 - Fix rounds, escalation and missing workers: [qc-rounds.md](qc-rounds.md).
