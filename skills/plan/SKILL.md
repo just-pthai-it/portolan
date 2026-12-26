@@ -11,18 +11,18 @@ Two roles use this skill: the lead (the main session) and `portolan:planner`. Fo
 ## Inputs
 
 - `$ARGUMENTS`: a topic in kebab-case, such as `order-export`, or the name of an existing task folder, such as `261221-1430-order-export` (a brainstorm may have created it). The lead asks the owner if it is missing, and asks instead of choosing when a topic matches more than one task folder.
-- An approved decision record or feature request.
+- An approved decision record or feature request, and the task's `decisions.md` when a brainstorm wrote one.
 - Optional: a scout report.
 
 ## If you are the lead
 
-1. Read the decision record or request; with neither, ask the owner. If a non-trivial change has no decision record, suggest writing one first with the [decision record template](${CLAUDE_PLUGIN_ROOT}/skills/plan/references/decision-record-template.md), saved under the target repository's convention or `docs/decisions/`.
+1. Read the task folder's `decisions.md` first, if there is one, and do not ask again what it settles. Then read the decision record or request; with none of these, ask the owner. If a non-trivial change has neither `decisions.md` nor a decision record, suggest writing a decision record first with the [decision record template](${CLAUDE_PLUGIN_ROOT}/skills/plan/references/decision-record-template.md), saved under the target repository's convention or `docs/decisions/`.
 2. Check the input gates in `${CLAUDE_PLUGIN_ROOT}/references/gates.md`. List what the plan needs that the inputs do not answer: requirements, acceptance criteria, contracts, designs, approvals.
 3. Run the Q&A with the owner in the format in `${CLAUDE_PLUGIN_ROOT}/references/owner-questions.md`. Never answer a question yourself. Where the project has no clear structure and the choice has lasting effect, explain the options with their cost, recommend one along clean-architecture lines scaled to the work, and let the owner choose once before the plan is final; an existing repository convention is the default, and small reversible choices need no question. A gate input that stays missing becomes a "pending gap" row in the plan's Inputs table, not an open question, and blocks only the phases that need it.
 4. Use the task's existing folder F (only a folder named `YYMMDD-HHMM-<slug>` is a task folder; an earlier `plans/<topic>/` folder never is), or name a new one from the local time now and the topic (`YYMMDD-HHMM-<topic>`; if that folder exists, ask). Create F if it does not exist. Save every report in `F/reports/` through cook's helper H = `MSYS_NO_PATHCONV=1 node "${CLAUDE_PLUGIN_ROOT}/skills/cook/scripts/candidate.mjs"` in Git Bash (`node "${CLAUDE_PLUGIN_ROOT}/skills/cook/scripts/candidate.mjs"` in PowerShell or cmd), never by writing it there yourself: write it to a new draft in `F/drafts/`, then run `H report-save --repo "<root>" --task "<task>" --run none --role "<role>" --subject "<subject>" --from "<draft>"` (this skill runs outside any cook run); it prints the saved name. On any other exit than 0, stop and tell the owner, quoting the helper's reason. Save the owner's answers this way (role `lead`, subject `owner-answers`) so the planner reads them from a file, under the name the helper printed; save a scout report you already have the same way (role `scout`, subject `code-map`), as returned (`${CLAUDE_PLUGIN_ROOT}/references/report-formats.md`). Append each step from here on to `F/reports/step-log.md`.
 5. Dispatch `portolan:planner` with a brief in the format in `${CLAUDE_PLUGIN_ROOT}/references/brief-template.md`:
    - Goal: write `F/plan.md` and one `F/phases/NN-<slug>.md` per phase, and create `F/decisions.md` if it does not exist.
-   - Files to read: the decision record, the owner-answers report, the scout report if there is one, the contracts and designs.
+   - Files to read: `F/decisions.md` if it exists, the decision record, the owner-answers report, the scout report if there is one, the contracts and designs.
    - Scope: `F/plan.md`, `F/phases/` and `F/decisions.md` only. Out of scope: all other files.
    - Verification: every section of the plan template is filled in; no placeholder remains.
    - Report format: Planner report. Worktree: none (main checkout). Base: the output of `git rev-parse HEAD`.

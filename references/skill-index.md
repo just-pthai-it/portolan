@@ -18,8 +18,7 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 | `research` | model or user | forked general-purpose subagent | Web and doc research with public-safe queries; every material claim sourced and dated. |
 | `git` | model or user | lead | Cook's local commits (checked with `staged-check`, under the yes given at cook's setup), commits of other work, push, pull request, merge, cleanup and release; each other step on the owner's yes. |
 | `docs` | model or user | lead, or `portolan:builder` in cook | Documentation a change needs, reviewed with the candidate; `init` creates a starting doc set from what the repository shows (lead, standalone). |
-| `brainstorm-features` | model or user | lead | What to build, with the owner, one question per message; ends by suggesting `plan`. |
-| `brainstorm-technical` | model or user | lead | How to build it, with the owner, one question per message; ends by suggesting `plan`. |
+| `brainstorm` | model or user | lead | What to build and, where a choice matters, how, with the owner, one question per message; ends by suggesting `plan`. |
 | `note` | model or user, only on the owner's request | lead | Save notes, issues and security items as local files under `.portolan/`; list the open ones; mark one done. |
 
 ## Agents
@@ -39,4 +38,3 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 - [owner-questions.md](owner-questions.md): the format the lead uses to ask the owner.
 - [qc-rounds.md](qc-rounds.md): the checks after every worker, fix-round counting, worker failures, sorting findings, rechecks, the end-of-run batch and the ledger.
 - [gates.md](gates.md): input and output gates, and the task folder layout.
-- [brainstorming.md](brainstorming.md): how both brainstorm skills ask, what they record, and how they end.

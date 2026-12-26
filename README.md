@@ -40,7 +40,7 @@ To update, open `/plugin` and choose **Update now**, or run `claude plugin updat
 
 Say you want to export orders as CSV. You need a git repository with at least one commit: cook builds from your last commit, not from uncommitted edits.
 
-1. **Work out what you want.** Type `/portolan:brainstorm-features export orders as CSV`. Claude asks one question at a time and writes down what you decide. Skip this when you already know.
+1. **Work out what you want.** Type `/portolan:brainstorm export orders as CSV`. Claude asks one question at a time and writes down what you decide. Skip this when you already know.
 2. **Get a plan.** After step 1, type the `/portolan:plan` command that Claude suggests; if you skipped it, type `/portolan:plan order-export`. Claude asks what is still open, then writes a plan in phases into a folder such as `plans/261226-1430-order-export/`. Read it, ask for changes, and say that you approve it.
 3. **Build it.** Type `/portolan:cook` with that folder's name, here `/portolan:cook 261226-1430-order-export`. A dialog shows the branch, the phases and the setup commands; nothing is created before your yes. Then, in one separate git worktree, each phase is built, checked, reviewed by an agent that did not write it, and committed to a local branch. The last commit comes only after the whole change is tested and reviewed. On the way, Claude Code may ask for permission to run commands, and cook stops for you when it needs a decision, for example on a security finding.
 4. **Read the report.** It says PASS, PARTIAL (something could not run or was not built) or FAIL, with the evidence, and names the branch and the folder with the code, so you can try it there. Your own checkout stays on its branch.
@@ -57,7 +57,7 @@ If a run stops, type the same `/portolan:cook` command again: it goes on after t
 | change something small | just ask Claude |
 | find the cause of a bug | `/portolan:debug` |
 | build something with several steps | `/portolan:plan`, then `/portolan:cook` |
-| clear up a vague idea first | `/portolan:brainstorm-features` for what to build, `/portolan:brainstorm-technical` for how |
+| clear up a vague idea, or how to build something | `/portolan:brainstorm` |
 | understand part of the code | `/portolan:scout` |
 | get a second opinion on a change | `/portolan:code-review` |
 | remember something for later | say "record this bug", or `/portolan:note` |
@@ -68,8 +68,7 @@ Only `cook` has to be typed by you. Claude can also start the others when they f
 
 | Skill | What it does |
 |---|---|
-| `/portolan:brainstorm-features` | Works out with you what to build, one question at a time. |
-| `/portolan:brainstorm-technical` | Works out with you how to build it, one question at a time. |
+| `/portolan:brainstorm` | Works out with you what to build and, where a choice matters, how, one question at a time. |
 | `/portolan:plan` | Asks you what is open, then writes a plan in phases. Offers an independent audit of the plan before you approve it. |
 | `/portolan:cook` | Builds an approved plan phase by phase in a worktree, with checks, reviews and local commits. |
 | `/portolan:scout` | Maps the code for one question, read-only. |

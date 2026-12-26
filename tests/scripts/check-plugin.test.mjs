@@ -402,8 +402,8 @@ test("a slice-3 skill made user-only is reported", (t) => {
 
 test("a slice-3 skill hidden from the user is reported", (t) => {
   const dir = copyRepo(t);
-  editFile(dir, "skills/brainstorm-technical/SKILL.md", "name: brainstorm-technical", "name: brainstorm-technical\nuser-invocable: false");
-  assert.ok(hasError(checkPlugin(dir), "skills/brainstorm-technical/SKILL.md: must stay user-invocable"));
+  editFile(dir, "skills/brainstorm/SKILL.md", "name: brainstorm", "name: brainstorm\nuser-invocable: false");
+  assert.ok(hasError(checkPlugin(dir), "skills/brainstorm/SKILL.md: must stay user-invocable"));
 });
 
 test("a missing required skill is reported", (t) => {
