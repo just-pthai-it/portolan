@@ -53,7 +53,6 @@ In short: privacy-block covers `Read` and `Grep` only. Bash and PowerShell comma
 It is a lexical heuristic for `Grep` and `Glob` only, and its heads-up is for Claude; you may not see it.
 
 - Folder names match in any letter case on Windows, and exactly on macOS and Linux (`Build/` is not flagged there).
-
 - Patterns starting with `!` are exclusions and are skipped.
 - Globs are not fully parsed: `{dist,src}/**` is not expanded.
 - A search without an explicit path, run from a working directory that is already inside a heavy directory, is not detected.

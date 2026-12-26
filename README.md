@@ -8,7 +8,7 @@ You pick the path. For a bigger change, you approve a plan and Portolan builds i
 
 ## Before you install
 
-- **Claude Code 2.1.295 or later.** With an older version, a privacy-block that cannot run, crashes or times out lets the read go ahead instead of blocking it. Validated with 2.1.353, which is not a compatibility promise.
+- **Claude Code 2.1.295 or later.** With an older version, a privacy-block that cannot run, crashes or times out lets the read go ahead instead of blocking it. Validated with 2.1.353 on Windows, which is not a compatibility promise; on macOS and Linux only the automated tests run.
 - **Node.js 20.18.0 or later on your PATH.** On Windows this must be a real `node.exe`, not a `.cmd` shim. Node 20 is past its end of life, so use a maintained LTS release if you can (tested with 20.18.0 and 24).
 - **Without Node, Claude Code blocks every `Read` and `Grep` call while the plugin is enabled, even if you never turned privacy-block on.** That hook needs Node to find out whether it is on, and it is set to block when it cannot run. The other hooks are simply skipped, so Portolan's rules are missing too. Install Node, or disable the plugin.
 - **Use it on projects you trust.** A project's own settings can change how hooks run ([details](docs/hooks.md#trust-assumption)).
@@ -43,6 +43,8 @@ Say you want to export orders as CSV. You need a git repository with at least on
 3. **Build it.** Type `/portolan:cook` with that folder's name, here `/portolan:cook 261226-1430-order-export`. A dialog shows the branch, the phases and the setup commands; nothing is created before your yes. Then, in one separate git worktree, each phase is built, checked, reviewed by an agent that did not write it, and committed to a local branch. The last commit comes only after the whole change is tested and reviewed. On the way, Claude Code may ask for permission to run commands, and cook stops for you when it needs a decision, for example on a security finding.
 4. **Read the report.** It says PASS, PARTIAL (something could not run or was not built) or FAIL, with the evidence, and names the branch and the folder with the code, so you can try it there. Your own checkout stays on its branch.
 5. **Publish it.** Say "push the cook branch and open a pull request". Claude asks for your yes before each step. The pull request needs the `gh` CLI, signed in. Later, say "merge the pull request" and "clean up the cook worktree".
+
+Even a small build takes a while, because several agents build, check and review it. For a tiny change, just ask Claude.
 
 If a run stops, type the same `/portolan:cook` command again: it goes on after the last commit.
 
