@@ -4,5 +4,31 @@
   "description": "Skill pack for coding agents: plan before you build, stop on missing inputs, verify with evidence, review independently, and leave decisions to the owner.",
   "author": { "name": "just-pthai-it" },
   "repository": "https://github.com/just-pthai-it/portolan",
-  "license": "MIT"
+  "license": "MIT",
+  "userConfig": {
+    "session_start": {
+      "type": "boolean",
+      "title": "Rules for the main session (session-start)",
+      "description": "Gives Claude Portolan's working rules when a session starts, resumes, is cleared or is compacted.",
+      "default": true
+    },
+    "subagent_start": {
+      "type": "boolean",
+      "title": "Rules for Portolan's agents (subagent-start)",
+      "description": "Gives Portolan's own agents their working rules. Other agents are not affected.",
+      "default": true
+    },
+    "scout_block": {
+      "type": "boolean",
+      "title": "Heads-up for heavy folders (scout-block)",
+      "description": "Tells Claude when a Grep or Glob search goes into a folder such as node_modules or dist. It never blocks.",
+      "default": true
+    },
+    "privacy_block": {
+      "type": "boolean",
+      "title": "Ask before reading secret files (privacy-block)",
+      "description": "Asks you before Claude uses Read or Grep on a file that looks secret by its name, such as .env or a private key. A confirmation step, not a security boundary: shell commands, file writes and most searches over a whole folder are not covered.",
+      "default": false
+    }
+  }
 }

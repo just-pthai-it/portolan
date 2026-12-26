@@ -30,8 +30,8 @@ test("session-start still emits the core on malformed stdin", () => {
   assert.equal(r.json?.hookSpecificOutput?.additionalContext, readCore("lead"));
 });
 
-test("session-start disabled by config emits nothing", () => {
-  const r = runHook(sessionStart, { stdin: sessionInput, config: '{"hooks":{"session-start":false}}' });
+test("session-start turned off emits nothing", () => {
+  const r = runHook(sessionStart, { stdin: sessionInput, env: { CLAUDE_PLUGIN_OPTION_SESSION_START: "false" } });
   assert.equal(r.code, 0);
   assert.equal(r.stdout, "");
 });
@@ -45,8 +45,8 @@ test("subagent-start emits the worker core within its ceiling", () => {
   assert.ok(context.length <= CEILINGS.worker, `${context.length} > ${CEILINGS.worker}`);
 });
 
-test("subagent-start disabled by config emits nothing", () => {
-  const r = runHook(subagentStart, { stdin: subagentInput, config: '{"hooks":{"subagent-start":false}}' });
+test("subagent-start turned off emits nothing", () => {
+  const r = runHook(subagentStart, { stdin: subagentInput, env: { CLAUDE_PLUGIN_OPTION_SUBAGENT_START: "false" } });
   assert.equal(r.code, 0);
   assert.equal(r.stdout, "");
 });

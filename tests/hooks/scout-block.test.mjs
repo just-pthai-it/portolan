@@ -75,10 +75,10 @@ test("tool_input null: exit 0, no stdout", () => {
   assertNoOutput(runHook(hook, { stdin: input("Glob", null) }));
 });
 
-test("disabled: no output", () => {
-  assertNoOutput(runHook(hook, { stdin: input("Glob", { pattern: "node_modules/**" }), config: '{"hooks":{"scout-block":false}}' }));
-});
-
-test("disabled with malformed input: exit 0, no output", () => {
-  assertNoOutput(runHook(hook, { stdin: "{bad", config: '{"hooks":{"scout-block":false}}' }));
+test("turned off: no output, also with malformed input", () => {
+  const env = { CLAUDE_PLUGIN_OPTION_SCOUT_BLOCK: "false" };
+  assertNoOutput(runHook(hook, { stdin: input("Glob", { pattern: "node_modules/**" }), env }));
+  const malformed = runHook(hook, { stdin: "{bad", env });
+  assertNoOutput(malformed);
+  assert.equal(malformed.stderr, "");
 });
