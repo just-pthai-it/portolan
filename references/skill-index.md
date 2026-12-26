@@ -11,9 +11,10 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 | `plan` | model or user | lead, then `portolan:planner` | Owner Q&A, then a phased plan in a task folder `plans/<YYMMDD-HHMM-slug>/`. |
 | `scout` | model or user | forked Explore subagent | Read-only code map for a question. |
 | `cook` | user only (`/portolan:cook`) | lead | Build an approved plan phase by phase in a worktree, with a reviewed local commit per phase and the test and review gates on the whole change before the last one; continue a stopped run. |
+| `build` | model or user | lead for small direct work; preloaded by `portolan:builder` | How code and tests are written; for the lead, also how small direct work is done. |
 | `test` | model or user | `portolan:tester`, or the lead | Run required checks; PASS, FAIL or NOT RUN with evidence. |
 | `code-review` | model or user | `portolan:code-reviewer` | Independent review with findings by severity. |
-| `fix` | model or user | `portolan:builder`, or the lead for a small fix | Scoped fixes for listed failures and findings. |
+| `fix` | model or user | `portolan:builder`, or the lead for a small list | Scoped fixes for listed failures and findings. |
 | `debug` | model or user | lead inline, or `portolan:debugger` | Root cause from evidence before changing code. |
 | `research` | model or user | forked general-purpose subagent | Web and doc research with public-safe queries; every material claim sourced and dated. |
 | `git` | model or user | lead | Commits of work outside cook, push, pull request, merge, cleanup and release, each step on the owner's yes. Cook's own commits follow `skills/cook/references/commit.md`. |
@@ -26,7 +27,7 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 | Agent | Preloads | Tools | Role |
 |---|---|---|---|
 | `portolan:planner` | `portolan:plan` | Read, Grep, Glob, Write, Edit, Bash, Skill | Writes the plan; never commits it. |
-| `portolan:builder` | none | inherited, without Agent | Implements the brief's scope in cook's worktree; fixes with `portolan:fix`. |
+| `portolan:builder` | `portolan:build` | inherited, without Agent | Implements the brief's scope in cook's worktree; fixes with `portolan:fix`. |
 | `portolan:tester` | `portolan:test` | inherited | Runs checks; never edits tests or source (behavioral rule). |
 | `portolan:code-reviewer` | `portolan:code-review` | Read, Grep, Glob | Independent review, and the optional plan audit; never the author. |
 | `portolan:debugger` | `portolan:debug` | inherited | Root cause for larger bugs. |

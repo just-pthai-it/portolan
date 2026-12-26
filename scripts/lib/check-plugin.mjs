@@ -58,6 +58,7 @@ const REQUIRED_SKILLS = {
   cook: { fields: { "disable-model-invocation": "true" }, userOnly: true },
   test: {},
   "code-review": {},
+  build: {},
   fix: {},
   debug: {},
   git: {},
@@ -72,7 +73,7 @@ const REQUIRED_SKILLS = {
 // `disallowedTools`, when given, is the exact set removed from the inherited tools, with no `tools`.
 const REQUIRED_AGENTS = {
   planner: { skills: ["plan"] },
-  builder: { skills: [], disallowedTools: ["Agent"] },
+  builder: { skills: ["build"], disallowedTools: ["Agent"] },
   tester: { skills: ["test"] },
   "code-reviewer": { skills: ["code-review"], tools: ["Read", "Grep", "Glob"] },
   debugger: { skills: ["debug"] },

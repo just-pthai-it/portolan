@@ -54,7 +54,7 @@ If a run stops, type the same `/portolan:cook` command again: it goes on after t
 
 | You want to | Use |
 |---|---|
-| change something small | just ask Claude |
+| change something small | just ask Claude, or `/portolan:build` |
 | find the cause of a bug | `/portolan:debug` |
 | build something with several steps | `/portolan:plan`, then `/portolan:cook` |
 | clear up a vague idea, or how to build something | `/portolan:brainstorm` |
@@ -71,6 +71,7 @@ Only `cook` has to be typed by you. Claude can also start the others when they f
 | `/portolan:brainstorm` | Works out with you what to build and, where a choice matters, how, one question at a time. |
 | `/portolan:plan` | Asks you what is open, then writes a plan in phases. Offers an independent audit of the plan before you approve it. |
 | `/portolan:cook` | Builds an approved plan phase by phase in a worktree, with checks, reviews and local commits. |
+| `/portolan:build` | Makes a small, clear change directly, with its tests, and says what was checked and what was not. |
 | `/portolan:scout` | Maps the code for one question, read-only. |
 | `/portolan:research` | Looks things up on the web and in documentation; every material claim has a source and a date, and queries carry no private names or paths. |
 | `/portolan:test` | Runs the required checks: PASS, FAIL or NOT RUN, with the output. |

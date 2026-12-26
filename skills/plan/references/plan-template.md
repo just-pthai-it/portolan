@@ -86,7 +86,7 @@ Plan: [plan.md](../plan.md). Owned files, dependencies and parallel group: the p
 - Docs: <documentation this phase changes, in the repository's conventions (it is reviewed with the code), or "none">
 - Steps: <numbered, concrete>
 - Covers: <AC ids>
-- Required checks: <exact commands (tests, lint, build) and expected result; they must pass before any later phase exists>
+- Required checks: <exact commands (tests, lint, build) and expected result; they must pass before any later phase exists, so name a test command only when it has tests to run by then>
 - Generated outputs: <paths the checks write, or "none"; a file git then shows as new or changed makes the result stale>
 - Needs approval: <destructive migration, breaking API change or other irreversible change named exactly, with its recovery path (backup or rollback), or "none">
 ```

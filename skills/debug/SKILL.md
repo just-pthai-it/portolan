@@ -25,7 +25,7 @@ At any point, if the evidence shows signs of ongoing harm (data loss, corruption
 2. Reproduce it. If it does not reproduce, report what you tried and stop; do not guess a fix.
 3. Narrow it down one hypothesis at a time. For each, run a command or read the specific file:line that confirms or rules it out, and record the result. Look at the stack trace locations and at recent changes in the area (`git log -p -- <path>`, `git diff`).
 4. Name the root cause with its evidence: file:line and the mechanism. Say whether it is confirmed or still a hypothesis.
-5. Fix only when your scope allows it (the debugger's brief, or the lead's agreed scope): the smallest change, plus a test that fails before the fix and passes after it when the project has tests. When the fix needs a change outside that scope, report the root cause and a proposed fix instead.
+5. Fix only when your scope allows it (the debugger's brief, or the lead's agreed scope): the smallest change, plus a test that fails before the fix because of the bug itself (a load error, or a run in which no test executed, does not count) and passes after it, when the project has tests. When the fix needs a change outside that scope, report the root cause and a proposed fix instead.
 6. Verify: re-run the reproduction and the relevant checks.
 7. Cook never dispatches the debugger. If you changed files in a cook worktree, say so in your report: cook treats any change as a new candidate, which is checked and reviewed again.
 
