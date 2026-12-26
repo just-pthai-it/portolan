@@ -121,7 +121,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Structure.** When your project has no clear structure and the choice has lasting effect, planning asks you once, with options and a recommendation. The builder follows your repository's coding standards.
 - **Agent models.** By default the planner now asks for Opus and the other agents for Sonnet at medium effort, instead of using your session's model. Ask for another when you want one.
 
-### Added (notes)
+### Added (notes; #14)
 
 - **What changes for you.** Say "record this bug", or type `/portolan:note`, to save a note, an issue or a security item as a file under `.portolan/` in your main checkout. Ask for the list of open items, and say when one is done. Claude never saves one unasked.
 - **Security items.** The general list shows only how many are open. The files are plain text, not encrypted; Claude is told to keep secret values out of them.
