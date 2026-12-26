@@ -2,7 +2,7 @@
 // PreToolUse (Read|Grep): ask before reading a protected secret file (decision D3).
 // Always "ask", in every permission mode (owner's decision). Registered with onFailure: "block".
 //
-// Order of checks (documented in the README):
+// Order of checks (documented in docs/hooks.md):
 //   1. The switch first. Unless the user turned privacy-block on, exit 0 with no output, even when
 //      the input is malformed. stdin is still drained so the writer never sees a broken pipe.
 //   2. Read and parse stdin. Unreadable or malformed stdin: exit 1 (fail closed).

@@ -4,12 +4,12 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 
 ## [Unreleased]
 
-### Added (hooks and core texts; #1, #13)
+### Added (hooks and core texts; #1, #13, #15)
 
 - **What changes for you.** Installing the plugin adds four hooks: session-start gives the lead its core rules, subagent-start gives Portolan workers theirs, scout-block adds a heads-up when a search reaches into heavy folders such as `node_modules`, and privacy-block, once you turn it on, asks before a Read or Grep aimed at a secret file.
 - **Switches.** Turn each hook on or off in the plugin's options (`/plugin configure portolan`). privacy-block is off until you turn it on; the other three are on.
 - **Without Node.** Claude Code blocks every Read and Grep while the plugin is enabled, even if you never turned privacy-block on.
-- **Secret files.** Portolan's workers are told not to read files that hold secrets, beyond the names of their variables, unless their brief says that you allowed that file. This is an instruction that comes with subagent-start, not a block.
+- **Secret files.** Claude and Portolan's workers are told not to read files that hold secrets, beyond the names of their variables, unless you allowed that file. These are instructions that come with session-start and subagent-start, not a block.
 - **Requires** Claude Code 2.1.295 or later and Node 20.18.0 or later.
 - **Git approvals.** The git skill now asks for your yes to stage and to commit with a card that lists what will be staged or committed and asks one question.
 
@@ -37,7 +37,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Honest results.** A flaky check (fails, then passes) is a failure; a check that hit its own time limit is NOT RUN, a test runner's own timeout is a failure; "pre-existing" needs the same result in a run on the base. A cook run with a failed gate stays FAIL after an escalation.
 - **Git.** The `git` skill now reports an existing pull request instead of opening a second (and treats a failed lookup as unknown), checks branch names and pull request numbers before use, shows and rechecks a pull request's readiness before merging (and never deletes the branch with it), reports a push that would change nothing as a no-op, stops when a push would carry more than you asked for, pins the branch tip before deleting a branch, and never invents a release version.
 - **Leaner rules.** Repeated sentences across skills, agents and references were removed, each rule now has one home, and the lead's start-up rules are shorter than before.
-- **Privacy-block scope.** The README now says plainly that privacy-block covers `Read` and `Grep` only; shell commands, a directory-wide `Grep` without a protected literal glob and `Edit` or `Write` are not covered by this plugin (normal Claude Code permissions still apply), and shell coverage is deferred to v0.2.
+- **Privacy-block scope.** `docs/hooks.md` says plainly that privacy-block covers `Read` and `Grep` only; shell commands, a directory-wide `Grep` without a protected literal glob and `Edit` or `Write` are not covered by this plugin (normal Claude Code permissions still apply), and shell coverage is deferred to v0.2.
 
 - **Questions.** Independent owner questions may be asked together; brainstorming still asks one at a time.
 - **Missing inputs.** A check that lacks a package, tool, service, credential or input is NOT RUN, not FAIL.
@@ -126,6 +126,10 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **What changes for you.** Say "record this bug", or type `/portolan:note`, to save a note, an issue or a security item as a file under `.portolan/` in your main checkout. Ask for the list of open items, and say when one is done. Claude never saves one unasked.
 - **Security items.** The general list shows only how many are open. The files are plain text, not encrypted; Claude is told to keep secret values out of them.
 - **Cook.** A note never accepts, closes or changes a finding of a cook run.
+
+### Changed (README; #15)
+
+- **What changes for you.** The README now starts with installing, a quick start from idea to pull request, and which skill to use when. The details moved to `docs/cook.md` and `docs/hooks.md`.
 
 ### Fixed (cook helper on Windows; #7)
 
