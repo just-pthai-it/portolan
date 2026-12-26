@@ -18,9 +18,9 @@ How a check's outcome counts:
 - Every FAIL and NOT RUN carries one cause: `environment` (a missing or broken prerequisite, such as a tool, service, credential, network access or setup), `code` (the code under test), `test` (the check itself is wrong) or `unknown`. Flaky and pre-existing are evidence written next to the cause, never results or causes of their own. A cause never changes the result.
 - A check that fails and then passes on a rerun is FAIL (flaky). Every attempt is reported. The one exception is the rerun after the owner repaired the environment ("Environment failures" in [qc-rounds.md](qc-rounds.md)).
 - A wait limit you set yourself that runs out makes the check NOT RUN (timed out), unless a failure was already seen; a test runner's own per-test timeout is a FAIL.
-- A check that cannot run because something it needs is missing (a package, tool, service, credential or input) is NOT RUN, cause `environment`, naming what it needs, even when the attempt exits non-zero (such as a module-not-found error); never FAIL, and nothing is installed, mocked, stubbed or skipped around it to make it run. It goes to the owner or the environment, never to a builder. A refused access and a stale or invalid report are NOT RUN too. A real assertion failure stays FAIL, whatever its cause; qc-rounds.md says who handles it. A runner skip caused by a missing input, and a tool that left no readable result, are also NOT RUN. A different check never stands in for one that could not run.
+- A check that cannot run because something it needs is missing (a package, tool, service, credential or input) is NOT RUN, cause `environment`, naming what it needs, even when the attempt exits non-zero (such as a module-not-found error); never FAIL, and nothing is installed, mocked, stubbed or skipped around it to make it run. It never goes to a builder; qc-rounds.md says when it goes to the owner. A refused access and a stale or invalid report are NOT RUN too. A real assertion failure stays FAIL, whatever its cause; qc-rounds.md says who handles it. A runner skip caused by a missing input, and a tool that left no readable result, are also NOT RUN. A different check never stands in for one that could not run.
 - A NOT RUN that the lead decides itself (a stale or invalid report, a missing worker, its own wait limit, a check target not confirmed) has no tester row: the lead gives its cause where it records it, `environment` when a worker, an access, a prerequisite or a confirmation is missing, otherwise `unknown`.
-- "Pre-existing failures" in [qc-rounds.md](qc-rounds.md) says when a failure is "pre-existing"; without that proof it is "pre-existing: unverified".
+- "Pre-existing problems" in [qc-rounds.md](qc-rounds.md) says when a FAIL or NOT RUN is "pre-existing"; without that proof it is "pre-existing: unverified".
 
 ## Builder report
 
@@ -151,7 +151,7 @@ Gates:
 |---|---|---|---|
 | test | PASS/FAIL/NOT RUN | <n>/3 | <report path> |
 | review | PASS/FAIL/NOT RUN | <n>/3 | <report path> |
-Result: PASS | PARTIAL | FAIL (by the result rule) | FAIL: only failures already on the base remain (<ids>)
+Result: PASS | PARTIAL | FAIL (by the result rule); when nothing else keeps it from PASS, add ": only problems already on the base remain (<ids>)"
 Outstanding findings: <every row still open in the run's last ledger version, open `security` rows included, whoever raised them, and any security concern no ledger holds, marked "not in a ledger": id, severity, disposition, status, one line, no secret value; Low and Info included; or "none">
 Decide batch: asked before this report (recorded choices reused, not asked again) | not asked: <"no owner could answer" or "the run stopped">, so every item below stays open with the choice "not asked", and nothing was written | none asked: every item has a recorded choice, which applies | none (no decide items); "asked" only when the owner was actually asked in this conversation, never inferred
 | ID | Severity | Why decide | Owner's choice | Outcome |
@@ -171,7 +171,7 @@ Used when a cook run ends before its final gates. Nothing is pushed or cleaned u
 ```text
 Task: <task folder name>
 Result: FAIL (a required check failed or a blocking finding is open) | PARTIAL (a phase is committed, the rest is NOT RUN) | NOT RUN (no phase is committed)
-Stopped at: <step>; reason: not a task folder | setup problem | path or branch collision | unsafe path | no authorizer | missing input | a phase does not stand alone | access refused | tripwire or input check failed or could not run | changed-path check stopped | builder report unusable after its redispatch | unsupported path | report save failed | fix rounds used | a pre-existing failure blocks the work | commit stopped | waiting for the owner's decision | plan change
+Stopped at: <step>; reason: not a task folder | setup problem | path or branch collision | unsafe path | no authorizer | missing input | a phase does not stand alone | access refused | tripwire or input check failed or could not run | changed-path check stopped | builder report unusable after its redispatch | unsupported path | report save failed | fix rounds used | a pre-existing problem blocks the work | commit stopped | waiting for the owner's decision | plan change
 What failed: <the access, check or command, its exit code, and the helper's one-line reason, redacted>
 Phases: <each phase: committed <SHA> | unfinished in W | not built: reason>
 Commit, when one stopped: <what was seen>; BR observed at <SHA>; staged: <paths or "none">; <outcome known / outcome unknown>
