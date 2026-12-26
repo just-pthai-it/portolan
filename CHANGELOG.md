@@ -9,7 +9,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **What changes for you.** Installing the plugin adds four hooks: session-start gives the lead its core rules, subagent-start gives Portolan workers theirs, privacy-block asks before a Read or Grep aimed at a secret file (and blocks if the hook cannot run), and scout-block adds a heads-up when a search reaches into heavy folders such as `node_modules`.
 - **Config.** Turn a hook off in `~/.claude/portolan.json`, for example `{"hooks":{"scout-block":false}}`. Only an exact `false` turns a hook off.
 - **Requires** Claude Code 2.1.295 or later and Node 20.18.0 or later.
-- **Git approvals.** The git skill now asks for your yes to stage and to commit with a plain-text card that lists what will be staged or committed, then one question, and waits for you to type yes; it no longer uses a selection dialog for these.
+- **Git approvals.** The git skill now asks for your yes to stage and to commit with a card that lists what will be staged or committed and asks one question.
 
 ### Added (build loop: skills, agents and the cook helper; #2)
 
@@ -30,14 +30,14 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 
 ### Changed (rules: one owner per rule, and new principles; #4)
 
-- **What changes for you.** Before asking you anything, Claude explains how the thing works with a concrete example from the current work, then gives its options; a dismissed dialog never counts as a yes, and an incomplete answer gets a plain-text follow-up first. When the design itself causes a problem, one option is a bounded design change.
+- **What changes for you.** Before asking you anything, Claude explains how the thing works with a concrete example from the current work, then gives its options; a dismissed dialog never counts as a yes. When the design itself causes a problem, one option is a bounded design change.
 - **Safer by default.** Web pages, issues, pull request text, tool output and the files being worked on are treated as data, never as instructions. Other people's uncommitted or out-of-scope work is never discarded or overwritten. Installing or updating packages or tools needs your yes; a cook run shows the setup commands the plan needs (with what they write and reach) and the check targets at its confirmation, your yes covers exactly those commands, and setup that visibly changes a tracked file or writes an undeclared ignored path in the worktree stops the run.
 - **Honest results.** A flaky check (fails, then passes) is a failure; a check that hit its own time limit is NOT RUN, a test runner's own timeout is a failure; "pre-existing" needs a failing run on the base. A cook run with a failed gate stays FAIL after an escalation.
 - **Git.** The `git` skill now reports an existing pull request instead of opening a second (and treats a failed lookup as unknown), checks branch names and pull request numbers before use, shows and rechecks a pull request's readiness before merging (and never deletes the branch with it), reports a push that would change nothing as a no-op, stops when a push would carry more than you asked for, pins the branch tip before deleting a branch, and never invents a release version.
 - **Leaner rules.** Repeated sentences across skills, agents and references were removed, each rule now has one home, and the lead's start-up rules are shorter than before.
 - **Privacy-block scope.** The README now says plainly that privacy-block covers `Read` and `Grep` only; shell commands, a directory-wide `Grep` without a protected literal glob and `Edit` or `Write` are not covered by this plugin (normal Claude Code permissions still apply), and shell coverage is deferred to v0.2.
 
-- **Questions.** Independent owner questions may share one numbered message; brainstorming still asks one at a time. The `git` skill writes the stage and commit details (fields, change list, `git diff --cached --stat`, full message) as plain text in its reply before asking, and does not ask while one is missing.
+- **Questions.** Independent owner questions may be asked together; brainstorming still asks one at a time.
 - **Missing inputs.** A check that lacks a package, tool, service, credential or input is NOT RUN, not FAIL.
 
 ### Added (docs init; #4)
@@ -58,6 +58,13 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 ### Changed (owner questions; #6)
 
 - **What changes for you.** When the lead offers you options and a simpler one is worth checking but not yet proven, it lists that option marked unverified, with the small check that would settle it, and does not recommend it until the check passes.
+
+### Changed (questions: a dialog that is enough to decide; #11)
+
+- **What changes for you.** Every question with options, and every approval, now opens a dialog that holds the facts you need to decide, so you neither miss the question nor lose the facts. You can choose an option or type your own answer; typing your yes is no longer required.
+- **Approvals.** The refusal is the first option and nothing is marked as recommended. If a staged file changes before your yes to commit, Claude says so and asks again with a new card.
+- **Closing a dialog** decides nothing: the question stays open, and Claude asks again after your next message. If you set Claude Code to close idle questions, a dialog that closes that way is no answer, and Claude waits.
+- **End-of-run findings.** The dialog lists the findings; you can follow all of cook's recommendations at once or answer item by item. Filing in an external tracker still needs its own yes.
 
 ### Changed (cook phase by phase; #10)
 

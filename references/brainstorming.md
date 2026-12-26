@@ -4,7 +4,7 @@ Shared by `brainstorm-features` (what to build) and `brainstorm-technical` (how 
 
 ## Asking
 
-- **One question per message.** Ask a single question, then end your message and wait for the answer. One question means one topic: never bundle two, even short or related ones, and not under a single question mark ("who is it for, and what problem does it solve?" is two).
+- **One question per message.** Ask a single question, then wait for the answer. One question means one topic: never bundle two, even short or related ones, and not under a single question mark ("who is it for, and what problem does it solve?" is two).
 - When there are real options, give two to four with their trade-offs, mark your recommendation, and say whether each is a complete fix or a workaround ([owner-questions.md](owner-questions.md)).
 - Ask only questions whose answer changes the outcome. Sort the open points into those that block planning and those that can wait, and ask the blockers first.
 - Never decide for the owner, and never invent users, requirements, business rules, permissions or approvals. An unanswered point stays an open question.
