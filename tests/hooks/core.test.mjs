@@ -76,6 +76,7 @@ test("worker core carries the shared principles and the worker limits", () => {
     "Never discard or overwrite others' uncommitted or out-of-scope work",
     "counts as missing: that part is NOT RUN",
     "installing, updating or fetching packages or tools",
+    "Do not open files that hold secrets",
     "never start a tester, reviewer or builder yourself",
     "first in your report; do not fix it",
   ]) {

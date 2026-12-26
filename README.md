@@ -10,7 +10,7 @@ v0.1 is complete, pending release. It ships the four hooks below, the lead and w
 
 - Claude Code 2.1.295 or later. Older versions ignore `onFailure`, so when privacy-block cannot run, crashes or times out, the call would go ahead (fail open) instead of being blocked. Tested with Claude Code 2.1.353: that is the version this release was validated with, not a compatibility promise until the smoke tests set a supported floor.
 - Node.js 20.18.0 or later on your PATH. On Windows this must be a real `node.exe`; a `.cmd` shim does not work. Node 20 is past its upstream end of life: use a maintained LTS release if you can (CI tests 20.18.0 and 24).
-- If Node is missing: for matched `Read` and `Grep` calls while the plugin is enabled, the privacy hook fails closed and Claude Code blocks the call. This happens even if you set `privacy-block` to `false`, because the config cannot be read without the runtime. The other hooks do not block; their context is simply missing. Install Node, or disable the plugin.
+- **Without Node, Claude Code blocks every `Read` and `Grep` call while the plugin is enabled, even if you never turned privacy-block on.** The hook needs Node to find out whether it is on, and it is set to block when it cannot run. The other hooks do not block; their context is simply missing. Install Node, or disable the plugin.
 
 ## Install
 
@@ -23,6 +23,8 @@ Or from a shell:
 
     claude plugin marketplace add just-pthai-it/portolan
     claude plugin install portolan@portolan
+
+Portolan can ask you before Claude uses Read or Grep on a file that looks secret, such as `.env`. That is off until you turn it on: see "Turning a hook on or off" below.
 
 The Claude Code plugin docs also describe a direct user-scope install form for v2.1.339 and later.
 
@@ -78,7 +80,7 @@ Plans, task decisions and reports live in task folders under `plans/`, and workt
 
 They are Portolan's local working files. Portolan works the same without them, but `git add .` then picks these files up, raw run data included.
 
-A `/portolan:code-review` outside cook does not cover changes under `plans/`. Cross-task architecture decisions go to `docs/decisions/` (or your repository's convention) and are committed. In a non-interactive run (`claude -p`), cook stops at the confirmation and creates nothing. Portolan's privacy hook applies to files in the worktree exactly as in your main checkout.
+A `/portolan:code-review` outside cook does not cover changes under `plans/`. Cross-task architecture decisions go to `docs/decisions/` (or your repository's convention) and are committed. In a non-interactive run (`claude -p`), cook stops at the confirmation and creates nothing. When privacy-block is on, it applies to files in the worktree exactly as in your main checkout.
 
 ### Task folders
 
@@ -86,28 +88,33 @@ Each task gets one folder, `plans/YYMMDD-HHMM-<slug>/` (the local time it was cr
 
 ## Hooks
 
-| Hook | What it does |
-|---|---|
-| session-start | Adds the lead rules at the configured session events (startup, resume, clear, compact). |
-| subagent-start | Adds the worker rules to Portolan's own agents (`portolan:*`) only. |
-| privacy-block | Asks before `Read`, or a `Grep` aimed at one file, touches a secret file, and before a `Grep` whose glob names a secret file (such as `**/.env`). Secret files include `.env` and `.env.local`, SSH private keys (`id_rsa`, `id_ed25519` and suffixed names such as `id_rsa_work`), `*.pem`/`*.key`/`*.p12`/`*.pfx`, `.netrc`, `.npmrc`, `.pypirc`, `.git-credentials`, `.pgpass`, `credentials.json` and `.aws/credentials`. |
-| scout-block | Tells Claude when a `Grep` or `Glob` search goes into `node_modules`, `dist`, `.venv` and similar. A single-file `Read` is not flagged. It never blocks. |
+| Hook | Default | What it does |
+|---|---|---|
+| session-start | on | Adds the lead rules at the configured session events (startup, resume, clear, compact). |
+| subagent-start | on | Adds the worker rules to Portolan's own agents (`portolan:*`) only. |
+| privacy-block | off | Asks before `Read`, or a `Grep` aimed at one file, touches a secret file, and before a `Grep` whose glob names a secret file (such as `**/.env`). Secret files include `.env` and `.env.local`, SSH private keys (`id_rsa`, `id_ed25519` and suffixed names such as `id_rsa_work`), `*.pem`/`*.key`/`*.p12`/`*.pfx`, `.netrc`, `.npmrc`, `.pypirc`, `.git-credentials`, `.pgpass`, `credentials.json` and `.aws/credentials`. |
+| scout-block | on | Tells Claude when a `Grep` or `Glob` search goes into `node_modules`, `dist`, `.venv` and similar. A single-file `Read` is not flagged. It never blocks. |
 
-Every hook has a 10-second timeout. If privacy-block stalls past it, Claude Code blocks the call (`onFailure: "block"`); the other hooks are simply skipped.
+Every hook has a 10-second timeout. If privacy-block stalls past it, Claude Code blocks the call, on or off (`onFailure: "block"`); the other hooks are simply skipped.
 
 ### Trust assumption
 
-The hooks and the config gate below assume a trusted environment. A project's own settings (for example `.claude/settings.json`) can set `env` for hook processes, including `CLAUDE_CONFIG_DIR`, `PATH` and `NODE_OPTIONS`. A project you open can therefore point Portolan at a different `portolan.json` (and turn a hook off), run a different `node`, or load extra code into the hooks. Open only projects you trust; privacy-block is not a security boundary.
+The hooks assume a trusted environment. A project's own settings (for example `.claude/settings.json`) can set `env` for hook processes:
 
-### Turning a hook off
+- **`PATH` and `NODE_OPTIONS`.** A project you open can run a different `node`, or load extra code into the hooks.
+- **A switch you never saved.** The project can turn session-start, subagent-start or scout-block off, or privacy-block on. A choice you saved wins, so a project cannot use the switch variable to turn off a privacy-block you turned on. Saving the options dialog once stores all four switches, also those you left as they were.
 
-Create `portolan.json` in your Claude config directory. That is `$CLAUDE_CONFIG_DIR/portolan.json` when `CLAUDE_CONFIG_DIR` is set to an absolute path (on Windows: a drive path such as `D:\cfg` or a UNC path), and `~/.claude/portolan.json` otherwise (an empty or relative `CLAUDE_CONFIG_DIR`, or a drive-less `\cfg` on Windows, is ignored):
+Open only projects you trust; privacy-block is not a security boundary.
 
-    { "hooks": { "scout-block": false } }
+### Turning a hook on or off
 
-Only an exact `false` turns a hook off. A missing or malformed file keeps every hook on. No project-level config override is consulted.
+Each hook has a switch in the plugin's options, and the defaults in the table above apply until you change one. So you can ignore the note "4 userConfig options not yet set" that an install from the shell prints. To open the options, type in a session:
 
-privacy-block checks this config before it reads its input: when it is turned off, it exits quietly even if the input is malformed. When it is on, malformed input (for example a `Read` call without a file path, or with an empty one) blocks the call.
+    /plugin configure portolan
+
+Change a value with the left and right arrow keys, then choose Save. The same switches are rows in `/config`; search for `portolan`. Claude Code saves your choice in your user settings, for all your projects. It takes effect the next time that hook runs, without a restart; for session-start that is the next start, `/clear` or compaction.
+
+privacy-block checks its switch before it reads its input: while it is off, it exits quietly even if the input is malformed. While it is on, malformed input (for example a `Read` call without a file path, or with an empty one) blocks the call.
 
 ### What privacy-block does and does not do
 
@@ -115,7 +122,7 @@ It is a confirmation step, not a security boundary (see the trust assumption abo
 
 In short: privacy-block covers `Read` and `Grep` only. Bash and PowerShell commands, a directory-wide `Grep` without a protected literal glob, and `Edit` or `Write` are not covered by this plugin; Claude Code's normal permissions still apply to them. Shell coverage is deferred to v0.2.
 
-- It returns "ask" in every permission mode. Whether Claude Code shows the prompt under `bypassPermissions` is not guaranteed by the docs.
+- When on, it returns "ask" in every permission mode. Whether Claude Code shows the prompt under `bypassPermissions` is not guaranteed by the docs.
 - The prompt reason is generic and never repeats the path; the permission prompt already shows the target.
 - Matching is lexical. A relative path is resolved against the session's working directory, and `.` and `..` are normalized, but the file system is not consulted: a renamed or symlinked secret file is not detected.
 - Paths follow your OS's rules. On Windows, drive-less paths (`\x\.env`, `/x/.env`) and drive-relative paths (`C:x\.env`) are not resolved against a drive. Their `.` and `..` parts are normalized and the file name is checked, so a secret file name is still caught, but a rule that depends on the parent folder (such as `.aws\credentials`) may not be. On macOS and Linux a backslash is an ordinary file-name character.
