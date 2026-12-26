@@ -20,6 +20,7 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 | `docs` | model or user | lead, or `portolan:builder` in cook | Documentation a change needs, reviewed with the candidate; `init` creates a starting doc set from what the repository shows (lead, standalone). |
 | `brainstorm-features` | model or user | lead | What to build, with the owner, one question per message; ends by suggesting `plan`. |
 | `brainstorm-technical` | model or user | lead | How to build it, with the owner, one question per message; ends by suggesting `plan`. |
+| `note` | model or user, only on the owner's request | lead | Save notes, issues and security items as local files under `.portolan/`; list the open ones; mark one done. |
 
 ## Agents
 

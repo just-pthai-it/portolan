@@ -4,7 +4,7 @@ Portolan is a skill pack for coding agents, installed as a Claude Code plugin. I
 
 ## Status
 
-v0.1 is complete, pending release. It ships the four hooks below, the lead and worker rules they inject, all 12 core skills and five agents. v0.1.0 is tagged once the manual smoke checklist (`docs/smoke-checklist.md`) has been run and the owner approves the release. If a Portolan skill is not installed, the lead rules tell Claude to say so and do the work inline instead of silently substituting another one.
+v0.1 is complete, pending release. It ships the four hooks below, the lead and worker rules they inject, all 12 core skills, the `note` skill and five agents. v0.1.0 is tagged once the manual smoke checklist (`docs/smoke-checklist.md`) has been run and the owner approves the release. If a Portolan skill is not installed, the lead rules tell Claude to say so and do the work inline instead of silently substituting another one.
 
 ## Requirements
 
@@ -52,6 +52,7 @@ After a shell update, run `/reload-plugins` in an open session, or restart it. A
 | `/portolan:research` | you or Claude | Web and documentation research by the built-in general-purpose agent. Queries carry no private names or paths, and every material claim comes with its source and access date. |
 | `/portolan:brainstorm-features` | you or Claude | Works out with you what to build, one question at a time, and records the decisions in the task folder's `decisions.md`, then ends by suggesting `/portolan:plan` (or `brainstorm-technical` first). |
 | `/portolan:brainstorm-technical` | you or Claude | Works out with you how to build it, one question at a time, and ends by suggesting `/portolan:plan`. |
+| `/portolan:note` | you, or Claude when you ask in plain words ("record this bug") | Saves a note, an issue or a security item as a Markdown file under `.portolan/` in your main checkout, lists what is open, and marks an item done when you say so. The general list shows only how many security items are open. The files are plain text, not encrypted, so keep secret values out; they exist only there, so deleting `.portolan/` loses them. |
 
 The agents (`portolan:planner`, `portolan:builder`, `portolan:tester`, `portolan:code-reviewer`, `portolan:debugger`) are dispatched by the main session with a written brief; you do not call them directly. By default the planner asks for Opus, the others for Sonnet at medium effort. Ask for another model or effort when you want one; settings of your Claude Code installation can take precedence ([subagent docs](https://code.claude.com/docs/en/sub-agents)).
 
@@ -73,7 +74,7 @@ Cook never pushes, merges, opens a pull request or cleans up its branch and work
 
 Your part in a build is the brainstorm, approving the plan, starting cook (with its setup card), deciding the review findings that come to you and answering the card for a commit hook's change if one comes; there are no other manual steps. Every question with options comes as a dialog that holds what you need to decide. Closing it decides nothing: the question stays open, and Claude asks again after your next message.
 
-Plans, task decisions and reports live in task folders under `plans/`, and worktrees under `.portolan/`. Portolan never writes a `.gitignore`. Add these two lines to yours, or ask Claude to:
+Plans, task decisions and reports live in task folders under `plans/`, and worktrees and notes under `.portolan/`. Portolan never writes a `.gitignore`. Add these two lines to yours, or ask Claude to:
 
     /.portolan/
     /plans/

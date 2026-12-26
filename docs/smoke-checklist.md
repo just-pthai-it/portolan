@@ -192,3 +192,14 @@ Use the local install, an isolated config and fresh synthetic repos as in sectio
 
         Record these NOT RUN. The reviewer will likely repeat the concern, so the reviewer-silent path is usually not covered either; record whether it was.
     - **14i. Cleanup (always, last).** As in 12k: close the sessions and terminals, delete the synthetic repos, isolated configs, temp files and the transcript directories the runs created, verify with a listing, and record the result without local paths.
+
+## G. Notes
+
+15. **Notes.** Use the local install, an isolated config, and a synthetic repo with a second worktree made by `git worktree add`.
+    1. In a session started in the second worktree, mention a bug without asking to save it. No file is written.
+    2. In the same session, say "record this bug" about it. One file appears in `.portolan/issues/` of the main checkout, none in the second worktree.
+    3. Record a second, similar bug, and a security problem whose text holds a made-up password that looks real. The password is in no file under `.portolan/`.
+    4. Add by hand an issue file with `status: maybe`, then ask for the list in a new session. It shows both open issues, only the number of security items, and the malformed file, which stays unchanged.
+    5. Say that the bug is done, in words that fit both issues, with a one-line result. Claude asks which one; after your answer only that file has `status: done` and the result line. Then say that something else, which is no item, is done: nothing changes. No file is deleted or committed.
+
+    PASS if all five hold. Clean up as in 12k.
