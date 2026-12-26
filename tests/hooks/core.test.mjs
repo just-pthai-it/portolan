@@ -28,7 +28,7 @@ test("unknown core name throws", () => {
 test("lead core suggests /portolan:cook and names the build-loop skills (D13)", () => {
   const text = readCore("lead");
   assert.ok(text.includes("/portolan:cook"), "no /portolan:cook suggestion");
-  for (const skill of ["plan", "scout", "test", "code-review", "fix", "debug"]) {
+  for (const skill of ["plan", "build", "scout", "test", "code-review", "fix", "debug"]) {
     assert.ok(text.includes(`\`${skill}\``), `skill ${skill} not named`);
   }
 });

@@ -1,6 +1,6 @@
 ---
 name: fix
-description: Apply scoped fixes for listed test failures or review findings, one item at a time, without widening the scope. Used by portolan:builder in cook fix rounds, and by the lead for a small known fix.
+description: Apply scoped fixes for listed test failures or review findings, one item at a time, without widening the scope. Used by portolan:builder in cook fix rounds, and by the lead for such a list. Not for a single bug the owner describes (build, or debug when the cause is unknown).
 argument-hint: "[fix list path]"
 ---
 
@@ -18,7 +18,7 @@ argument-hint: "[fix list path]"
 2. For each item, in order:
    1. Read the cited file:line and the evidence. Re-run the failing check if you can, to see the failure yourself.
    2. Name the cause the evidence shows. If it shows none, change nothing for this item and report it "not fixed, cause unknown"; the lead puts it to the owner, who can choose to diagnose it with `debug`.
-   3. Make the smallest change that removes that cause, inside the scope. A new or regression test you add must be seen failing before the fix; if you could not see that, write "fails-before-fix: unverified" on the item's line. Never stash or reset to prove it.
+   3. Make the smallest change that removes that cause, inside the scope. A new or regression test you add must be seen failing before the fix because of the bug itself (a load error, or a run in which no test executed, does not count); if you could not see that, write "fails-before-fix: unverified" on the item's line. Never stash or reset to prove it.
    4. Re-run the item's check as a self-check, and record the command and its result.
 3. Change a test only when the item says the test itself is wrong.
 4. If an item needs a change outside the scope, or would change an approved input, do not make it: report the item as not fixed, with the reason. The same applies when the only fix you find is a workaround (a retry, a longer timeout, a skip, a suppression, a catch-all handler, a flag or a manual step): report it as not fixed, "workaround only", with what it would leave unsolved.
@@ -27,7 +27,7 @@ argument-hint: "[fix list path]"
 
 ## Lead use outside cook
 
-For a small fix the lead may follow the same steps inline; if the cause is not known, it runs `debug` first. It stops and asks the owner when the fix would, beyond what the owner asked, change agreed behavior, an interface (CLI included), stored data, access rights or dependencies, or needs a wider scope or a new decision. Before fixing review findings, the lead sorts them as in qc-rounds.md, fixes only the blocking and `fix-now` items, and puts the `decide` items to the owner in one batch at the end. The lead's checks are labelled as self-checks.
+For a small list the lead may follow the same steps inline; if the cause is not known, it runs `debug` first. It stops and asks the owner when the fix would, beyond what the owner asked, change agreed behavior, an interface (CLI included), stored data, access rights or dependencies, or needs a wider scope or a new decision. Before fixing review findings, the lead sorts them as in qc-rounds.md, fixes only the blocking and `fix-now` items, and puts the `decide` items to the owner in one batch at the end. The lead's checks are labelled as self-checks.
 
 ## Report
 

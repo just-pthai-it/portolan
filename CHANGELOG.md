@@ -93,6 +93,16 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 
 - **What changes for you.** Portolan's agents load less text, so a run uses fewer tokens and leaves more room for your project. Each agent gets only its own report format, and a cook run no longer loads the text for pushes, pull requests, merges and releases. The formats are the same.
 
+### Added (small direct work: the build skill; #19)
+
+- **What changes for you.** When you ask Claude directly for a small change, it now follows the same rules for code and tests as Portolan's builder does in cook, does only what you asked, and says what it checked and what it did not. Ask in plain words, or type `/portolan:build <what>`. When the work turns out large, it suggests a plan.
+- **Tests.** Tests cover the bad and limit cases your requirements define, and Claude reports the ones they leave open. Code that contradicts a requirement is reported as a possible bug instead of being tested as correct.
+- **Fixes.** `/portolan:fix` is for a list of failures or findings. For one bug whose cause you know, just ask.
+
+### Changed (a test run without tests; #19)
+
+- **What changes for you.** A test check in which no test ran no longer counts as passed. It is FAIL when the work was meant to add those tests or make them run, otherwise NOT RUN. A plan that adds no tests but names a test command therefore ends PARTIAL instead of PASS when there are none to run; cook still commits when the base has none either.
+
 ### Fixed (checks before a commit or push; #18)
 
 - **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.
