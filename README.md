@@ -20,12 +20,14 @@ Inside Claude Code:
     /plugin marketplace add just-pthai-it/portolan
     /plugin install portolan@portolan
 
-Or from a shell:
+It asks where to install; the default, for you, is fine. Or from a shell:
 
     claude plugin marketplace add just-pthai-it/portolan
     claude plugin install portolan@portolan
 
 The shell install notes "4 userConfig options not yet set". You can ignore it: every option has a default. After installing, start a new session, so that Portolan's rules load.
+
+In auto mode, Claude Code decides most permission requests itself. In manual mode, it also asks before Claude reads Portolan's own files, which lie outside your project (you can allow that folder for the session), and each time Portolan runs its helper script. With `claude -p` nobody can answer: cook stops at the latest at its setup card, and `/portolan:research` gets no web access unless your settings allow `WebSearch` and `WebFetch`.
 
 Then add these two lines to your project's `.gitignore`, or ask Claude to. They cover Portolan's local working files; without them, `git add .` picks those up, raw run data and saved security notes included. Portolan never writes a `.gitignore` on its own, and works the same without them.
 

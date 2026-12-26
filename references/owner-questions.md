@@ -26,7 +26,7 @@ Ask every question that has real options, and every approval card, with the ques
 
 - When there are real options, give two to four and mark exactly one recommendation, except on a card; never invent options to fill the format. The end-of-run batch of `decide` findings is the exception: it has its own fixed choices ("End-of-run batch" in [qc-rounds.md](qc-rounds.md)).
 - Say for each option whether it is a complete fix or a workaround.
-- When a simpler option is worth checking but not yet proven, include it, mark it unverified, and name the small, safe check that would settle it, run locally where possible, so the owner can settle it before a larger fix is built. It is not the recommendation until that check passes, and it never loosens a safety or approval gate.
+- When a simpler option is worth checking but not yet proven, include it, mark it unverified, and name the small, safe check that would settle it, one you can run locally where possible, so the owner can settle it before a larger fix is built. It is not the recommendation until that check passes, and it never loosens a safety or approval gate.
 - One decision per question. The brainstorm skills ask one question per message and wait; elsewhere, up to four independent questions may share one dialog, each with its own facts.
 - Never ask what the approved inputs already answer.
 - Silence is not an answer. If no answer can arrive (a non-interactive run, a scheduled task, CI), stop and report the question as the outcome.
