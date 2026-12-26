@@ -20,11 +20,11 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Review findings.** Critical, High and Medium block the review gate. Simple, in-scope Low and Info findings are fixed in the same round; the rest come to you in one batch at the end of the run. Security findings come to you first.
 - **Checks.** `npm run check` also validates skill and agent frontmatter, the roster and relative links. The cook helper is tested against real git repositories, including `core.autocrlf` checkouts.
 
-### Added (remaining core skills: git, docs, research and brainstorming; #3, #17)
+### Added (remaining core skills: git, docs, research and brainstorming; #3, #17, #18)
 
 - **What changes for you.** New skills `git`, `docs`, `research` and `brainstorm`; all 11 core skills of v0.1 are now in place. Claude may suggest or load them, but nothing that changes your repository or publishes anything (a push, a pull request, a tag) happens without your explicit yes for that step.
 - **Brainstorming.** `/portolan:brainstorm` works out with you what to build first, then how, where a choice matters. You can stop at any point. `/portolan:plan` starts from the decisions it recorded and does not ask them again.
-- **Committing a cook result.** The `git` skill's checks run as part of each of cook's commits, under your yes on cook's setup card ("cook phase by phase" below): it stages exactly the reviewed paths (deletions included), checks that the staged tree is the reviewed tree, and verifies the commit's tree and parent afterwards, with no stage or commit question. A mismatch stops; it never resets, rewrites history, skips hooks or force-pushes.
+- **Committing a cook result.** Cook checks each of its own commits, under your yes on cook's setup card ("cook phase by phase" below): it stages exactly the reviewed paths (deletions included), checks that the staged tree is the reviewed tree, and verifies the commit's tree and parent afterwards, with no stage or commit question. A mismatch stops; it never resets, rewrites history, skips hooks or force-pushes.
 - **Releases.** The release step follows your project's own version, changelog and tag convention, asks you when there is none, keeps your signing settings and pushes only the tag object it created and checked.
 - **Other commits.** Work outside a cook run is committed only from a clean index: if something is already staged, the skill stops and asks you to unstage or commit it yourself; it then stages only the paths you name.
 - **Research.** `/portolan:research` runs in its own subagent, sends only public-safe queries, and cites a source and access date for every material claim.
@@ -88,6 +88,14 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Go back.** On your yes, cook puts unfinished work into a named git stash. It can also drop phase commits while the branch is not pushed, and keeps them under a `-dropped-<n>` branch.
 - **Commit hooks.** If a hook rejects a commit for a test or lint failure in the change itself, cook has it fixed as one fix round and commits again. If a hook changes files, you see the exact change on a card and decide. Any other rejection, or an unknown outcome, stops and comes to you.
 - **Plans.** Every phase must stand alone: after it, the code builds and its checks pass. The planner cuts phases that way.
+
+### Changed (smaller reads; #18)
+
+- **What changes for you.** Portolan's agents load less text, so a run uses fewer tokens and leaves more room for your project. Each agent gets only its own report format, and a cook run no longer loads the text for pushes, pull requests, merges and releases. The formats are the same.
+
+### Fixed (checks before a commit or push; #18)
+
+- **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.
 
 ### Added (saved reports; #6)
 

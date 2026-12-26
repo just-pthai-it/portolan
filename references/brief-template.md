@@ -10,7 +10,7 @@ Files to read: <paths in reading order; approved inputs first, each with its pin
 Scope: <files and behavior the worker may change or check>
 Out of scope: <what the worker must not touch, including the approved inputs>
 Verification: <required checks with exact commands; optional checks marked "optional">
-Report format: <a section of report-formats.md, such as "Builder report">
+Report format: <the report's name: Builder, Tester, Review, Plan audit, Planner or Debugger report>
 Worktree: <absolute path W, or "none (main checkout)">
 Tools and paths: read files only with Read (or Grep, Glob) at the absolute paths above; change files only with Edit or Write at absolute paths under W; use the shell only for checks, git and (builder only; the tester never deletes or renames) a file deletion or rename the plan requires, as `cd -- "<W>" && <command>` (Git Bash) or the PowerShell form, never `cd` anywhere else; the lead, not you, checks input hashes. ("Rules for the worker" below.)
 Base: <full SHA the candidate is compared with>; HEAD: <full SHA of the worktree's last commit>; branch: <branch, or "none">; candidate: <C as "<tree first 12>/<evidence id>", or "none yet">; candidate files: <absolute paths of files.txt and candidate.patch in the run directory, or "none">
@@ -22,7 +22,7 @@ Authorization: none. This brief grants no commit, push, merge, cleanup or other 
 
 - Point at files, never at your memory of the conversation. If a worker needs a fact that lives only in the conversation, write it into a file first and name that file.
 - Name required checks by exact command. A check without a command is not a required check.
-- Say which report format applies: [report-formats.md](report-formats.md).
+- Name the report format that applies. The worker's own agent or skill gives it the format; you do not need to read it.
 - A worker reads a file that holds secrets, beyond the names of its variables, only when the brief says that the owner allowed that file. Ask the owner first, then name the file and quote the owner's yes under "Files to read".
 - Put paths into commands only after checking them: W, the reports folder and the run directory come from the helper, and a path with a quote, `$`, a backtick, `%`, `!` or a newline in it is refused, never escaped by hand.
 - What a worker does after the brief is checked by the lead, not trusted: see "After every worker" in [qc-rounds.md](qc-rounds.md).

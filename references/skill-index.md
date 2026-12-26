@@ -16,7 +16,7 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 | `fix` | model or user | `portolan:builder`, or the lead for a small fix | Scoped fixes for listed failures and findings. |
 | `debug` | model or user | lead inline, or `portolan:debugger` | Root cause from evidence before changing code. |
 | `research` | model or user | forked general-purpose subagent | Web and doc research with public-safe queries; every material claim sourced and dated. |
-| `git` | model or user | lead | Cook's local commits (checked with `staged-check`, under the yes given at cook's setup), commits of other work, push, pull request, merge, cleanup and release; each other step on the owner's yes. |
+| `git` | model or user | lead | Commits of work outside cook, push, pull request, merge, cleanup and release, each step on the owner's yes. Cook's own commits follow `skills/cook/references/commit.md`. |
 | `docs` | model or user | lead, or `portolan:builder` in cook | Documentation a change needs, reviewed with the candidate; `init` creates a starting doc set from what the repository shows (lead, standalone). |
 | `brainstorm` | model or user | lead | What to build and, where a choice matters, how, with the owner, one question per message; ends by suggesting `plan`. |
 | `note` | model or user, only on the owner's request | lead | Save notes, issues and security items as local files under `.portolan/`; list the open ones; mark one done. |
@@ -34,7 +34,8 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 ## Shared references
 
 - [brief-template.md](brief-template.md): the brief every worker gets, and the rules for the lead and the worker.
-- [report-formats.md](report-formats.md): builder, tester, reviewer, debugger, planner and cook reports, and the result rule.
+- [result-rule.md](result-rule.md): how checks and gates add up to PASS, PARTIAL or FAIL.
+- [builder-report.md](builder-report.md): the builder's report. The other workers' formats are in the skill each agent preloads; cook's own reports are in `skills/cook/references/run-reports.md`.
 - [owner-questions.md](owner-questions.md): the format the lead uses to ask the owner.
 - [qc-rounds.md](qc-rounds.md): the checks after every worker, fix-round counting, worker failures, sorting findings, rechecks, the end-of-run batch and the ledger.
 - [gates.md](gates.md): input and output gates, and the task folder layout.

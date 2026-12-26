@@ -29,6 +29,18 @@ At any point, if the evidence shows signs of ongoing harm (data loss, corruption
 6. Verify: re-run the reproduction and the relevant checks.
 7. Cook never dispatches the debugger. If you changed files in a cook worktree, say so in your report: cook treats any change as a new candidate, which is checked and reviewed again.
 
-## Report
+## Debugger report
 
-End with the "Debugger report" from `${CLAUDE_PLUGIN_ROOT}/references/report-formats.md`. Inline, give the same fields in your reply.
+End with exactly one report in this format; inline, give the same fields in your reply. Evidence is the command, its exit code and the relevant lines of its output from this run, redacted: never include secrets, tokens, environment dumps or unrelated local paths. Keep it short: no narrative, no restated brief.
+
+```text
+Location: <toplevel> @ <HEAD> on <branch>
+Symptom: <as reported, with the reproduction command>
+Reproduced: yes (<command>; <key output>) | no (<what was tried>)
+Hypotheses tested:
+- <hypothesis>: <command or file:line read>; confirmed | ruled out
+Root cause: <file:line and mechanism>; confirmed by <evidence> | hypothesis only
+Fix: applied (<files>; within the brief's scope) | proposed (<sketch>) | none
+Verification: <command>: <result>
+Missing inputs and questions: <or "none">
+```

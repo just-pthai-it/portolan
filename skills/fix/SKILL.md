@@ -31,4 +31,4 @@ For a small fix the lead may follow the same steps inline; if the cause is not k
 
 ## Report
 
-End with the "Builder report" from `${CLAUDE_PLUGIN_ROOT}/references/report-formats.md`, including the "Fix items" section with one line per item: fixed, not fixed or disputed.
+End with the report in `${CLAUDE_PLUGIN_ROOT}/references/builder-report.md`, including the "Fix items" section with one line per item: fixed, not fixed or disputed.
