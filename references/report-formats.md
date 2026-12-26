@@ -159,10 +159,11 @@ Decide batch: asked before this report (recorded choices reused, not asked again
 | <id> | Low/Info | <out of scope / pre-existing, outside the diff / partial fix / recheck cannot confirm / not simple / workaround: what stays unsolved / late, outside the recheck focus / fix-now, rounds used> | fix now / debug / track locally / file externally / drop / no answer: "<quoted words>" / not asked | <closed r<N> (reviewer confirmed) / for a new or changed phase in the plan, then `/portolan:cook <task>` / debug after the run / pending for the task's decisions.md (recorded in the step log; added as cook step 6.3 says) / to file after the run, once the owner authorizes that filing / dropped / open> |
 Accepted by the owner: <blocking or security finding id and the owner's quoted words; or "none">
 Commit: committed and verified: <SHA> "<subject>", tree <id>, parent <SHA>, files <n>, `git diff --stat <parent>..<SHA>`: <summary> | not committed: <what is open or NOT RUN> | stopped: <what was seen>; BR observed at <SHA>; staged: <paths or "none">; <outcome known / outcome unknown>
-The Result line is the gates' outcome and the Commit line the last commit's (the phases' are above): a PASS whose commit stopped has no verified commit, and nothing is published from it. The Commit line is one line in exactly one of its three forms above, never split into bullets or reworded.
 Handoff: <end-of-run record in the run directory> (read-only; it grants nothing) | none: no verified last commit; what would let `/portolan:cook <task>` go on: <one or two lines>
 Questions for the owner: <or "none">
 ```
+
+The Result line is the gates' outcome and the Commit line the last commit's (the phases' are above): a PASS whose commit stopped has no verified commit, and nothing is published from it. The Commit line is one line in exactly one of its three forms above, never split into bullets or reworded.
 
 ## Cook stop report
 

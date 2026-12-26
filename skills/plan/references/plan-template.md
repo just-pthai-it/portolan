@@ -1,6 +1,6 @@
 # Plan template
 
-A plan is two kinds of file in the task folder `plans/<task>/` (`<task>` is `YYMMDD-HHMM-<slug>`): `plan.md`, from the first block below, and one `phases/NN-<slug>.md` per phase, from the second (`NN` is the phase number with two digits, `01`, `02`). Fill in every section. A section that does not apply says "none" and why. Write file paths in backticks, not as links, except the links to the decisions file and the phase files. No placeholder may remain in a finished plan.
+A plan is two kinds of file in the task folder `plans/<task>/` (`<task>` is `YYMMDD-HHMM-<slug>`): `plan.md`, from the first block below, and one `phases/NN-<slug>.md` per phase, from the second (`NN` is the phase number with two digits, `01`, `02`). Fill in every section. A section that does not apply says "none" and why. Write file paths in backticks, not as links, except the links between the plan, its phase files and the decisions file. No placeholder may remain in a finished plan.
 
 The Inputs table lists each input or approval with its source; it never holds a hash of the plan itself (cook pins every input's hash when it runs). A missing input the plan can name is a "pending gap" row there, naming who can supply it and the phases that wait; it is not an open question.
 

@@ -20,7 +20,7 @@ Inside Claude Code:
     /plugin marketplace add just-pthai-it/portolan
     /plugin install portolan@portolan
 
-Or from a shell:
+It asks where to install; the default (for you, in all your projects) is fine. Or from a shell:
 
     claude plugin marketplace add just-pthai-it/portolan
     claude plugin install portolan@portolan
@@ -31,6 +31,8 @@ Then add these two lines to your project's `.gitignore`, or ask Claude to. They 
 
     /.portolan/
     /plans/
+
+**Permission prompts.** In auto mode, where a terminal session normally starts, Claude Code decides most permission requests itself. In manual mode, it also asks before Claude reads Portolan's own files, which lie outside your project (you can allow that folder for the session), and each time Portolan runs its helper script. With `claude -p`, which normally starts in manual mode, nobody can answer: cook stops at the latest at its setup card, and `/portolan:research` gets no web access unless your settings allow `WebSearch` and `WebFetch`.
 
 To update, open `/plugin` and choose **Update now**, or run `claude plugin update portolan@portolan` in a shell and then `/reload-plugins` in an open session, or restart it. Auto-update for third-party marketplaces is off by default.
 

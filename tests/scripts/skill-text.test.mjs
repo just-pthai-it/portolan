@@ -1,17 +1,15 @@
 // tests/scripts/skill-text.test.mjs
 // Claude Code substitutes skill arguments into a skill's text before the model reads it: `$N`
 // is the N-th argument (0-based). A single backslash before the token (`\$1`) is the documented
-// escape; a doubled backslash still expands. The git skill's commands need no captured group, so the
-// skill should hold no numbered token at all; any that is added must carry exactly one escaping
-// backslash.
+// escape; a doubled backslash still expands. No skill needs a numbered token today; any that is added
+// must carry exactly one escaping backslash.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const gitSkill = join(root, "skills", "git", "SKILL.md");
 
 // Returns the numbered tokens that skill-argument substitution would still expand: `$<digit>`
 // or `${<digit>` not preceded by exactly one backslash, each as "line:column".
@@ -36,6 +34,9 @@ test("the substitution check accepts only a single escaping backslash", () => {
   assert.deepEqual(unescapedTokens("$ARGUMENTS, $u, $LASTEXITCODE and ${CLAUDE_PLUGIN_ROOT}"), []);
 });
 
-test("the git skill holds no numbered token that skill arguments would replace", () => {
-  assert.deepEqual(unescapedTokens(readFileSync(gitSkill, "utf8")), []);
+test("no skill holds a numbered token that skill arguments would replace", () => {
+  for (const name of readdirSync(join(root, "skills"))) {
+    const hits = unescapedTokens(readFileSync(join(root, "skills", name, "SKILL.md"), "utf8"));
+    assert.deepEqual(hits, [], `skills/${name}/SKILL.md: escape each $N as \\$N`);
+  }
 });
