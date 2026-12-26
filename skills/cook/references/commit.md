@@ -16,7 +16,7 @@ This file holds every rule that cook's own commit needs. H, its exit codes and t
 
 ## The flow
 
-Only cook runs this, for a phase (cook step 4.5) and for the last commit (cook step 5.6), whose conditions decide when. Its authority is the owner's yes, in this conversation, to cook's setup card with its commits line (cook step 2.4): without it, nothing is staged or committed. It asks no stage or commit question; its only question is the hook-change card (step 6). Changes in a cook worktree are never staged or committed in any other way, never by "Commit other work" in the `git` skill, not even as a conditional option (the task's files under `plans/` in the main checkout are not such changes).
+Only cook runs this, for a phase (cook step 4.5) and for the last commit (cook step 5.6), whose conditions decide when. Its authority is the owner's yes, in this conversation, to cook's setup card with its commits line (cook step 2.4): without it, nothing is staged or committed. It asks no stage or commit question; its only question is the hook-change card (step 6). Until the run has finished, changes in its worktree are never staged or committed in any other way, never by "Commit other work" in the `git` skill, not even as a conditional option (the task's files under `plans/` in the main checkout are not such changes).
 
 R, W, BR, RD, E, M, TIP and C are cook's, held in this conversation, never read from a file. The new commit goes on TIP and holds C's tree. Below, `H staged-check ...` stands for `H staged-check --worktree "W" --base "TIP" --tree "<C tree>" --branch "BR"`.
 

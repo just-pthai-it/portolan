@@ -103,6 +103,14 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 
 - **What changes for you.** A test check in which no test ran no longer counts as passed. It is FAIL when the work was meant to add those tests or make them run, otherwise NOT RUN. A plan that adds no tests but names a test command therefore ends PARTIAL instead of PASS when there are none to run; cook still commits when the base has none either.
 
+### Changed (the branch after cook; #20)
+
+- **What changes for you.** Once cook has finished, its branch is an ordinary branch: edit in its worktree, ask for a commit, a push or a pull request in any session, each on your yes, and decide yourself whether later commits get tests and a review. The extra card for a cook commit in a later session is gone. While cook has not finished, Claude still commits and pushes nothing there and names `/portolan:cook <task>`.
+- **Cards.** The push and pull request cards show cook's result, problems that were already on the base, and which commits did not go through cook's gates. For every branch they also say how many uncommitted files stay behind.
+- **Rewritten branch.** If you amend or rebase cook's last commit away, the cards say that none of the branch went through cook's gates in this form.
+- **More cook work** after your own commits or changes on that branch is a new task.
+- **Step log.** Claude tells from `plans/<task>/reports/step-log.md` whether cook has finished. Do not edit that file: the card could then show a wrong result. Cook no longer writes a separate end-of-run record.
+
 ### Fixed (checks before a commit or push; #18)
 
 - **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.
