@@ -4,7 +4,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 
 ## [Unreleased]
 
-### Added (hooks and core texts; #1, #13)
+### Added (hooks and core texts; #1, #13, #15)
 
 - **What changes for you.** Installing the plugin adds four hooks: session-start gives the lead its core rules, subagent-start gives Portolan workers theirs, scout-block adds a heads-up when a search reaches into heavy folders such as `node_modules`, and privacy-block, once you turn it on, asks before a Read or Grep aimed at a secret file.
 - **Switches.** Turn each hook on or off in the plugin's options (`/plugin configure portolan`). privacy-block is off until you turn it on; the other three are on.
@@ -127,7 +127,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Security items.** The general list shows only how many are open. The files are plain text, not encrypted; Claude is told to keep secret values out of them.
 - **Cook.** A note never accepts, closes or changes a finding of a cook run.
 
-### Changed (README)
+### Changed (README; #15)
 
 - **What changes for you.** The README now starts with installing, a quick start from idea to pull request, and which skill to use when. The details moved to `docs/cook.md` and `docs/hooks.md`.
 
