@@ -1561,3 +1561,201 @@ test("worktree-remove finishes with an empty or missing folder, and never delete
   assert.equal(existsSync(W), false);
   assert.ok(!listed(r).includes(`branch refs/heads/portolan/${TASK}`));
 });
+
+const COOK_BRANCH = `portolan/${TASK}`;
+const branchState = (dir, branch = COOK_BRANCH) => cli(["branch-state", "--repo", dir, "--branch", branch]);
+const setupLine = (r, branch = COOK_BRANCH) => `setup: base ${r.base}, branch ${branch}, worktree ${cookTree(r, TASK)}, input set 0123456789abcdef, run 20261221-143000-ab12`;
+const stepLog = (r, lines, task = TASK, eol = "\n") => write(r.dir, `plans/${task}/reports/step-log.md`, lines.map((l) => l + eol).join(""));
+
+// Commits one new file in a checkout and returns the commit.
+function commitFile(dir, name) {
+  write(dir, name, `${name}\n`);
+  sh(dir, ["add", "--", name]);
+  sh(dir, ["commit", "-q", "-m", `add ${name}`]);
+  return sh(dir, ["rev-parse", "HEAD"]).trim();
+}
+
+function expectState(res, state, fields = {}) {
+  assert.equal(res.code, state === "finished" || state === "other" ? 0 : 3, res.stderr);
+  assert.equal(res.json.ok, res.code === 0);
+  assert.equal(res.json.state, state);
+  for (const [k, v] of Object.entries(fields)) assert.deepEqual(res.json[k], v, k);
+}
+
+test("branch-state: working until the run has finished, then an ordinary branch whose later commits are counted", (t) => {
+  const { r, W } = treeRepo(t);
+  stepLog(r, [setupLine(r)]);
+  expectState(branchState(r.dir), "working", { task: TASK, tip: r.base });
+  const done = commitFile(W, "one.txt");
+  stepLog(r, [setupLine(r), `phase 01 committed: ${done}`]);
+  expectState(branchState(r.dir), "working");
+  const result = "PARTIAL: only problems already on the base remain (T0-1 npm test: legacy fails)";
+  stepLog(r, [setupLine(r), `phase 01 committed: ${done}`, `run finished: ${done}, ${result}`]);
+  const seen = () => sh(r.dir, ["for-each-ref"]) + sh(r.dir, ["count-objects", "-v"]);
+  const before = seen();
+  expectState(branchState(r.dir), "finished", { task: TASK, commit: done, tip: done, after: 0, result, note: null });
+  assert.equal(seen(), before, "nothing was written");
+  const later = commitFile(W, "two.txt");
+  const own = branchState(W);
+  expectState(own, "finished", { commit: done, tip: later, after: 1 });
+  assert.equal(fs.realpathSync.native(own.json.checkout), fs.realpathSync.native(W));
+});
+
+test("branch-state: a date, a time or a list mark before cook's lines, and CRLF line endings, are fine", (t) => {
+  const { r } = treeRepo(t);
+  for (const prefix of ["- ", "2026-12-26 ", "08:29 ", "2026-12-26 08:30:19 ", "- 2026-12-26T15:54:26Z ", "2026-12-26T15:54:26.123+07:00 "]) {
+    stepLog(r, [`${prefix}${setupLine(r)}`, `${prefix}run finished: ${r.base}, PASS`], TASK, "\r\n");
+    expectState(branchState(r.dir), "finished", { commit: r.base, after: 0, result: "PASS" });
+  }
+  stepLog(r, [setupLine(r), `the owner asked what "run finished: ${r.base}, PASS" means`]);
+  expectState(branchState(r.dir), "working");
+});
+
+test("branch-state: any prefix without a letter is fine before cook's lines", (t) => {
+  const { r } = treeRepo(t);
+  for (const prefix of ["10:00 \u2014 ", "10:00 \u2013 ", "10:00\t", "2026-12-26\t08:29\t"]) {
+    stepLog(r, [`${prefix}${setupLine(r)}`, `${prefix}run finished: ${r.base}, PASS`]);
+    expectState(branchState(r.dir), "finished", { commit: r.base, result: "PASS" });
+  }
+  // A letter outside ASCII is a letter too: a sentence that only quotes the line does not finish a run.
+  stepLog(r, [setupLine(r), `\u0111\u00e3: run finished: ${r.base}, PASS`]);
+  expectState(branchState(r.dir), "working");
+});
+
+test("branch-state: a line added in another encoding still counts, and a byte order mark does no harm", (t) => {
+  const { r } = treeRepo(t);
+  const finished = [setupLine(r), `run finished: ${r.base}, PASS`];
+  stepLog(r, [`\uFEFF${finished[0]}`, finished[1]]);
+  expectState(branchState(r.dir), "finished", { commit: r.base, result: "PASS" });
+  const log = join(r.dir, "plans", TASK, "reports", "step-log.md");
+  const utf8 = readFileSync(log);
+  for (const bom of ["", "\uFEFF"]) {
+    writeFileSync(log, Buffer.concat([utf8, Buffer.from(`${bom}${setupLine(r)}\r\n`, "utf16le")]));
+    expectState(branchState(r.dir), "working");
+  }
+});
+
+test("branch-state: only the last run that names the branch counts", (t) => {
+  const { r } = treeRepo(t);
+  const finished = [setupLine(r), `run finished: ${r.base}, PASS`];
+  stepLog(r, [...finished, setupLine(r)]);
+  expectState(branchState(r.dir), "working");
+  stepLog(r, [...finished, setupLine(r, "another-name")]);
+  expectState(branchState(r.dir), "finished");
+  stepLog(r, [setupLine(r), setupLine(r, "another-name"), `run finished: ${r.base}, PASS`]);
+  expectState(branchState(r.dir), "working");
+});
+
+test("branch-state: whatever looks like a setup or a phase after the finish takes it away", (t) => {
+  const { r } = treeRepo(t);
+  const finished = [setupLine(r), `phase 01 committed: ${r.base}`, `run finished: ${r.base}, PASS`];
+  const again = (line, state) => {
+    stepLog(r, [...finished, line]);
+    assert.equal(branchState(r.dir).json.state, state, line);
+  };
+  const line = setupLine(r);
+  for (const same of [line.replace(COOK_BRANCH, `\`${COOK_BRANCH}\``), line.replace(r.base, `\`${r.base}\``), line.replace("setup:", "Setup:"), line.replace("setup:", "**setup:**"), `[2026-12-27 10:00] ${line}`]) again(same, "working");
+  for (const odd of [line.replace("setup: base", "setup - base"), line.replace(", worktree", "; worktree"), `new ${line}`, "setup: base $B, branch $BR"]) again(odd, "unclear");
+  for (const work of [`phase 03 committed: ${r.base}`, "- **Phase 02** reopened", "phases 01 and 02 dropped", "10:00 `phase-02`: builder dispatched", "setup again after a changed plan"]) again(work, "working");
+  again("the owner asked how to push", "finished");
+  stepLog(r, [...finished, "phase 01 dropped: kept in a branch", `phase 01 committed: ${r.base}`, `**Run finished:** \`${r.base}\`, PASS`]);
+  expectState(branchState(r.dir), "finished", { commit: r.base, result: "PASS" });
+});
+
+test("branch-state: when cook's last commit is gone without a logged drop, the branch is the owner's, with a note", (t) => {
+  const { r, W } = treeRepo(t);
+  const done = commitFile(W, "one.txt");
+  const finished = [setupLine(r), `phase 01 committed: ${done}`, `run finished: ${done}, PASS`];
+  stepLog(r, finished);
+  sh(W, ["commit", "-q", "--amend", "-m", "amended"]);
+  const res = branchState(r.dir);
+  expectState(res, "other", { task: TASK });
+  assert.match(res.json.note, /not in the branch any more/);
+  stepLog(r, [...finished, "phase 01 dropped: kept in a branch"]);
+  expectState(branchState(r.dir), "working");
+  stepLog(r, [setupLine(r), `run finished: ${"1".repeat(40)}, PASS`]);
+  expectState(branchState(r.dir), "other", { task: TASK });
+});
+
+test("branch-state: the worktree may be gone, and a branch name chosen at setup is found", (t) => {
+  const { r } = treeRepo(t);
+  stepLog(r, [setupLine(r), `run finished: ${r.base}, PASS`]);
+  assert.equal(removeTree(r, TASK).code, 0);
+  expectState(branchState(r.dir), "finished", { checkout: null });
+  sh(r.dir, ["branch", "feature/export", r.base]);
+  stepLog(r, [setupLine(r, "feature/export")]);
+  expectState(branchState(r.dir, "feature/export"), "working", { checkout: null });
+  // Git on Windows finds a branch under another letter case; that must not be a way around the answer.
+  if (!POSIX) expectState(branchState(r.dir, "Feature/Export"), "working");
+});
+
+test("branch-state: without a log line for the branch, only a cook worktree makes it unclear", (t) => {
+  const { r, W } = treeRepo(t);
+  expectState(branchState(r.dir, "main"), "other", { note: null });
+  expectState(branchState(r.dir), "unclear");
+  stepLog(r, ["12:00 plan approved by the owner"]);
+  expectState(branchState(r.dir), "unclear");
+  sh(W, ["switch", "-q", "-c", "follow-up"]);
+  stepLog(r, [setupLine(r)]);
+  expectState(branchState(r.dir, "follow-up"), "unclear");
+  stepLog(r, [setupLine(r), `run finished: ${r.base}, PASS`]);
+  expectState(branchState(r.dir, "follow-up"), "other", { note: null });
+  rmSync(join(r.dir, "plans"), { recursive: true });
+  const named = branchState(r.dir);
+  expectState(named, "other", { checkout: null });
+  assert.match(named.json.note, /unknown/);
+});
+
+test("branch-state: two tasks, a garbled setup line, an unreadable log and a missing branch never pass", (t) => {
+  const { r } = treeRepo(t);
+  const finished = [setupLine(r), `run finished: ${r.base}, PASS`];
+  stepLog(r, finished);
+  stepLog(r, finished, "261222-0900-other");
+  const two = branchState(r.dir);
+  expectState(two, "unclear");
+  assert.match(two.json.note, /261222-0900-other/);
+  rmSync(join(r.dir, "plans", "261222-0900-other"), { recursive: true });
+  // A log left without a final line break: the next setup lands on the line that says finished.
+  stepLog(r, [finished[0], finished[1] + setupLine(r)]);
+  expectState(branchState(r.dir), "unclear");
+  stepLog(r, [`setup: base ${r.base} (HEAD of main) on branch ${COOK_BRANCH}`]);
+  expectState(branchState(r.dir), "unclear");
+  // Also with no worktree left, where only the name in the line ties it to the branch.
+  assert.equal(removeTree(r, TASK).code, 0);
+  expectState(branchState(r.dir), "unclear", { checkout: null });
+  for (const name of ["main", "portolan/261221"]) {
+    if (name !== "main") sh(r.dir, ["branch", name, r.base]);
+    expectState(branchState(r.dir, name), "other", { note: null });
+  }
+  assert.equal(branchState(r.dir, "no-such-branch").code, 2);
+  const log = join(r.dir, "plans", TASK, "reports", "step-log.md");
+  unlinkSync(log);
+  mkdirSync(log);
+  const unread = branchState(r.dir);
+  assert.equal(unread.code, 2);
+  assert.ok(unread.stderr.includes(TASK));
+});
+
+test("branch-state: an odd setup line names a branch with regex characters as it stands", (t) => {
+  const { r } = treeRepo(t);
+  const name = "a.b+c(d)";
+  sh(r.dir, ["branch", name, r.base]);
+  stepLog(r, [`setup: base ${r.base} (HEAD of main) on branch ${name}`]);
+  expectState(branchState(r.dir, name), "unclear", { task: TASK });
+});
+
+test("branch-state: a finish after an odd setup line does not clear a new branch in that worktree", (t) => {
+  const { r, W } = treeRepo(t);
+  sh(W, ["switch", "-q", "-c", "follow-up"]);
+  stepLog(r, [setupLine(r), `setup: base ${r.base} (HEAD of main) on branch ${COOK_BRANCH}`, `run finished: ${r.base}, PASS`]);
+  expectState(branchState(r.dir, "follow-up"), "unclear");
+});
+
+test("branch-state: worktrees of a bare repository, where cook does not run, have ordinary branches", (t) => {
+  const r = mainRepo(t);
+  const dir = tempDir(t, "portolan-bare-");
+  const bare = join(dir, "bare.git");
+  sh(dir, ["clone", "-q", "--bare", r.dir, bare]);
+  sh(bare, ["worktree", "add", "-q", "-b", "feature", join(dir, "feature")]);
+  expectState(branchState(join(dir, "feature"), "feature"), "other", { note: null });
+});
