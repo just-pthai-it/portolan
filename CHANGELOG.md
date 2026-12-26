@@ -88,10 +88,6 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Commit hooks.** If a hook rejects a commit for a test or lint failure in the change itself, cook has it fixed as one fix round and commits again. If a hook changes files, you see the exact change on a card and decide. Any other rejection, or an unknown outcome, stops and comes to you.
 - **Plans.** Every phase must stand alone: after it, the code builds and its checks pass. The planner cuts phases that way.
 
-### Fixed (git remote URL display under skill arguments; #6)
-
-- **What changes for you.** When the git skill was loaded with two or more arguments, Claude Code's argument substitution changed the PowerShell command that hides credentials in remote URLs, which garbled the URL shown. The PowerShell display command no longer uses a placeholder that skill arguments replace. Nothing to do on your side.
-
 ### Added (saved reports; #6)
 
 - **What changes for you.** Every report is saved through cook's helper, which names it from its own clock, never overwrites a file and records the save order in `reports/order.log`.
@@ -104,7 +100,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 ### Changed (pull request, merge and remote URL guards; #7)
 
 - **Moved target branch.** The `git` skill's merge question tells you how many commits the target branch has that the pull request does not contain, or that this is unknown, and what the host's checks say. Your yes decides; if the head or the target branch changes after it, you are asked again.
-- **Remote URLs.** A remote URL is shown only when all of it has a plain form. Any other, such as one with a password, a token in its query, or a helper prefix, is shown as `URL withheld`, and pushing stops until you fix the remote; a token inside a plain path or as the SSH user name is not detected. This replaces hiding only the credential part, which printed some of these forms with their token.
+- **Remote URLs.** A remote URL is shown only when all of it has a plain form. Any other, such as one with a password, a token in its query, or a helper prefix, is shown as `URL withheld`, and pushing stops until you fix the remote; a token inside a plain path or as the SSH user name is not detected. This replaces hiding only the credential part, which printed some of these forms with their token. Cook's helper does this check, so Claude has no long command to copy; when the helper cannot run, pushing stops too.
 - **Update.** A remote with an unusual but harmless URL (accented letters in a local path, an IPv6 address), or with several URLs, is withheld too: give it one plain URL before asking for a push.
 - **Pushing a cook commit.** The card now lists the commits that would go out in the same session as well.
 

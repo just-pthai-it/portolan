@@ -6,7 +6,8 @@
 // reviewed candidate, computes a tripwire token of the main checkout, and, for the git skill
 // (decision D14), checks the real index and a new commit against a reviewed candidate
 // (`staged-check`). It never stages, commits or changes a branch. `worktree-remove` deletes one of
-// cook's worktrees without following links. Layout, for a task folder
+// cook's worktrees without following links, and `remote-url` shows the URLs of a remote to the git
+// skill without a credential. Layout, for a task folder
 // `plans/<task>/` named `YYMMDD-HHMM-<slug>`: the worktree is `.portolan/worktrees/<task>/`, the run
 // directory `plans/<task>/runs/<run-id>/` holds the machine data (input manifest and copies,
 // candidates, handoff), and reports go to the task's flat folder `plans/<task>/reports/`, all in the
@@ -52,7 +53,7 @@
 // Exit codes: 0 OK; 3 STOP (drift, a mismatch, or a failed precondition, explained in the JSON on
 // stdout); 2 NOT RUN (the operation could not run or the input is unsupported; the reason is on
 // stderr). File contents are never printed, and git's diagnostics are cut to the first fatal or
-// error line, at most 200 characters.
+// error line, at most 200 characters; `remote-url` shows nothing of them, because they can hold a URL.
 import { spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, closeSync, constants, copyFileSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
@@ -1059,6 +1060,34 @@ export function worktreeRemove(repo, name, discard = false) {
   return { ok: true, problems: [], removed: rel };
 }
 
+// The only forms in which a remote URL is printed: http(s), ssh, [user@]host:path and a local path, with
+// no other "@", no query, no fragment and no unusual character. Anything else may hold a credential.
+const PLAIN_URLS = [
+  /^[Hh][Tt][Tt][Pp][Ss]?:\/\/[A-Za-z0-9][A-Za-z0-9._-]*(:[0-9]+)?(\/[A-Za-z0-9._~%/+-]*)?$/,
+  /^[Ss][Ss][Hh]:\/\/([A-Za-z0-9][A-Za-z0-9._-]*@)?[A-Za-z0-9][A-Za-z0-9._-]*(:[0-9]+)?(\/[A-Za-z0-9._~%/+-]*)?$/,
+  /^([A-Za-z0-9][A-Za-z0-9._-]*@)?[A-Za-z0-9][A-Za-z0-9._-]*:[A-Za-z0-9._~%/+-]+$/,
+  /^(file:\/\/)?(\/?[A-Za-z]:|[.][.]?)?[\\/][A-Za-z0-9 ._~%/\\()+,-]*$/,
+];
+const WITHHELD = "URL withheld";
+
+// The push and the fetch URL of one remote, as `git remote get-url` gives them, with the user's
+// `insteadOf` and `pushInsteadOf` rules applied. Several URLs of one kind hold a line break, so they are
+// withheld too. The error of a failed call is dropped, because git can name a URL in it.
+export function remoteUrl(repo, remote) {
+  const read = (kind, options) => {
+    let url;
+    try {
+      url = out(git(repo, ["remote", "get-url", ...options, "--all", "--", remote])).replace(/\n$/, "");
+    } catch {
+      throw new CandidateError(`${kind} URL not read`);
+    }
+    return PLAIN_URLS.some((form) => form.test(url)) ? url : WITHHELD;
+  };
+  const push = read("push", ["--push"]);
+  const fetch = read("fetch", []);
+  return { ok: push !== WITHHELD && fetch !== WITHHELD, push, fetch };
+}
+
 function parseArgs(argv) {
   const [cmd, ...rest] = argv;
   const opts = {};
@@ -1128,6 +1157,10 @@ export function run(argv) {
     }
     case "worktree-remove": {
       const r = worktreeRemove(need("repo"), need("name"), opts.discard === "yes");
+      return { result: r, code: r.ok ? 0 : 3 };
+    }
+    case "remote-url": {
+      const r = remoteUrl(need("repo"), need("remote"));
       return { result: r, code: r.ok ? 0 : 3 };
     }
     default:
