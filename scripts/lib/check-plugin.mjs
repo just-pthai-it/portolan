@@ -50,7 +50,7 @@ const REQUIRED_HOOKS = [
   { event: "PreToolUse", matcher: "Grep|Glob", script: "hooks/scout-block.mjs", onFailure: "continue" },
 ];
 
-// The 12 core skills v0.1 must ship (decisions D6, D13 and D14). `fields` are exact frontmatter
+// The skills v0.1 must ship (decisions D6, D13 and D14). `fields` are exact frontmatter
 // values. Every skill except cook must stay invocable by both the model and the user.
 const REQUIRED_SKILLS = {
   plan: {},
@@ -65,6 +65,7 @@ const REQUIRED_SKILLS = {
   research: { fields: { context: "fork", agent: "general-purpose" } },
   "brainstorm-features": {},
   "brainstorm-technical": {},
+  note: {},
 };
 
 // The agents slice 2 must ship (decision D6). `skills` are short names, preloaded by full
@@ -374,7 +375,7 @@ function sameSet(a, b) {
 }
 
 // Skills: every skills/<dir>/ holds SKILL.md whose name matches the directory and which has a
-// description; the 12 core skills exist with their required fields (D13, D14).
+// description; the skills in REQUIRED_SKILLS exist with their required fields (D13, D14).
 // Returns a map of skill name -> parsed facts, used by the agent checks.
 function checkSkills(ctx) {
   const { root, errors } = ctx;
