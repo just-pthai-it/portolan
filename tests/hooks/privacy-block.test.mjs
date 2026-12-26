@@ -3,7 +3,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { runHook, hookInput } from "../helpers/run-hook.mjs";
+import { runHook as run, hookInput } from "../helpers/run-hook.mjs";
+
+// privacy-block is off by default, so these tests turn it on unless they pass their own env.
+const runHook = (script, options) => run(script, { env: { CLAUDE_PLUGIN_OPTION_PRIVACY_BLOCK: "true" }, ...options });
 
 const hook = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "privacy-block.mjs");
 const REASON = "Portolan privacy-block: this looks like a secret file. Allow reading it?";
@@ -148,20 +151,10 @@ test("Grep with a non-string path fails closed", () => {
   assertFailClosed(runHook(hook, { stdin: input("Grep", { pattern: "x", path: 42 }) }));
 });
 
-test("disabled by exact false passes", () => {
-  assertPass(runHook(hook, { stdin: input("Read", { file_path: abs("repo", ".env") }), config: '{"hooks":{"privacy-block":false}}' }));
-});
-
-test("disabled passes even on malformed input", () => {
-  const config = '{"hooks":{"privacy-block":false}}';
-  assertPass(runHook(hook, { stdin: "{bad", config }));
-  assertPass(runHook(hook, { stdin: input("Read", null), config }));
-});
-
-test('string "false" does not disable', () => {
-  assertAsk(runHook(hook, { stdin: input("Read", { file_path: abs("repo", ".env") }), config: '{"hooks":{"privacy-block":"false"}}' }));
-});
-
-test("malformed config keeps it on", () => {
-  assertAsk(runHook(hook, { stdin: input("Read", { file_path: abs("repo", ".env") }), config: "{oops" }));
+test("off unless the option is exactly true: a secret file and malformed input both pass", () => {
+  for (const value of [undefined, "false", "TRUE", "1", ""]) {
+    const env = value === undefined ? {} : { CLAUDE_PLUGIN_OPTION_PRIVACY_BLOCK: value };
+    assertPass(runHook(hook, { stdin: input("Read", { file_path: abs("repo", ".env") }), env }));
+    assertPass(runHook(hook, { stdin: "{bad", env }));
+  }
 });

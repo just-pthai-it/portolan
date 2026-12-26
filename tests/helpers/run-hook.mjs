@@ -1,7 +1,6 @@
 // tests/helpers/run-hook.mjs
-// Runs a hook script as Claude Code would: exec form, stdin JSON, isolated config dir.
+// Runs a hook script as Claude Code would: exec form, stdin JSON.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
@@ -20,39 +19,39 @@ export function hookInput(hook_event_name, fields = {}) {
   });
 }
 
-export function runHook(scriptPath, { stdin = "", config, cwd, env = {} } = {}) {
-  const configDir = mkdtempSync(join(tmpdir(), "portolan-home-"));
-  try {
-    if (config !== undefined) writeFileSync(join(configDir, "portolan.json"), config);
-    const result = spawnSync(process.execPath, [scriptPath], {
-      input: stdin,
-      cwd: cwd ?? tmpdir(),
-      // An undefined value removes the variable: the hook must not see the caller's project dir.
-      env: { ...process.env, CLAUDE_PROJECT_DIR: undefined, ...env, CLAUDE_CONFIG_DIR: configDir },
-      encoding: "utf8",
-      timeout: TIMEOUT_MS,
-    });
-    const name = basename(scriptPath);
-    if (result.error) {
-      const why = result.error.code === "ETIMEDOUT" ? `timed out after ${TIMEOUT_MS} ms` : result.error.message;
-      throw new Error(`runHook: ${name} did not complete: ${why} (signal: ${result.signal ?? "none"})`);
-    }
-    if (result.signal) {
-      throw new Error(`runHook: ${name} was terminated by signal ${result.signal}`);
-    }
-    const stdout = result.stdout ?? "";
-    const stderr = result.stderr ?? "";
-    let json = null;
-    if (stdout.trim() !== "") {
-      try {
-        json = JSON.parse(stdout);
-      } catch {
-        // Never echo raw stdout: it could carry content the hook should not have printed.
-        throw new Error(`runHook: ${name} stdout was not valid JSON (${Buffer.byteLength(stdout)} bytes)`);
-      }
-    }
-    return { code: result.status, stdout, stderr, json };
-  } finally {
-    rmSync(configDir, { recursive: true, force: true });
+// The caller's own project dir and saved plugin options must not reach the hook.
+function cleanEnv() {
+  return Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => !/^CLAUDE_(PROJECT_DIR$|PLUGIN_OPTION_)/i.test(key)),
+  );
+}
+
+export function runHook(scriptPath, { stdin = "", cwd, env = {} } = {}) {
+  const result = spawnSync(process.execPath, [scriptPath], {
+    input: stdin,
+    cwd: cwd ?? tmpdir(),
+    env: { ...cleanEnv(), ...env },
+    encoding: "utf8",
+    timeout: TIMEOUT_MS,
+  });
+  const name = basename(scriptPath);
+  if (result.error) {
+    const why = result.error.code === "ETIMEDOUT" ? `timed out after ${TIMEOUT_MS} ms` : result.error.message;
+    throw new Error(`runHook: ${name} did not complete: ${why} (signal: ${result.signal ?? "none"})`);
   }
+  if (result.signal) {
+    throw new Error(`runHook: ${name} was terminated by signal ${result.signal}`);
+  }
+  const stdout = result.stdout ?? "";
+  const stderr = result.stderr ?? "";
+  let json = null;
+  if (stdout.trim() !== "") {
+    try {
+      json = JSON.parse(stdout);
+    } catch {
+      // Never echo raw stdout: it could carry content the hook should not have printed.
+      throw new Error(`runHook: ${name} stdout was not valid JSON (${Buffer.byteLength(stdout)} bytes)`);
+    }
+  }
+  return { code: result.status, stdout, stderr, json };
 }

@@ -3,8 +3,8 @@
 // Always "ask", in every permission mode (owner's decision). Registered with onFailure: "block".
 //
 // Order of checks (documented in the README):
-//   1. Config gate first. If privacy-block is turned off, exit 0 with no output, even when the
-//      input is malformed. stdin is still drained so the writer never sees a broken pipe.
+//   1. The switch first. Unless the user turned privacy-block on, exit 0 with no output, even when
+//      the input is malformed. stdin is still drained so the writer never sees a broken pipe.
 //   2. Read and parse stdin. Unreadable or malformed stdin: exit 1 (fail closed).
 //   3. Validate the fields this hook needs. Envelope: a JSON object with a string tool_name.
 //      Read: tool_input must be an object with a non-empty string file_path.
@@ -30,7 +30,7 @@ async function main() {
     try {
       await readStdin();
     } catch {
-      // Disabled: input does not matter.
+      // Turned off: input does not matter.
     }
     return 0;
   }
