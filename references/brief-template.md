@@ -23,6 +23,7 @@ Authorization: none. This brief grants no commit, push, merge, cleanup or other 
 - Point at files, never at your memory of the conversation. If a worker needs a fact that lives only in the conversation, write it into a file first and name that file.
 - Name required checks by exact command. A check without a command is not a required check.
 - Say which report format applies: [report-formats.md](report-formats.md).
+- A worker reads a file that holds secrets, beyond the names of its variables, only when the brief says that the owner allowed that file. Ask the owner first, then name the file and quote the owner's yes under "Files to read".
 - Put paths into commands only after checking them: W, the reports folder and the run directory come from the helper, and a path with a quote, `$`, a backtick, `%`, `!` or a newline in it is refused, never escaped by hand.
 - What a worker does after the brief is checked by the lead, not trusted: see "After every worker" in [qc-rounds.md](qc-rounds.md).
 
