@@ -1408,3 +1408,156 @@ test("staged-check: other work needs a clean index, then is pinned by its HEAD a
   sh(r.dir, ["commit", "-q", "-m", "other work"]);
   assert.equal(cli(stagedArgs(r, pin, "commit")).code, 0);
 });
+
+const cookTree = (r, name) => join(r.dir, ".portolan", "worktrees", name);
+const removeTree = (r, name, extra = []) => cli(["worktree-remove", "--repo", r.dir, "--name", name, ...extra]);
+const linkDir = (target, path) => symlinkSync(target, path, POSIX ? "dir" : "junction");
+const listed = (r) => sh(r.dir, ["worktree", "list", "--porcelain"]);
+
+// A repository with cook's worktree for TASK on its own branch, and a folder outside it that holds a
+// marker file. Returns { r, W, marker, outside }.
+function treeRepo(t) {
+  const r = mainRepo(t, { ".gitignore": "/.portolan/\nnode_modules\n" });
+  const W = cookTree(r, TASK);
+  sh(r.dir, ["worktree", "add", "-q", "-b", `portolan/${TASK}`, "--", W, r.base]);
+  const outside = tempDir(t, "portolan-outside-");
+  const marker = join(outside, "marker.txt");
+  writeFileSync(marker, "keep\n");
+  return { r, W, marker, outside };
+}
+
+test("worktree-remove deletes ignored links, not what they point to, and drops only its own entry", (t) => {
+  const { r, W, marker, outside } = treeRepo(t);
+  linkDir(outside, join(W, "node_modules"));
+  write(W, "sub/node_modules/read-only.txt", "x\n");
+  chmodSync(join(W, "sub", "node_modules", "read-only.txt"), 0o444);
+  linkDir(outside, join(W, "sub", "node_modules", "linked"));
+  // An entry whose folder is missing, which `git worktree prune` would drop.
+  const other = join(tempDir(t, "portolan-other-"), "w");
+  sh(r.dir, ["worktree", "add", "-q", "-b", "other", "--", other, r.base]);
+  rmSync(other, { recursive: true });
+  const res = removeTree(r, TASK);
+  assert.equal(res.code, 0, res.stderr);
+  assert.equal(existsSync(W), false);
+  assert.equal(readFileSync(marker, "utf8"), "keep\n", "the folder behind the links is untouched");
+  assert.ok(!listed(r).includes(`branch refs/heads/portolan/${TASK}`));
+  assert.ok(listed(r).includes("branch refs/heads/other"));
+  assert.equal(sh(r.dir, ["rev-parse", `portolan/${TASK}`]).trim(), r.base, "the branch stays");
+});
+
+test("worktree-remove stops on uncommitted work unless told to discard it", (t) => {
+  const { r, W, marker, outside } = treeRepo(t);
+  write(W, "new.txt", "work\n");
+  linkDir(outside, join(W, "linked"));
+  const res = removeTree(r, TASK);
+  assert.equal(res.code, 3);
+  assert.match(res.json.problems[0], /uncommitted/);
+  assert.ok(existsSync(join(W, "new.txt")));
+  assert.equal(removeTree(r, TASK, ["--discard", "no"]).code, 3);
+  assert.equal(removeTree(r, TASK, ["--discard", "yes"]).code, 0);
+  assert.equal(existsSync(W), false);
+  assert.ok(existsSync(marker));
+});
+
+test("worktree-remove takes a base copy as it is, but only with a detached HEAD, and the tripwire stays quiet", (t) => {
+  const { r, W } = treeRepo(t);
+  const name = `${TASK}.base`;
+  const token = trip(r).json.token;
+  sh(r.dir, ["worktree", "add", "-q", "--detach", "--", cookTree(r, name), r.base]);
+  write(cookTree(r, name), "a.txt", "changed by a check\n");
+  assert.equal(trip(r, ["--against", token]).code, 0);
+  assert.equal(removeTree(r, name).code, 0);
+  assert.equal(existsSync(cookTree(r, name)), false);
+  assert.ok(existsSync(W), "the task's own worktree stays");
+  assert.equal(trip(r, ["--against", token]).code, 0);
+  sh(r.dir, ["worktree", "add", "-q", "-b", "work", "--", cookTree(r, name), r.base]);
+  const onBranch = removeTree(r, name);
+  assert.equal(onBranch.code, 3);
+  assert.match(onBranch.json.problems[0], /detached/);
+  assert.ok(existsSync(cookTree(r, name)));
+});
+
+test("worktree-remove refuses other names, unregistered folders, links and locked worktrees", (t) => {
+  const { r, W, marker, outside } = treeRepo(t);
+  for (const name of ["..", ".base", "demo", `../${TASK}`, `${TASK}/..`, W, r.dir]) assert.equal(removeTree(r, name).code, 2, name);
+  const plain = "261221-1431-plain";
+  write(cookTree(r, plain), "file.txt", "x\n");
+  const notRegistered = removeTree(r, plain, ["--discard", "yes"]);
+  assert.equal(notRegistered.code, 3);
+  assert.match(notRegistered.json.problems[0], /registered/);
+  assert.ok(existsSync(join(cookTree(r, plain), "file.txt")));
+  const link = "261221-1432-link";
+  linkDir(outside, cookTree(r, link));
+  const linked = removeTree(r, link, ["--discard", "yes"]);
+  assert.equal(linked.code, 3);
+  assert.match(linked.json.problems[0], /symlink/);
+  assert.ok(existsSync(marker));
+  sh(r.dir, ["worktree", "lock", W]);
+  const locked = removeTree(r, TASK, ["--discard", "yes"]);
+  assert.equal(locked.code, 3);
+  assert.match(locked.json.problems[0], /locked/);
+  assert.ok(existsSync(join(W, "a.txt")));
+  sh(r.dir, ["worktree", "unlock", W]);
+  const moved = join(outside, "worktrees");
+  fs.renameSync(dirname(W), moved);
+  linkDir(moved, dirname(W));
+  const linkedParent = removeTree(r, TASK, ["--discard", "yes"]);
+  assert.equal(linkedParent.code, 3);
+  assert.match(linkedParent.json.problems[0], /symlink/);
+  assert.ok(existsSync(join(moved, TASK, "a.txt")));
+});
+
+test("worktree-remove never deletes another repository that now lies in the folder", (t) => {
+  const { r } = treeRepo(t);
+  const copy = `${TASK}.base`;
+  sh(r.dir, ["worktree", "add", "-q", "--detach", "--", cookTree(r, copy), r.base]);
+  for (const name of [TASK, copy]) {
+    const dir = cookTree(r, name);
+    rmSync(dir, { recursive: true });
+    write(dir, "other.txt", "x\n");
+    init(dir);
+    sh(dir, ["add", "-A"]);
+    sh(dir, ["commit", "-q", "-m", "other"]);
+    const res = removeTree(r, name, ["--discard", "yes"]);
+    assert.equal(res.code, 3);
+    assert.match(res.json.problems[0], /another repository/);
+    assert.ok(existsSync(join(dir, "other.txt")));
+  }
+});
+
+test("worktree-remove stops on submodules unless told to discard them", (t) => {
+  const { r, W } = treeRepo(t);
+  // Where git keeps the repositories of the submodules checked out in W.
+  mkdirSync(join(sh(W, ["rev-parse", "--path-format=absolute", "--git-dir"]).trim(), "modules"));
+  const res = removeTree(r, TASK);
+  assert.equal(res.code, 3);
+  assert.match(res.json.problems[0], /submodules/);
+  assert.equal(removeTree(r, TASK, ["--discard", "yes"]).code, 0);
+});
+
+test("worktree-remove says when a removal was cut short, and can then be run again", { skip: POSIX ? "only Windows refuses to delete a folder in use" : false }, (t) => {
+  const { r, W } = treeRepo(t);
+  mkdirSync(join(W, "in-use"));
+  const cut = cli(["worktree-remove", "--repo", r.dir, "--name", TASK], join(W, "in-use"));
+  assert.equal(cut.code, 2);
+  assert.match(cut.stderr, /not completely deleted/);
+  assert.ok(existsSync(join(W, ".git")), ".git goes last");
+  assert.equal(removeTree(r, TASK).code, 3);
+  assert.equal(removeTree(r, TASK, ["--discard", "yes"]).code, 0);
+  assert.equal(existsSync(W), false);
+});
+
+test("worktree-remove finishes with an empty or missing folder, and never deletes files of a folder that lost its .git", (t) => {
+  const { r, W } = treeRepo(t);
+  unlinkSync(join(W, ".git"));
+  const lost = removeTree(r, TASK, ["--discard", "yes"]);
+  assert.equal(lost.code, 2);
+  assert.ok(existsSync(join(W, "a.txt")));
+  for (const name of readdirSync(W)) rmSync(join(W, name), { recursive: true });
+  assert.equal(removeTree(r, TASK).code, 0);
+  sh(r.dir, ["worktree", "add", "-q", "--", W, `portolan/${TASK}`]);
+  rmSync(W, { recursive: true });
+  assert.equal(removeTree(r, TASK).code, 0);
+  assert.equal(existsSync(W), false);
+  assert.ok(!listed(r).includes(`branch refs/heads/portolan/${TASK}`));
+});
