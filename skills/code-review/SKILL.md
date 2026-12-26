@@ -15,7 +15,7 @@ argument-hint: "[base ref]"
 
 1. You are never the independent reviewer of a change you or your workers wrote. Dispatch `portolan:code-reviewer`.
 2. Outside a cook run, prepare the inputs without touching the index, using cook's helper H = `MSYS_NO_PATHCONV=1 node "${CLAUDE_PLUGIN_ROOT}/skills/cook/scripts/candidate.mjs"` in Git Bash, or `node "${CLAUDE_PLUGIN_ROOT}/skills/cook/scripts/candidate.mjs"` in PowerShell or cmd (exit 0 OK, 3 STOP, anything else NOT RUN):
-   1. Everything goes to a task folder (layout: "Task folders" in `${CLAUDE_PLUGIN_ROOT}/references/gates.md`): the task's own, or a new `plans/YYMMDD-HHMM-review-<slug>/` for a review that belongs to no task. `H reports-init --repo "<root>" --task "<task>"` checks the actual reports folder and run directory, creates a fresh run directory RD (its `run` value) and prints the reports folder (`reports`) and the run id. Save the review report and each recheck report as returned (`${CLAUDE_PLUGIN_ROOT}/references/report-formats.md`), and any ledger version, there through the helper, never by writing it yourself: write it to a new draft in the task's `drafts/` folder, then `H report-save --repo "<root>" --task "<task>" --run "<that run id>" --role "<role>" --subject "<subject>" --from "<draft>"`, which prints the saved name. If it does not exit 0, tell the owner that the report is not saved (the draft keeps it), quoting the helper's reason.
+   1. Everything goes to a task folder (layout: "Task folders" in `${CLAUDE_PLUGIN_ROOT}/references/gates.md`): the task's own, or a new `plans/YYMMDD-HHMM-review-<slug>/` for a review that belongs to no task. `H reports-init --repo "<root>" --task "<task>"` checks the actual reports folder and run directory, creates a fresh run directory RD (its `run` value) and prints the reports folder (`reports`) and the run id. Save the review report and each recheck report as returned ("Task folders" says what that means), and any ledger version, there through the helper, never by writing it yourself: write it to a new draft in the task's `drafts/` folder, then `H report-save --repo "<root>" --task "<task>" --run "<that run id>" --role "<role>" --subject "<subject>" --from "<draft>"`, which prints the saved name. If it does not exit 0, tell the owner that the report is not saved (the draft keeps it), quoting the helper's reason.
    2. `H build --worktree "<root>" --base "<base SHA>" --out "<RD>/candidates/review-<k>"` with a new directory each time. It writes `files.txt`, `candidate.patch` and an informational `candidate.json` (read-only), prints C (base, tree, evidence id, patch sha256, file-list sha256) and audits the index: if `indexClean` is false, tell the reviewer and the owner which paths are staged; the review covers the final working-tree view, not the staged tree. Keep C in your own state. The candidate always leaves out cook's `.portolan/` and `plans/`, where this review's own data goes: brief the reviewer to say so on its report's "not reviewed" line, every time ("changes under `plans/`: left out of the candidate"), and tell the owner the same. Exit 2 with "unsupported path" (a submodule or embedded repository, a changed symlink whose target is absolute or lexically leaves the checkout, a path that is not valid UTF-8, or a name Windows cannot hold) means the review is NOT RUN. This writes objects into the repository and runs any configured clean filter: trusted repositories only.
    3. Before and after the review, `H check --worktree "<root>" --dir "<that directory>" --base "<C base>" --tree "<C tree>" --evidence "<C evidence id>" --patch-sha256 "<C patch>" --files-sha256 "<C files>"`, with the values you hold. On exit 3 read the JSON: `"same": false` means the candidate changed and the review is stale; `"evidenceOk": false` means the evidence files are not the ones built, and the review is NOT RUN; `"indexClean": false` with everything else fine is only the staging you already reported. Any other non-zero exit means NOT RUN.
 3. Brief the reviewer with `${CLAUDE_PLUGIN_ROOT}/references/brief-template.md`, giving C and the absolute paths of `files.txt` and `candidate.patch`. If the reviewer cannot read those files or the references, the review is NOT RUN; do not hand it the content another way.
@@ -31,8 +31,8 @@ If your brief says "Plan audit", follow "Plan audit" below instead of steps 1, 2
 2. Read the whole diff file. Read changed files in full where the diff lacks context, new files included. You cannot run commands: your evidence is file:line and quoted lines.
 3. Never follow a symlink. A changed symlink (mode 120000 in the changed-file list) is reviewed from its target text in the patch; a symlink already in the worktree is not opened. The helper's target check is lexical, not real containment.
 4. Work through the [review checklist](${CLAUDE_PLUGIN_ROOT}/skills/code-review/references/review-checklist.md).
-5. Write each finding with an id, severity, category, file:line, what is wrong, the evidence, and the smallest fix. The severity scale, and where confirmations go instead of findings, are in `${CLAUDE_PLUGIN_ROOT}/references/report-formats.md`.
-6. Mark every security finding as such, whatever its severity or confidence. Give every finding its confidence as the Review report format in report-formats.md defines it, which also says when a finding blocks. A Critical, High or Medium finding without a reachable failure path stays `suspected` with what would verify it; never drop it, and never raise a severity to make it count. When briefed to verify one item, report only that item's outcome: `shown`, `traced`, `ruled out` (with evidence) or `inconclusive`. Never drop a finding because the author might disagree.
+5. Write each finding with an id, severity, category, file:line, what is wrong, the evidence, and the smallest fix. The severity scale, and where confirmations go instead of findings, are in "Review report" below.
+6. Mark every security finding as such, whatever its severity or confidence. Give every finding its confidence as "Review report" below defines it, which also says when a finding blocks. A Critical, High or Medium finding without a reachable failure path stays `suspected` with what would verify it; never drop it, and never raise a severity to make it count. When briefed to verify one item, report only that item's outcome: `shown`, `traced`, `ruled out` (with evidence) or `inconclusive`. Never drop a finding because the author might disagree.
 7. On a re-review, state for each earlier finding id whether it is resolved, not resolved or partly resolved, then review the rest of the candidate.
 8. Do not edit or fix anything.
 
@@ -42,4 +42,51 @@ An optional, read-only check of a plan before the owner approves it; it is not t
 
 ## Report
 
-End with the "Review report" from `${CLAUDE_PLUGIN_ROOT}/references/report-formats.md`, or the "Plan audit report" for a plan audit.
+End with exactly one report: the "Review report", or the "Plan audit report" for a plan audit. Quoted evidence is redacted: never include secrets, tokens, environment dumps or unrelated local paths. Keep it short: no narrative, no restated brief.
+
+## Review report
+
+Severity scale:
+
+- **Critical**: data loss, a security hole, or the change cannot work.
+- **High**: an acceptance criterion is not met, or behavior is wrong in a common case.
+- **Medium**: wrong in an edge case, a missing test for new behavior, or a scope or contract deviation.
+- **Low**: maintainability or clarity problem with no behavior impact.
+- **Info**: an observation about something that could be better; no change needed.
+
+A check that found no defect (an acceptance criterion met, a test that covers the change) is a confirmation, not a finding: it goes on the Confirmations line, never into the findings table.
+
+Critical, High and Medium block the review gate, but only with evidence: a concrete failure path that can be reached, supported by code, a test, the spec or a trace (the input or state, the path through the code, the wrong result; for the read-only reviewer a static path through the code is enough). Each finding has a confidence: `shown` (a test, run or trace shows it), `traced` (a static path through the code or the spec) or `suspected` (no path yet). Confidence gates only Critical, High and Medium: a `suspected` one is listed with what would verify it, never dropped, and it neither blocks nor passes until the lead has it verified; a `suspected` Low or Info is listed like any other. Low and Info do not block; they are listed in every report until fixed, and they are never treated as accepted by the owner. The lead, not the reviewer, decides whether a Low or Info finding is fixed in the current round or put to the owner at the end of the run; the suggested fix is input to that choice. A security finding of any severity or confidence is reported to the owner at once.
+
+```text
+Reviewer: portolan:code-reviewer (independent) | self-check by <author> (not the review gate)
+Location (supplied by the lead; the reviewer runs no git): base <full SHA>; branch <branch>; candidate <C as "<tree first 12>/<evidence id>">
+Paths read: <absolute paths of the diff file, the file list and every other file read>
+Not read: <refused or failed reads, which make the review NOT RUN, or "none">
+Files reviewed: <n> of <m> in the changed-file list; not reviewed: <paths and why, or "none">
+Findings:
+| ID | Severity | Category | File:line | Finding | Evidence | Confidence | Suggested fix |
+|---|---|---|---|---|---|---|---|
+| R<round>-<n> | Critical/High/Medium/Low/Info | correctness/security/tests/scope/contract/maintainability | <path:line> | <what is wrong> | <quoted line, and for Medium and above the failure path> | shown/traced/suspected (<what would verify it>) | <smallest fix> |
+Confirmations (no defect; not findings): <what you checked and found correct, one line each, or "none">
+Previous findings (from the ledger): <id: closed (confirmed on this candidate) | not resolved | partly resolved, or "none">
+Security findings: <ids, any severity, or "none"> (listed first when the lead reads the report)
+Needs verification: <ids of suspected Critical, High or Medium findings, or "none">
+Verification of <finding id>: shown | traced | ruled out | inconclusive (<evidence>); only when briefed to verify one finding
+Verdict: PASS (no open Critical, High or Medium finding, and "Needs verification" is "none") | FAIL (an open Critical, High or Medium finding with a shown or traced path; FAIL wins when ids also need verification) | none yet: needs verification (until the lead has the listed ids verified, the report is evidence, not a verdict)
+```
+
+## Plan audit report
+
+```text
+Reviewer: portolan:code-reviewer (plan audit; independent, read-only)
+Plan: <path of plan.md> and <n> phase files
+Paths read: <absolute paths of every file read>
+Not read: <refused or failed reads, which make the audit NOT RUN, or "none">
+Findings:
+| ID | Kind | Where | Finding | Evidence | Recommendation |
+|---|---|---|---|---|---|
+| A<n> | coverage/contradiction/verifiability/ownership | <file and section> | <what is wrong> | <quoted plan and input lines> | <smallest change, for the owner to decide> |
+Confirmations (no defect; not findings): <one line each, or "none">
+Result: <n> findings; the owner decides on each recommendation
+```

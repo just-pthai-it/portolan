@@ -89,6 +89,10 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Commit hooks.** If a hook rejects a commit for a test or lint failure in the change itself, cook has it fixed as one fix round and commits again. If a hook changes files, you see the exact change on a card and decide. Any other rejection, or an unknown outcome, stops and comes to you.
 - **Plans.** Every phase must stand alone: after it, the code builds and its checks pass. The planner cuts phases that way.
 
+### Changed (smaller reads; #18)
+
+- **What changes for you.** Portolan's agents load less text, so a run uses fewer tokens and leaves more room for your project. Each agent gets only its own report format. The formats and the rules are the same.
+
 ### Added (saved reports; #6)
 
 - **What changes for you.** Every report is saved through cook's helper, which names it from its own clock, never overwrites a file and records the save order in `reports/order.log`.

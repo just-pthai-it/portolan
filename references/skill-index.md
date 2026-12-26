@@ -34,7 +34,8 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 ## Shared references
 
 - [brief-template.md](brief-template.md): the brief every worker gets, and the rules for the lead and the worker.
-- [report-formats.md](report-formats.md): builder, tester, reviewer, debugger, planner and cook reports, and the result rule.
+- [result-rule.md](result-rule.md): how checks and gates add up to PASS, PARTIAL or FAIL.
+- [builder-report.md](builder-report.md): the builder's report. The other workers' formats are in the skill each agent preloads; cook's own reports are in `skills/cook/references/run-reports.md`.
 - [owner-questions.md](owner-questions.md): the format the lead uses to ask the owner.
 - [qc-rounds.md](qc-rounds.md): the checks after every worker, fix-round counting, worker failures, sorting findings, rechecks, the end-of-run batch and the ledger.
 - [gates.md](gates.md): input and output gates, and the task folder layout.
