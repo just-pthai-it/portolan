@@ -6,11 +6,12 @@
 // reviewed candidate, computes a tripwire token of the main checkout, and, for cook's
 // commits and the git skill (decision D14), checks the real index and a new commit against a reviewed candidate
 // (`staged-check`). It never stages, commits or changes a branch. `worktree-remove` deletes one of
-// cook's worktrees without following links, and `remote-url` shows the URLs of a remote to the git
-// skill without a credential. Layout, for a task folder
+// cook's worktrees without following links, `remote-url` shows the URLs of a remote to the git
+// skill without a credential, and `branch-state` tells it whether cook has finished with a branch.
+// Layout, for a task folder
 // `plans/<task>/` named `YYMMDD-HHMM-<slug>`: the worktree is `.portolan/worktrees/<task>/`, the run
 // directory `plans/<task>/runs/<run-id>/` holds the machine data (input manifest and copies,
-// candidates, handoff), and reports go to the task's flat folder `plans/<task>/reports/`, all in the
+// candidates), and reports go to the task's flat folder `plans/<task>/reports/`, all in the
 // main checkout. The `--reports` option of copy-inputs and staged-check takes the run directory.
 //
 // Reports: every report is saved through `report-save`, which names it from this helper's clock,
@@ -1088,6 +1089,106 @@ export function remoteUrl(repo, remote) {
   return { ok: push !== WITHHELD && fetch !== WITHHELD, push, fetch };
 }
 
+// The two lines of cook's `reports/step-log.md` that say which branch a run works on and that it has
+// finished. Cook's SKILL.md (steps 3.3 and 5.6) owns their form. The lead writes the log by hand, so
+// whatever has no letter (a list mark, a date, a time, a dash, a tab; T and Z of a timestamp too) may
+// stand before them, and backticks, asterisks and letter case do not count. Only these two forms can
+// make a run finished; whatever looks like a setup or a phase in any other form can only take that away.
+const BEFORE = "^(?:[^\\p{L}]|[TZ])*";
+const SETUP_LINE = new RegExp(`${BEFORE}setup: base [0-9a-f]{7,64}, branch (\\S+), worktree `, "iu");
+const FINISHED_LINE = new RegExp(`${BEFORE}run finished: ([0-9a-f]{7,64}), (.+)$`, "iu");
+const ODD_SETUP = /setup\W+base\W+(?:[0-9a-f]{7}|\$)/i;
+const WORK_AGAIN = /\bsetup\b|\bphases?[\W_]*[0-9]/i;
+// NUL, U+FEFF and U+FFFD are what a line added in another encoding, or a byte order mark, leaves behind.
+const unmarked = (s) => s.replace(/[`*\0\uFEFF\uFFFD]/g, "");
+// Git on Windows and macOS usually finds a branch under another letter case too.
+const fold = (s) => s.toLowerCase();
+
+// The last run in a step log that names `branch` (null: any branch), or null. It is finished when no
+// later line looks like a setup or a phase. A setup line in another form (`readable` false) could be a
+// new run on this branch, so it counts as one: always after a run on this branch, before that only when
+// it names the branch. A readable setup line for another branch ends the part that is read.
+function lastRun(text, branch) {
+  const name = branch === null ? "" : unmarked(branch);
+  const named = new RegExp(`\\bbranch\\W{1,3}${name.replace(/\W/g, "\\$&")}(?![\\w/-]|\\.\\w)`, "i");
+  let run = null;
+  let open = false;
+  for (const raw of text.split(/[\r\n]+/)) {
+    const line = unmarked(raw);
+    const setup = SETUP_LINE.exec(line);
+    if (setup) {
+      open = branch === null || fold(setup[1]) === fold(name);
+      if (open) run = { readable: true, finished: null };
+    } else if (ODD_SETUP.test(line)) {
+      if (run || branch === null || named.test(line)) {
+        run = { readable: false, finished: null };
+        open = true;
+      }
+    } else if (open) {
+      const end = FINISHED_LINE.exec(line);
+      if (end) run.finished = { commit: end[1], result: end[2].trim() };
+      else if (WORK_AGAIN.test(line)) run.finished = null;
+    }
+  }
+  return run;
+}
+
+// Reads with `read`, or gives `none` when the file or folder is not there. Anything else that keeps it
+// from being read is NOT RUN, because the answer could be in it.
+function readIfThere(read, path, none, shown) {
+  try {
+    return read(path);
+  } catch (e) {
+    if (e.code === "ENOENT" || e.code === "ENOTDIR") return none;
+    throw new CandidateError(`cannot read ${shown} (${e.code})`);
+  }
+}
+
+// Whether cook is still working on a branch, has finished with it, or never had it. The answer comes
+// from the step logs in the main checkout and from git, with read-only commands. States: `working` (the
+// last run that names the branch has not finished), `finished` (it has, and its last commit is in the
+// branch; `after` counts the commits since), `other` (not cook's, or no longer: `note` says so when that
+// needs saying) and `unclear` (`note` says why). Only `finished` and `other` are an ordinary branch.
+// `repo` is any checkout of the repository. Cook runs in main checkouts only, so worktrees of a bare
+// repository have no logs.
+export function branchState(repo, branch) {
+  if (!validBranch(repo, branch)) throw new CandidateError("the branch name is not valid");
+  const tip = resolveCommit(repo, `refs/heads/${branch}`);
+  if (!tip) throw new CandidateError("there is no local branch of that name");
+  const top = (dir) => out(git(dir, ["rev-parse", "--show-toplevel"])).trim();
+  const trees = out(git(repo, ["worktree", "list", "--porcelain"])).trim().split("\n\n").map((block) => block.split("\n"));
+  const folder = (lines) => lines[0].slice("worktree ".length);
+  const [gitDir, common] = out(git(repo, ["rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir"])).trim().split("\n");
+  const main = resolve(gitDir) === resolve(common) ? top(repo) : trees[0].includes("bare") ? null : top(folder(trees[0]));
+  const on = trees.find((lines) => lines.some((l) => fold(l) === fold(`branch refs/heads/${branch}`)));
+  const checkout = !on ? null : on === trees[0] ? main : folder(on);
+  const answer = (state, more = {}) => ({ ok: state === "finished" || state === "other", state, branch, tip, checkout, note: null, ...more });
+
+  const logOf = (task) => readIfThere((p) => readFileSync(p, "utf8"), join(main, "plans", task, "reports", "step-log.md"), "", `the step log of ${task}`);
+  const tasks = main === null ? [] : readIfThere((p) => readdirSync(p), join(main, "plans"), [], "plans/").filter((name) => TASK.test(name));
+  const runs = tasks.map((task) => ({ task, run: lastRun(logOf(task), branch) })).filter((x) => x.run);
+  if (runs.length > 1) return answer("unclear", { note: `the step logs of several tasks name this branch: ${runs.map((x) => x.task).join(", ")}` });
+  if (runs.length === 0) {
+    const parts = main === null || checkout === null ? [] : (relInRepo(main, checkout) ?? "").split("/");
+    if (parts[0] === ".portolan" && parts[1] === "worktrees") {
+      // A branch the owner made in the worktree of a finished run is an ordinary one.
+      const run = TASK.test(parts[2] ?? "") ? lastRun(logOf(parts[2]), null) : null;
+      if (!run?.readable || !run.finished) return answer("unclear", { note: "it is checked out in a cook worktree, but no step log names it and no finished run is recorded for that worktree" });
+    }
+    const named = /^portolan\/[0-9]{6}-[0-9]{4}-/i.test(branch);
+    return answer("other", { note: named ? "the name is one that cook gives, but no step log here names the branch: whether cook finished it is unknown" : null });
+  }
+  const [{ task, run }] = runs;
+  if (!run.readable) return answer("unclear", { task, note: "a setup line in the step log that may be for this branch cannot be read" });
+  if (!run.finished) return answer("working", { task });
+  const commit = resolveCommit(repo, run.finished.commit);
+  // Cook logs a phase it drops, which makes the run unfinished. Without such a line the owner did this.
+  if (!commit || git(repo, ["merge-base", "--is-ancestor", commit, tip], [0, 1]).status !== 0) {
+    return answer("other", { task, note: "cook's last commit is not in the branch any more; none of it went through cook's gates in this form" });
+  }
+  return answer("finished", { task, commit, result: run.finished.result, after: Number(out(git(repo, ["rev-list", "--count", `${commit}..${tip}`])).trim()) });
+}
+
 function parseArgs(argv) {
   const [cmd, ...rest] = argv;
   const opts = {};
@@ -1161,6 +1262,10 @@ export function run(argv) {
     }
     case "remote-url": {
       const r = remoteUrl(need("repo"), need("remote"));
+      return { result: r, code: r.ok ? 0 : 3 };
+    }
+    case "branch-state": {
+      const r = branchState(need("repo"), need("branch"));
       return { result: r, code: r.ok ? 0 : 3 };
     }
     default:

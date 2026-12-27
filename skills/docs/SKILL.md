@@ -19,7 +19,7 @@ Purpose: documentation that says what the code really does, in the place the rep
 
 ## Inside a cook run
 
-The documentation a change needs is part of the plan's scope and travels with the candidate. The builder writes it in the worktree under its brief's rules, and the reviewer checks it in the same review round, against the code and the acceptance criteria. There is no separate docs gate. A docs change after a PASS is a new candidate: cook builds it again and runs the affected gates.
+The documentation a change needs is part of the plan's scope and travels with the candidate. The builder writes it in the worktree under its brief's rules, and the reviewer checks it in the same review round, against the code and the acceptance criteria. There is no separate docs gate. Once cook has finished, a docs change on its branch is ordinary work ("Standalone").
 
 ## Standalone
 
