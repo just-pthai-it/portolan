@@ -157,6 +157,10 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **It asks first** before a workaround, before a reproduction touches anything shared or remote, before a CI rerun, and after three fixes that did not work.
 - **Agents.** The tester and the debugger can no longer start other agents.
 
+### Fixed (cook: unfinished work when the plan changes; #25)
+
+- **What changes for you.** When you changed the plan while a phase was half built, and an earlier phase had to be built again, "keep the unfinished work" put the half-built files into the earlier phase's commit. Now cook offers to finish the half-built phase first, when the change touches neither it nor a phase it depends on, or to put its work into a named git stash. Cook never applies a stash again by itself, and tells you its name.
+
 ### Fixed (checks before a commit or push; #18)
 
 - **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.
