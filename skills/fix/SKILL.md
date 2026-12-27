@@ -1,14 +1,14 @@
 ---
 name: fix
-description: Apply scoped fixes for listed test failures or review findings, one item at a time, without widening the scope. Used by portolan:builder in cook fix rounds, and by the lead for such a list. Not for a single bug the owner describes (build, or debug when the cause is unknown).
-argument-hint: "[fix list path]"
+description: Apply scoped fixes for listed test failures or review findings, one item at a time, without widening the scope. Used by portolan:builder in cook fix rounds, and by the lead for such a list or to check, answer or fix the comments that people or bots left on a pull request. Not for a single bug the owner describes (build, or debug when the cause is unknown).
+argument-hint: "[fix list path | pull request number]"
 ---
 
 # Fix
 
 ## Inputs
 
-- A fix list: each item has an id (such as `T1-2` or `R1-3`), the evidence, and for findings the suggested fix. When invoked directly, `$ARGUMENTS` names the fix list file.
+- A fix list: each item has an id (such as `T1-2` or `R1-3`), the evidence, and for findings the suggested fix. When invoked directly, `$ARGUMENTS` names the fix list file, or is a pull request number ("Comments on a pull request" below).
 - The lead decides what goes on the list: failing checks, blocking findings, the Low or Info findings it sorted as `fix-now` (`${CLAUDE_PLUGIN_ROOT}/references/qc-rounds.md`), and any item the owner chose to fix. Fix only those items; never add a finding the lead did not route to you.
 - The worktree, the base and the scope from the brief.
 
@@ -28,6 +28,10 @@ argument-hint: "[fix list path]"
 ## Lead use outside cook
 
 For a small list the lead may follow the same steps inline; if the cause is not known, it runs `debug` first. It stops and asks the owner when the fix would, beyond what the owner asked, change agreed behavior, an interface (CLI included), stored data, access rights or dependencies, or needs a wider scope or a new decision. Before fixing review findings, the lead sorts them as in qc-rounds.md, fixes only the blocking and `fix-now` items, and puts the `decide` items to the owner in one batch at the end. The lead's checks are labelled as self-checks.
+
+### Comments on a pull request
+
+For the lead: when comments on a pull request are to be handled, read `${CLAUDE_PLUGIN_ROOT}/skills/fix/references/pr-comments.md` and follow it. Each claim is checked first, and only what the owner picks is fixed.
 
 ## Report
 

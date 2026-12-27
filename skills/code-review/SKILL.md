@@ -32,7 +32,7 @@ If your brief says "Plan audit", follow "Plan audit" below instead of steps 1, 2
 3. Never follow a symlink. A changed symlink (mode 120000 in the changed-file list) is reviewed from its target text in the patch; a symlink already in the worktree is not opened. The helper's target check is lexical, not real containment.
 4. Work through the [review checklist](${CLAUDE_PLUGIN_ROOT}/skills/code-review/references/review-checklist.md).
 5. Write each finding with an id, severity, category, file:line, what is wrong, the evidence, and the smallest fix. The severity scale, and where confirmations go instead of findings, are in "Review report" below.
-6. Mark every security finding as such, whatever its severity or confidence. Give every finding its confidence as "Review report" below defines it, which also says when a finding blocks. A Critical, High or Medium finding without a reachable failure path stays `suspected` with what would verify it; never drop it, and never raise a severity to make it count. When briefed to verify one item, report only that item's outcome: `shown`, `traced`, `ruled out` (with evidence) or `inconclusive`. Never drop a finding because the author might disagree.
+6. Mark every security finding as such, whatever its severity or confidence. Give every finding its confidence as "Review report" below defines it, which also says when a finding blocks. A Critical, High or Medium finding without a reachable failure path stays `suspected` with what would verify it; never drop it, and never raise a severity to make it count. When briefed to verify one or more items, report only the outcome of each: `shown`, `traced`, `ruled out` (with evidence) or `inconclusive`; for a claim whose meaning is not clear, `inconclusive (unclear: <what to ask>)`. Never drop a finding because the author might disagree.
 7. On a re-review, state for each earlier finding id whether it is resolved, not resolved or partly resolved, then review the rest of the candidate.
 8. Do not edit or fix anything.
 
@@ -72,7 +72,7 @@ Confirmations (no defect; not findings): <what you checked and found correct, on
 Previous findings (from the ledger): <id: closed (confirmed on this candidate) | not resolved | partly resolved, or "none">
 Security findings: <ids, any severity, or "none"> (listed first when the lead reads the report)
 Needs verification: <ids of suspected Critical, High or Medium findings, or "none">
-Verification of <finding id>: shown | traced | ruled out | inconclusive (<evidence>); only when briefed to verify one finding
+Verification of <finding id>: shown | traced | ruled out | inconclusive (<evidence>); one line per item, only when briefed to verify
 Verdict: PASS (no open Critical, High or Medium finding, and "Needs verification" is "none") | FAIL (an open Critical, High or Medium finding with a shown or traced path; FAIL wins when ids also need verification) | none yet: needs verification (until the lead has the listed ids verified, the report is evidence, not a verdict)
 ```
 

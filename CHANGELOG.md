@@ -111,6 +111,12 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **More cook work** after your own commits or changes on that branch is a new task.
 - **Step log.** Claude tells from `plans/<task>/reports/step-log.md` whether cook has finished. Do not edit that file: the card could then show a wrong result. Cook no longer writes a separate end-of-run record.
 
+### Added (comments on a pull request; #21)
+
+- **What changes for you.** Say "look at the comments on pull request 12", or type `/portolan:fix 12`. Claude reads the open comments from people and bots, has an independent reviewer check each claim against the code, and shows you all of them with a recommendation. Only what you pick is fixed. Resolved threads and comments from your own account are skipped.
+- **Replies.** Claude answers in the comment's own thread, only after you agreed to the exact text. It never resolves a thread or requests a review unless you ask for that.
+- **Requires** `gh`, signed in, and a clean checkout of the pull request's branch at its latest commit.
+
 ### Fixed (checks before a commit or push; #18)
 
 - **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.

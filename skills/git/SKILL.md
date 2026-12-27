@@ -1,7 +1,7 @@
 ---
 name: git
-description: Commit, push, open or merge a pull request, tag, release, or clean up a branch or worktree, each step only on the owner's explicit yes. Use before any git commit, push, pull request, merge, tag, release or branch or worktree cleanup, including plain-words asks such as "commit this", "push this branch" or "open a PR", for committing work outside a cook run, publishing a branch, opening or merging a pull request, tagging a release, removing a cook worktree and branch.
-argument-hint: "[commit | push | pr | merge | cleanup | release] [task or details]"
+description: Commit, push, open or merge a pull request, reply to its comments, tag, release, or clean up a branch or worktree, each step only on the owner's explicit yes. Use before any git commit, push, pull request, reply on a pull request, merge, tag, release or branch or worktree cleanup, including plain-words asks such as "commit this", "push this branch" or "open a PR", for committing work outside a cook run, publishing a branch, opening or merging a pull request, tagging a release, removing a cook worktree and branch.
+argument-hint: "[commit | push | pr | reply | merge | cleanup | release] [task or details]"
 ---
 
 # Git
@@ -69,6 +69,10 @@ G is `<host>/<owner>/<repo>`, taken from U. Every `gh` command names G (`--repo 
 2. If a precondition fails, give manual steps (G, base, head branch and SHA, title, body) and say plainly that this skill did not run `gh pr create`. Never call a printed URL or command "PR opened".
 3. The title and body describe the pushed head, for a branch cook finished also cook's result and which commits came after it; use issue-closing keywords (such as `Fixes #12`) only for issues this change resolves. Before asking, look for an open pull request from this head: `gh pr list --repo G --head <branch> --state open --json url,headRefName,headRefOid,headRepository,headRepositoryOwner`, matching the head repository and its owner as well as the branch name. A failing command means unknown (NOT RUN), never "none". If one exists, report it and create none. The card holds G, the base, the head with its SHA, the title, and in a few lines what the body says, with any issue it closes, the path of its file, and what "Cook's branches" adds. On a yes, run these checks in this order, and stop at any difference (the rechecks may be chained with each other, never joined with `;`; `gh pr create` is a separate, later command, run only after you have read the printed values): the remote head at U prints the pinned SHA; `branch-state` exits 0 with the same `tip`; then the open pull request check again. Then, gated: `gh pr create --repo G --base <base> --head <branch> --title "<title>" --body-file "<file>"`, the file outside the repository.
 4. **Verify:** `gh pr view <url or branch> --repo G --json url,headRefOid,headRefName,baseRefName,isCrossRepository` must show a URL on that host for that repository, the pinned SHA, the branch, the base and `false`. Once `gh pr create` has run, a pull request may exist even when it failed or this check does not match: stop, and report what you know (its URL if printed), saying a pull request may already exist; never report that none was opened.
+
+## Comments on a pull request
+
+Reading them, handling what they ask (prove, decide, fix) and replying follow `${CLAUDE_PLUGIN_ROOT}/skills/fix/references/pr-comments.md`, the lead's part of the `fix` skill. A reply goes out only on the owner's yes to its exact text. Never resolve a thread, react, change or delete a comment, or request a review unless the owner asks for exactly that.
 
 ## Merge
 

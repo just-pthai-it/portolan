@@ -60,6 +60,7 @@ If a run stops, type the same `/portolan:cook` command again: it goes on after t
 | clear up a vague idea, or how to build something | `/portolan:brainstorm` |
 | understand part of the code | `/portolan:scout` |
 | get a second opinion on a change | `/portolan:code-review` |
+| deal with comments on a pull request | say "look at the comments on pull request 12", or `/portolan:fix 12` |
 | remember something for later | say "record this bug", or `/portolan:note` |
 
 Only `cook` has to be typed by you. Claude can also start the others when they fit what you ask, and saves a note only when you ask for it.
@@ -76,15 +77,15 @@ Only `cook` has to be typed by you. Claude can also start the others when they f
 | `/portolan:research` | Looks things up on the web and in documentation; every material claim has a source and a date, and queries carry no private names or paths. |
 | `/portolan:test` | Runs the required checks: PASS, FAIL or NOT RUN, with the output. |
 | `/portolan:code-review` | Has `portolan:code-reviewer`, which can only read files, review a change. |
-| `/portolan:fix` | Fixes listed failures and findings, and nothing else. |
+| `/portolan:fix` | Fixes listed failures and findings, and nothing else. Has the comments on a pull request checked first, and fixes the ones you pick. |
 | `/portolan:debug` | Finds the root cause from evidence before code is changed. |
-| `/portolan:git` | Commits, pushes, opens or merges a pull request, cleans up a cook worktree, or cuts a release, each step on your yes. |
+| `/portolan:git` | Commits, pushes, opens or merges a pull request, answers its comments, cleans up a cook worktree, or cuts a release, each step on your yes. |
 | `/portolan:docs` | Updates the documentation a change needs. `/portolan:docs init` creates a starting set under `docs/` and never overwrites a file. |
 | `/portolan:note` | Saves a note, an issue or a security item on this machine, lists what is open, and marks an item done when you say so. |
 
 ## What Portolan does not do on its own
 
-- **It asks first.** Commits outside cook, pushes, pull requests, merges, cleanup and releases each wait for your yes. Your yes at the start of a cook run covers what its dialog lists, such as the worktree, the setup commands and that run's local commits, never a push or a merge. Closing a dialog is not a yes: the question stays open.
+- **It asks first.** Commits outside cook, pushes, pull requests, replies to comments, merges, cleanup and releases each wait for your yes. Your yes at the start of a cook run covers what its dialog lists, such as the worktree, the setup commands and that run's local commits, never a push or a merge. Closing a dialog is not a yes: the question stays open.
 - **It never force-pushes, skips commit hooks or rewrites your branches.** Only when you ask to go back can cook drop its own unpushed commits, and it keeps them under another branch name.
 - **It does not hide a failure.** A check that already failed or could not run before the work, and that the plan neither needs nor is meant to fix, does not hold back cook's commit, but it stays FAIL or NOT RUN in the report.
 
