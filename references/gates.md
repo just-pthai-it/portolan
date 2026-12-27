@@ -8,7 +8,7 @@ An input gate says what must exist, approved, before work of a given kind starts
 |---|---|
 | Any planned build | An approved plan whose phases each have acceptance criteria and stand alone (the plan template's rule). |
 | UI | Acceptance criteria plus an approved design or wireframe (a file, link or image the owner approved). |
-| Backend or API | Acceptance criteria plus an approved API contract: endpoints, request and response shapes, error cases and auth (an OpenAPI file, a typed interface, or a contract section in the decision record). |
+| Backend or API | Acceptance criteria plus an approved API contract: endpoints, request and response shapes, error cases and auth (an OpenAPI file, a typed interface, or a contract section in the plan). |
 | Destructive migration (drops, deletes, irreversible transforms, narrowing a type) | Explicit owner approval of that specific migration. |
 | Breaking API change (a client that was correct before stops working, such as after a removed or renamed field, a changed type, status code or error shape, an optional input made required, new required auth, or fewer allowed values) | Explicit owner approval of that specific change. |
 

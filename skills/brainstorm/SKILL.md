@@ -21,7 +21,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/owner-questions.md` before the first ques
 
 ## Both parts
 
-Start from what exists: the request, a task folder under `plans/` on this topic with its `decisions.md` (ask when unsure which), and the code where it matters (the `scout` skill for a quick map, `research` for outside facts). Skip what is already clear. Whatever the topic, cover failure and empty states, and the effect on different roles, existing users and data.
+Start from what exists: the request, a task folder under `plans/` on this topic with its `decisions.md` (ask when unsure which), documents on this topic that the owner names or the project's conventions point to, such as its decision records, and the code where it matters (the `scout` skill for a quick map, `research` for outside facts). Skip what is already clear. Whatever the topic, cover failure and empty states, and the effect on different roles, existing users and data.
 
 ## First, what to build
 
@@ -37,7 +37,6 @@ Only where a choice matters, and never while the scope or the acceptance criteri
 
 - Write each entry when the owner decides it. Record only what the owner actually said or decided: the problem and the outcome in the owner's words, the scope, the acceptance criteria and the choices. A "you decide" is recorded as a delegation with the bounds the owner set, and your choice stays inside them.
 - Task decisions go to `decisions.md` in the task's folder ([template](${CLAUDE_PLUGIN_ROOT}/skills/plan/references/decisions-template.md)): the folder it already has, otherwise a new `plans/YYMMDD-HHMM-<slug>/` (local time, kebab-case slug).
-- An architecture decision that spans tasks goes to the repository's decision convention, or `docs/decisions/` if it has none ([template](${CLAUDE_PLUGIN_ROOT}/skills/plan/references/decision-record-template.md)). It must be public-safe, and it is committed only through the `git` skill with the owner's yes.
 
 ## End
 

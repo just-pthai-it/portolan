@@ -20,7 +20,7 @@ Cook never pushes, merges, opens a pull request or cleans up its branch and work
 
 Your part in a build is the brainstorm, approving the plan, starting cook (with its setup card), deciding the review findings that come to you and answering the card for a commit hook's change if one comes; there are no other manual steps. Every question with options comes as a dialog that holds what you need to decide. Closing it decides nothing: the question stays open, and Claude asks again after your next message.
 
-A `/portolan:code-review` outside cook does not cover changes under `plans/`. Cross-task architecture decisions go to `docs/decisions/` (or your repository's convention) and are committed. In a non-interactive run (`claude -p`), cook stops at the confirmation and creates nothing. When privacy-block is on, it applies to files in the worktree exactly as in your main checkout.
+A `/portolan:code-review` outside cook does not cover changes under `plans/`. Your decisions for a task stay in its folder: Portolan creates no decision records elsewhere in your project, and adds to ones you keep only when you ask. In a non-interactive run (`claude -p`), cook stops at the confirmation and creates nothing. When privacy-block is on, it applies to files in the worktree exactly as in your main checkout.
 
 ## Agents and models
 

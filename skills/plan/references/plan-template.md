@@ -33,7 +33,6 @@ created: <YYYY-MM-DD HH:MM, local time>
 # <Title>: implementation plan
 
 Decisions: [decisions.md](decisions.md)
-Decision record: <path, or "none">
 Base for the build: <branch or commit the plan was written against>
 
 ## Goal
@@ -42,9 +41,9 @@ Base for the build: <branch or commit the plan was written against>
 ## Inputs
 | Input or approval | Source | Approver | Date | Scope |
 |---|---|---|---|---|
-| Decision record | <path> | <approver, or "not approved"> | <date> | <what it covers> |
+| <other document, such as a decision record the project keeps> | <path> | <approver, or "not approved"> | <date> | <what it covers> |
 | Acceptance criteria | <path or "this plan"> | <approver> | <date> | <phases> |
-| API contract (backend work) | <path, or "not needed"> | <approver> | <date> | <endpoints> |
+| API contract (backend work) | <path, "this plan" (add a section "API contract" with only what an input states or the owner decided; the rest is an open question; its approver is "approved with the plan"), or "not needed"> | <approver> | <date> | <endpoints> |
 | Design or wireframe (UI work) | <path or link, or "not needed"> | <approver> | <date> | <screens> |
 | <missing input> | pending gap: <who can supply it> | none | none | phases that wait: <ids> |
 

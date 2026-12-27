@@ -140,6 +140,10 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Brainstorming.** Claude offers to split a large idea before the detailed questions, and checks your decisions for contradictions at the end.
 - **Breaking API changes.** Anything that stops a client that was correct before now counts, such as an optional input that becomes required.
 
+### Removed (decision records in your project; #23)
+
+- **What changes for you.** Portolan no longer creates decision records in your project. The decisions of a task stay in its folder, in `decisions.md`. Records your project already keeps are read when you name them or your project's conventions point to them, and Claude adds to them only when you ask.
+
 ### Fixed (checks before a commit or push; #18)
 
 - **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.

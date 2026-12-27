@@ -5,7 +5,7 @@ Work through every item for the candidate. An item that does not apply needs no 
 ## Fit
 - Each acceptance criterion the change claims is met; quote the code that meets it.
 - The change stays inside the plan's scope. Files outside the changed-file list or the plan's scope are a finding.
-- The approved inputs (plan, decision record, contracts, designs) are unchanged by the candidate.
+- The approved inputs (plan, contracts, designs and others) are unchanged by the candidate.
 - Nothing presented as done is a stub or a fake; a mock the plan agreed to is labelled as one.
 
 ## Contracts and gates
