@@ -84,7 +84,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **What changes for you.** Cook now builds, checks, reviews and commits one phase of your plan at a time, on its own local branch. After the last phase, the test and review gates judge the whole change before the last commit. A phase's commit does not mean that the plan passed.
 - **One yes.** Your yes to the setup card covers these local commits. A push, pull request, merge or cleanup still needs its own yes.
 - **Fix rounds.** At most 3 per phase, shared by failed checks and findings, and 3 for each final gate.
-- **Continue a run.** After a stop, an interruption or a change to the plan, type `/portolan:cook <task>` again: cook goes on after the last commit and asks whether to keep or drop unfinished work.
+- **Continue a run.** After a stop, an interruption or a change to the plan, type `/portolan:cook <task>` again: cook goes on after the last commit and asks what to do with unfinished work.
 - **Go back.** On your yes, cook puts unfinished work into a named git stash. It can also drop phase commits while the branch is not pushed, and keeps them under a `-dropped-<n>` branch.
 - **Commit hooks.** If a hook rejects a commit for a test or lint failure in the change itself, cook has it fixed as one fix round and commits again. If a hook changes files, you see the exact change on a card and decide. Any other rejection, or an unknown outcome, stops and comes to you.
 - **Plans.** Every phase must stand alone: after it, the code builds and its checks pass. The planner cuts phases that way.
@@ -156,6 +156,22 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **What changes for you.** Claude fixes a bug only when its cause is confirmed, at the place where the wrong value starts; otherwise it tells you which check would settle it. It names other places with the same mistake, without changing them.
 - **It asks first** before a workaround, before a reproduction touches anything shared or remote, before a CI rerun, and after three fixes that did not work.
 - **Agents.** The tester and the debugger can no longer start other agents.
+
+### Fixed (cook: unfinished work when the plan changes; #25)
+
+- **What changes for you.** When you changed the plan while a phase was half built, and an earlier phase had to be built again, "keep the unfinished work" put the half-built files into the earlier phase's commit. Now cook offers to finish the half-built phase first, when the change touches neither it nor a phase it depends on, or to put its work into a named git stash. Cook never applies a stash again by itself, and tells you its name.
+
+### Changed (cook: a builder that cannot finish; #25)
+
+- **What changes for you.** When a builder needs a file the plan forgot, cook asks you about exactly that file and goes on, without a change of the plan. When the run ends, the file is noted in the task's `decisions.md`.
+- **When it is stuck,** you choose: a stronger model, a split of the phase, a changed plan or a stop. Cook does not send the same work out again unchanged.
+- **Processes.** Portolan's workers are told to stop only processes they started themselves, never all of one name, so that your own dev server keeps running.
+
+### Changed (cook: setup card and stop report; #25)
+
+- **What changes for you.** Before a build starts, the dialog names the files the plan's phases own that have changed since the plan was written, and says how many worktrees of finished tasks you could have cleaned up. Cook removes none by itself.
+- **Plans** now record the full commit id they were written against. For an older plan that names a branch, the dialog says "not checked".
+- **Stopped runs** say PARTIAL or FAIL, with the number of phases committed; NOT RUN is no longer used for a whole run.
 
 ### Fixed (checks before a commit or push; #18)
 
