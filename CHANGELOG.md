@@ -121,7 +121,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 
 - **Work on `main`.** When you want a pull request for work that sits on `main`, Claude suggests a branch name and, on your yes, moves the work there. Your `main` is not touched.
 - **Separate commits.** When the files you name hold unrelated work, Claude suggests one commit for each. You decide.
-- **Security.** A weakness that is not fixed is never described in commit messages, pull requests or comments. Claude tells you in the session and offers to save it as a local security note.
+- **Security.** A weakness that is not fixed is not described in commit messages, pull requests, comments or changelogs, unless you write it or ask for it knowing who can read it. Claude tells you in the session and offers to save it as a local security note.
 - **Small direct work.** Claude looks for code to reuse, takes the simpler way, corrects docs that the change makes wrong, asks before it adds a lasting structure you did not ask for, and runs a check only when it knows which database, URL or service the check touches.
 
 ### Fixed (checks before a commit or push; #18)

@@ -13,7 +13,7 @@ Purpose: documentation that says what the code really does, in the place the rep
 - Write for the reader: what changed for them and what, if anything, they must do. Not how the work went.
 - Follow the repository's conventions: where docs live, their format and tone, how changelog entries are written. Never impose a structure it does not use, such as an `[Unreleased]` section (the one exception is `init` starting a changelog where none exists).
 - Describe only what the change does. Never invent behavior, options, endpoints, limits or guarantees; a gap is a question for the owner (a worker puts it in its report).
-- Keep secrets, local paths, private names, internal reports, transcripts and any security weakness that is not fixed out of documentation; tell the owner about the weakness instead.
+- Keep secrets, local paths, private names, internal reports and transcripts out of documentation. The same goes for a security weakness that is not fixed: tell the owner instead, and describe it only when they ask for that knowing who can read it. A limitation the project already documents stays.
 - Update what the change makes wrong, not only what it adds; remove text that no longer holds. Find the affected docs by searching for what changed (names, flags, paths, commands); edit those inside your scope, and list other affected docs in your report without editing them.
 - Check that every identifier, path, command and link a doc names exists.
 
