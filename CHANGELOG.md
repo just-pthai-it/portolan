@@ -138,7 +138,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Changing an approved plan.** Claude shows you only what changed and which phases that touches, and leaves nothing of the old choice in the plan. If you refuse the change, it offers to put the approved version back. Phases that cook has committed keep their numbers.
 - **Half-done plans.** Type `/portolan:plan` with the folder's name in a new session, and it goes on from the draft, your answers and the open questions.
 - **Brainstorming.** Claude offers to split a large idea before the detailed questions, and checks your decisions for contradictions at the end.
-- **Breaking API changes.** Anything that stops a client that was correct before now counts, such as an optional input that becomes required.
+- **Breaking API changes.** A change counts as breaking when a client that was correct before stops working, such as after an optional input becomes required.
 
 ### Removed (decision records in your project; #23)
 
