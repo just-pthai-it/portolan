@@ -61,6 +61,7 @@ If a run stops, type the same `/portolan:cook` command again: it goes on after t
 | understand part of the code | `/portolan:scout` |
 | get a second opinion on a change | `/portolan:code-review` |
 | deal with comments on a pull request | say "look at the comments on pull request 12", or `/portolan:fix 12` |
+| bring a new `main` into your branch | say "update this branch from main" |
 | remember something for later | say "record this bug", or `/portolan:note` |
 
 Only `cook` has to be typed by you. Claude can also start the others when they fit what you ask, and saves a note only when you ask for it.
@@ -79,14 +80,14 @@ Only `cook` has to be typed by you. Claude can also start the others when they f
 | `/portolan:code-review` | Has `portolan:code-reviewer`, which can only read files, review a change. |
 | `/portolan:fix` | Fixes listed failures and findings, and nothing else. Has the comments on a pull request checked first, and fixes the ones you pick. |
 | `/portolan:debug` | Finds the root cause from evidence before code is changed. |
-| `/portolan:git` | Commits, pushes, opens or merges a pull request, answers its comments, cleans up a cook worktree, or cuts a release, each step on your yes. |
+| `/portolan:git` | Commits, pushes, opens or merges a pull request, answers its comments, updates a branch from `main`, cleans up a cook worktree, or cuts a release, each step on your yes. |
 | `/portolan:docs` | Updates the documentation a change needs. `/portolan:docs init` creates a starting set under `docs/` and never overwrites a file. |
 | `/portolan:note` | Saves a note, an issue or a security item on this machine, lists what is open, and marks an item done when you say so. |
 
 ## What Portolan does not do on its own
 
 - **It asks first.** Commits outside cook, pushes, pull requests, replies to comments, merges, cleanup and releases each wait for your yes. Your yes at the start of a cook run covers what its dialog lists, such as the worktree, the setup commands and that run's local commits, never a push or a merge. Closing a dialog is not a yes: the question stays open.
-- **It never force-pushes, skips commit hooks or rewrites your branches.** Only when you ask to go back can cook drop its own unpushed commits, and it keeps them under another branch name.
+- **It never force-pushes, skips commit hooks or rewrites your branches on its own.** Only when you ask can cook drop its own unpushed commits, or Claude rebase an unpushed branch onto a new `main`. The old commits stay under another branch name.
 - **It does not hide a failure.** A check that already failed or could not run before the work, and that the plan neither needs nor is meant to fix, does not hold back cook's commit, but it stays FAIL or NOT RUN in the report.
 
 These are instructions that Claude follows, not a sandbox. Good to know:

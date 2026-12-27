@@ -18,7 +18,7 @@ for (const name of ["lead", "worker"]) {
 }
 
 test("ceilings match the decision record", () => {
-  assert.deepEqual(CEILINGS, { lead: 5000, worker: 2500 });
+  assert.deepEqual(CEILINGS, { lead: 5500, worker: 2500 });
 });
 
 test("unknown core name throws", () => {
@@ -41,7 +41,7 @@ test("lead core routes the remaining core skills (D14)", () => {
   assert.ok(text.includes("suggestion of `/portolan:plan` is not an approval"), "brainstorm suggestion not marked as no approval");
   assert.ok(text.includes("dispatched only on the owner's go-ahead"), "planner dispatch not tied to the owner's go-ahead");
   assert.ok(text.includes("only when useful"), "research save rule missing");
-  assert.ok(text.includes("Load the `git` skill before any commit, push, pull request, merge, tag or branch or worktree cleanup, even when the owner asks in plain words"), "plain git asks not routed to the git skill");
+  assert.ok(text.includes("Load the `git` skill before any commit, push, pull request, merge, rebase, tag or branch or worktree cleanup, even when the owner asks in plain words"), "plain git asks not routed to the git skill");
 });
 
 test("worker core keeps the git index and outward actions with the owner (C1, C3)", () => {

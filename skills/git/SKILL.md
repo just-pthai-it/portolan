@@ -1,7 +1,7 @@
 ---
 name: git
-description: Commit, push, open or merge a pull request, reply to its comments, tag, release, or clean up a branch or worktree, each step only on the owner's explicit yes. Use before any git commit, push, pull request (also when only its text is asked for), reply on a pull request, merge, tag, release or branch or worktree cleanup, including plain-words asks such as "commit this", "push this branch" or "open a PR", for committing work outside a cook run, publishing a branch, opening or merging a pull request, tagging a release, removing a cook worktree and branch.
-argument-hint: "[commit | push | pr | reply | merge | cleanup | release] [task or details]"
+description: Commit, push, open or merge a pull request, reply to its comments, update a branch from main, tag, release, or clean up a branch or worktree, each step only on the owner's explicit yes. Use before any git commit, push, pull request (also when only its text is asked for), reply on a pull request, merge, rebase, tag, release or branch or worktree cleanup, including plain-words asks such as "commit this", "push this branch" or "open a PR", for committing work outside a cook run, publishing a branch, opening or merging a pull request, tagging a release, removing a cook worktree and branch.
+argument-hint: "[commit | push | pr | reply | update | merge | cleanup | release] [task or details]"
 ---
 
 # Git
@@ -15,8 +15,8 @@ Why: commits, tags and pushes are hard to take back and visible to others, and h
 - Never commit secrets or local or private paths, and never force a file into git (`git add -f`). No yes overrides this: stop, and never suggest it, in this skill or outside it. One exception: local or private paths inside files under `plans/` do not stop "Commit other work"; its commit card names those files and the owner's yes decides.
 - **Secrets in content.** Never show a secret on purpose. Content inspection (a diff, before or after staging) is the one disclosed exception: it may display a secret in the session, so a secret seen this way counts as exposed. Whenever you notice a secret, at any step: stop (no yes overrides it), and report only the path, optionally the line number, and the kind of secret. Never quote the line, the value or any part of it, and never paste the diff hunk. Recommend revoking or rotating it, plainly and without hedging on whether it looks real (a value that merely contains "FAKE" or "test" does not count as known); the only exception is a value the owner has already called a known test value. Removing it and asking again is an option to offer.
 - Stage only explicit, literal paths. Never `git add -A`, `git add .`, `git commit -a` or a glob.
-- Never force-push, push `--tags`, `--mirror` or `--all`, rewrite history (reset, amend, rebase; a reset only in cook's worktree, as "Continue a run" and "Go back" in cook say), skip hooks (`--no-verify`) or override signing (`--no-gpg-sign`, `--no-sign`, `--no-signed`, `-c commit.gpgSign=false`).
-- **Checks gate actions.** Every check before a stage, commit, push, pull request creation, tag creation, tag push, merge or cleanup gates that action: run the check, see that it passed, and only then run the action as a separate, later command, or chain them with `&&` where the shell supports it, so a failed check cannot reach the action (never `;`, separate lines in one call, or `set -e`, which the Bash tool ignores). A check that you judge by its output, or whose success is a nonzero exit (such as `ls-remote --exit-code` returning 2 for absent) runs as its own command, and the action runs only after its result is seen. A check that failed, or whose result you did not see, means stop and report. Read a status from the command itself, never from the last stage of a pipeline. The steps below say "gated" where this applies.
+- Never force-push, push `--tags`, `--mirror` or `--all`, rewrite history (reset, amend, rebase; a reset only in cook's worktree, as "Continue a run" and "Go back" in cook say, and a rebase or reset as "Update a branch from `main`" says), skip hooks (`--no-verify`) or override signing (`--no-gpg-sign`, `--no-sign`, `--no-signed`, `-c commit.gpgSign=false`).
+- **Checks gate actions.** Every check before a stage, commit, push, pull request creation, tag creation, tag push, merge or cleanup gates that action: run the check, see that it passed, and only then run the action as a separate, later command, or chain them with `&&` where the shell supports it, so a failed check cannot reach the action (never `;`, separate lines in one call, or `set -e`, which the Bash tool ignores; in PowerShell a comparison that is false does not stop `&&`). A check that you judge by its output, or whose success is a nonzero exit (such as `ls-remote --exit-code` returning 2 for absent) runs as its own command, and the action runs only after its result is seen. A check that failed, or whose result you did not see, means stop and report. Read a status from the command itself, never from the last stage of a pipeline. The steps below say "gated" where this applies.
 - **Approval cards.** Ask for every yes in this skill with a card, as "The dialog" in `${CLAUDE_PLUGIN_ROOT}/references/owner-questions.md` says (read it before the first card): the dialog itself holds what the step lists for the card or tells you to show, then asks exactly one question naming the action and its object (for example "Commit these 3 staged files to main?"). Take no action before the yes; a dismissed, empty or unclear answer is not one. After the yes, run the step's checks again. If something on the card changed, do not act: say what changed, then show a new card, unless the step says to stop.
 - Answering a question is not a yes to an action, unless the question asked for that action's yes.
 - On any other mismatch, failed check or failing hook: leave the state as it is, report it, and stop every further step of this skill until the owner decides. Never repair it yourself.
@@ -44,7 +44,8 @@ H is cook's helper: `MSYS_NO_PATHCONV=1 node "${CLAUDE_PLUGIN_ROOT}/skills/cook/
 The push card and the pull request card also hold:
 
 - for `finished`: that cook built it, the `result` with each pre-existing problem, and, when `after` is not 0, the commits of `git log --oneline "<commit>..<tip>"`, which "did not go through cook's gates" (never "not tested"), their number and a few when there are many;
-- when `git -C "<checkout>" status --porcelain` prints anything: how many uncommitted paths stay behind there, with a few names (`checkout` null or a folder that is gone: nothing to say).
+- when `git -C "<checkout>" status --porcelain` prints anything: how many uncommitted paths stay behind there, with a few names (`checkout` null or a folder that is gone: nothing to say);
+- when the commits shown include a merge of the base branch: how many came in with it (`git rev-list --count "<merge>^1..<merge>^2"`). Commits that the base at the remote holds are never work beyond what the owner asked to push, also after a rebase.
 
 ## A branch for work on `main`
 
@@ -58,7 +59,7 @@ Never stash, discard or reset; what happens to the local `main` later is the own
 
 ## Commit other work
 
-For every commit but cook's own, a release commit included. `<root>` is the checkout the owner names, as `git rev-parse --show-toplevel` prints it.
+For every commit but cook's own and those of an update from `main`, a release commit included. `<root>` is the checkout the owner names, as `git rev-parse --show-toplevel` prints it.
 
 1. **Clean index.** `git -C "<root>" diff --cached --quiet` must exit 0. Exit 1 (something is already staged): stop, and tell the owner to unstage or commit it themselves. Any other exit: NOT RUN. Note HEAD (`git -C "<root>" rev-parse HEAD`) and the branch (`git -C "<root>" symbolic-ref --short HEAD`); a detached HEAD (that command fails) or a repository with no commits yet (`rev-parse HEAD` fails) is a stop. `branch-state` for that branch must exit 0 ("Cook's branches").
 2. **Paths.** The owner names the exact paths. Check first whether they are one change. When not, suggest separate commits, with the paths of each, as an ordinary question of its own, before any card; the owner decides. Show them with their status (`git -C "<root>" --literal-pathspecs status --porcelain=v1 -z -- <paths>`), escaping control characters and quotes in the names yourself so odd names display safely; a path under the hard rules stops here. Ask for the yes to stage exactly those with an approval card (Hard rules) holding those paths with their status.
@@ -86,6 +87,10 @@ G is `<host>/<owner>/<repo>`, taken from U. Every `gh` command names G (`--repo 
 
 Reading them, handling what they ask (prove, decide, fix) and replying follow `${CLAUDE_PLUGIN_ROOT}/skills/fix/references/pr-comments.md`, the lead's part of the `fix` skill. A reply goes out only on the owner's yes to its exact text. Never resolve a thread, react, change or delete a comment, or request a review unless the owner asks for exactly that.
 
+## Update a branch from `main`
+
+When the owner asks to bring a newer `main`, or another base, into a branch, or such an update was left half done: read `${CLAUDE_PLUGIN_ROOT}/skills/git/references/update-branch.md` and follow it. Never on your own, and never rebase or merge locally in another way.
+
 ## Merge
 
 In a session that does not hold U and G yet, get them first as "Push" step 1 and "Pull request" say.
@@ -93,12 +98,12 @@ In a session that does not hold U and G yet, get them first as "Push" step 1 and
 1. **Pin the head.** For a pull request this skill created, the pinned SHA is the one it verified. Otherwise read `headRefOid` with `gh pr view <number> --repo G --json headRefOid,headRefName,baseRefName`, show it, and take the owner's yes to that SHA as the pin.
 2. Read the base now (`git ls-remote --exit-code "U" refs/heads/<base>`, with `<base>` from `baseRefName`) and readiness from the host: `gh pr view <number> --repo G --json state,isDraft,isCrossRepository,mergeStateStatus,headRefOid,baseRefName` must show `OPEN`, not a draft, `false` and the pinned head. Then ask one question, naming the pull request, G and the method, with a card that states:
    - the head, the base and that readiness;
-   - how many commits the base has that the head does not contain: `gh api --hostname <host> "repos/<owner>/<repo>/compare/<base commit>...<pinned SHA>" --jq .behind_by`. 0: say that the head contains the current base. More than 0, or unknown because the command fails: say so, that the combined result may not have been tested, and the alternative: test on the new base first. Never rebase on your own;
+   - how many commits the base has that the head does not contain: `gh api --hostname <host> "repos/<owner>/<repo>/compare/<base commit>...<pinned SHA>" --jq .behind_by`. 0: say that the head contains the current base. More than 0, or unknown because the command fails: say so, that the combined result may not have been tested, and the alternative: update the branch first ("Update a branch from `main`"), never on your own;
    - every check with its state, from `gh pr checks <number> --repo G --json name,bucket,state`, and which are required (the same with `--required`; "no required checks reported" means none is). Go by the list, not the exit code. No checks, an unknown state (the command fails or reports nothing) and failing or pending checks are different results: say which, never call pending or unknown passed, and never override the host.
 
    Only a yes to that question counts, not the request that started the merge. Immediately before the merge, read all of it again: a head that is not the pinned one stops; to go on, show the new head and take the owner's yes to it as the pin (step 1), then ask again; a moved base asks again with its new commit; any other change stops. Never pass `--delete-branch`. On a yes naming the pull request, G and the method, gated on step 1's pin: `gh pr merge <number> --repo G --match-head-commit <pinned SHA> --merge | --squash | --rebase`, with the method the owner named and following the repository's convention. No `--admin` or `--auto` unless the owner names it.
 3. Verify with `gh pr view <number> --repo G --json state,mergedAt,mergeCommit,autoMergeRequest`: report "merged" only for state `MERGED`; any other state is not merged, reported as "auto-merge queued" when `autoMergeRequest` is set and otherwise as the state shown.
-4. The merge result is not the tested candidate when the base moved or a merge or squash commit combined it with other work. Say so; the repository's own checks cover it. This skill merges only pull requests: a local `git merge` is not supported in v0.1, so say so and stop.
+4. The merge result is not the tested candidate when the base moved or a merge or squash commit combined it with other work. Say so; the repository's own checks cover it. This skill merges only pull requests: apart from an update from `main`, a local `git merge` is not supported in v0.1, so say so and stop.
 
 ## Cleanup
 

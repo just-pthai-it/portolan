@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const CEILINGS = Object.freeze({ lead: 5000, worker: 2500 });
+export const CEILINGS = Object.freeze({ lead: 5500, worker: 2500 });
 
 const pluginRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 

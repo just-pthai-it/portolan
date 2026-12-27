@@ -8,7 +8,7 @@ Portolan is a Claude Code plugin skill pack. The repo is both the marketplace an
 
 ## Layout
 
-- `core/`: the lead and worker cores that the hooks inject. Ceilings are 5,000 characters (lead) and 2,500 (worker), enforced in `hooks/lib/core.mjs` and in the tests.
+- `core/`: the lead and worker cores that the hooks inject. Ceilings are 5,500 characters (lead) and 2,500 (worker), enforced in `hooks/lib/core.mjs` and in the tests.
 - `hooks/`: hook adapters (`*.mjs`) and shared logic (`hooks/lib/`).
 - `agents/`, `skills/<name>/`, `references/`: the build-loop agents, the skills, and shared reference texts.
 - `docs/decisions/`: architecture decisions, the source of truth.

@@ -7,7 +7,8 @@
 // commits and the git skill (decision D14), checks the real index and a new commit against a reviewed candidate
 // (`staged-check`). It never stages, commits or changes a branch. `worktree-remove` deletes one of
 // cook's worktrees without following links, `remote-url` shows the URLs of a remote to the git
-// skill without a credential, and `branch-state` tells it whether cook has finished with a branch.
+// skill without a credential, `branch-state` tells it whether cook has finished with a branch, and
+// `files-in-way` names the local files that a merge, a rebase or a reset could overwrite.
 // Layout, for a task folder
 // `plans/<task>/` named `YYMMDD-HHMM-<slug>`: the worktree is `.portolan/worktrees/<task>/`, the run
 // directory `plans/<task>/runs/<run-id>/` holds the machine data (input manifest and copies,
@@ -1189,6 +1190,48 @@ export function branchState(repo, branch) {
   return answer("finished", { task, commit, result: run.finished.result, after: Number(out(git(repo, ["rev-list", "--count", `${commit}..${tip}`])).trim()) });
 }
 
+const SHOWN_FILES = 50;
+
+// The untracked files, ignored ones included, that a merge, a rebase or `reset --keep` from `from` to
+// `to` could overwrite. Git protects an untracked file only when it is not ignored; it replaces ignored
+// ones without a word. Looked at is every path of the tree of `to` and every path that a commit in
+// `to..from` touches: a rebase replays those commits, and a file that only passes through one of them, or
+// a conflict about it, lands on disk too. This can name a file that git would have left alone. It does
+// not know the paths git makes up when it carries a renamed folder over to new files, so the merge and
+// the rebase run with `merge.directoryRenames=false`. Each path is looked up on disk, so large ignored
+// folders are not walked. In the way is an untracked file or link at the path or at a folder above it,
+// and whatever is untracked in a folder that lies at the path. Git's pathspecs mind letter case even
+// with `core.ignorecase`, so that folder is then asked for with `icase`.
+export function filesInWay(repo, from, to) {
+  requireRoot(repo);
+  const [a, b] = [from, to].map((ref) => resolveCommit(repo, ref));
+  if (!a || !b) throw new CandidateError("--from and --to need commits of this repository");
+  if (resolveCommit(repo, "HEAD") !== a) throw new CandidateError("the checkout is not at --from");
+  const names = (args) => splitNul(git(repo, args).stdout).map(decodePath);
+  const ignoreCase = out(git(repo, ["config", "--type=bool", "--get", "core.ignorecase"], [0, 1])).trim() === "true";
+  const key = (p) => (ignoreCase ? fold(p) : p);
+  const tracked = new Set(names(["ls-files", "-z"]).map(key));
+  const paths = new Set([
+    ...names(["ls-tree", "-r", "-z", "--name-only", b]),
+    ...names(["log", "-z", "--format=", "--no-show-signature", "--name-only", "--no-renames", `${b}..${a}`, "--"]),
+  ]);
+  const found = new Set();
+  for (const path of paths) {
+    if (tracked.has(key(path))) continue;
+    const [top, ...rest] = path.split("/");
+    let at = top;
+    let st = lstatOrNull(abs(repo, at));
+    while (st?.isDirectory() && rest.length > 0) {
+      at += `/${rest.shift()}`;
+      st = lstatOrNull(abs(repo, at));
+    }
+    if (st?.isDirectory()) for (const p of names(["--no-literal-pathspecs", "ls-files", "-z", "--others", "--directory", "--no-empty-directory", "--", `:(${ignoreCase ? "icase," : ""}literal)${at}`])) found.add(p);
+    else if (st && !tracked.has(key(at))) found.add(at);
+  }
+  const all = [...found].sort(byBytes);
+  return { ok: all.length === 0, from: a, to: b, count: all.length, paths: all.slice(0, SHOWN_FILES) };
+}
+
 function parseArgs(argv) {
   const [cmd, ...rest] = argv;
   const opts = {};
@@ -1266,6 +1309,10 @@ export function run(argv) {
     }
     case "branch-state": {
       const r = branchState(need("repo"), need("branch"));
+      return { result: r, code: r.ok ? 0 : 3 };
+    }
+    case "files-in-way": {
+      const r = filesInWay(need("repo"), need("from"), need("to"));
       return { result: r, code: r.ok ? 0 : 3 };
     }
     default:
