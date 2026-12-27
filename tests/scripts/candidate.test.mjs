@@ -1837,7 +1837,8 @@ test("files-in-way: names a file onto which `main` or the branch renames a track
   write(m.dir, "local.cfg", "mine\n");
   inWay(m.dir, m.from, m.to, ["local.cfg"]);
   sh(m.dir, ["-c", "merge.directoryRenames=false", "rebase", "-q", "--merge", m.to]);
-  assert.equal(textOf(m.dir, "local.cfg"), text.trim());
+  // Git for Windows may write CRLF line endings.
+  assert.equal(textOf(m.dir, "local.cfg").replace(/\r\n/g, "\n"), text.trim());
   // A commit of the branch that renames touches both names.
   commitFiles(m.dir, { "b.cfg": null, "c.cfg": text.toUpperCase() });
   const from = commitFiles(m.dir, { "c.cfg": null });
