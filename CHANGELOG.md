@@ -124,6 +124,14 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Security.** A weakness that is not fixed is not described in commit messages, pull requests, comments or changelogs, unless you write it or ask for it knowing who can read it. Claude tells you in the session and offers to save it as a local security note.
 - **Small direct work.** Claude looks for code to reuse, takes the simpler way, corrects docs that the change makes wrong, asks before it adds a lasting structure you did not ask for, and runs a check only when it knows which database, URL or service the check touches.
 
+### Added (update a branch from `main`; #22)
+
+- **What changes for you.** Say "update this branch from main" when `main` has moved. After one card, Claude makes a backup branch, then rebases a branch that was never pushed, or merges `main` into any other. It never force-pushes.
+- **Conflicts.** You see what each side did and a proposed solution. Take it, or undo the whole update.
+- **Afterwards.** Claude checks for each of your commits whether it is still there and what changed in it, then runs the tests. While the update is not pushed, you can go back; the backup is never deleted unless you ask.
+- **Your local files.** Git overwrites files it ignores, such as a local `.env`, without a word. When one has the name of a file on `main` or in one of your commits, Claude stops before it changes anything and names it.
+- **Not done** on a branch that cook has not finished, while you have uncommitted changes, or in a repository with submodules.
+
 ### Fixed (checks before a commit or push; #18)
 
 - **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.
