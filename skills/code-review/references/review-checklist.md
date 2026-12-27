@@ -18,6 +18,7 @@ Work through every item for the candidate. An item that does not apply needs no 
 - Edge cases: empty, missing, very large, concurrent and repeated inputs, as relevant.
 - Error paths are handled and surfaced, not swallowed.
 - Resources are released; no obvious race or ordering bug.
+- Speed only where the code itself shows the growth, such as a query per row.
 
 ## Tests
 - New behavior has tests that would fail without the change.
@@ -26,12 +27,12 @@ Work through every item for the candidate. An item that does not apply needs no 
 - No test depends on the machine, network or time without control.
 
 ## Reach
-- Trace the callers, shared state and consumers of the changed code. What you could not trace goes under "not reviewed" in your report.
+- Trace the callers, shared state and consumers of the changed code: they, and data already stored, still work. Name the callers you traced on the Confirmations line. What you could not trace goes under "not reviewed" in your report.
 
 ## Security
-- No secret, token or credential in code, tests, fixtures or logs.
-- Input validation at trust boundaries; no injection (SQL, shell, path traversal, template).
-- Authorization checks on every new access path.
+- No secret, token or credential in code, tests, fixtures or logs; no personal data in logs, nor another person's in errors, and no internals (such as a stack trace or a query) in what a remote client sees.
+- Input validation at trust boundaries; no injection (SQL, shell, path traversal, template); no field accepted that the client must not set, such as an owner or a role; no server request to a URL the user gives without a check of where it goes.
+- Authorization checks on every new access path, also against reading or changing another user's object by its id, where there are several users.
 - A new or changed symlink (mode 120000): where its target text points, and whether anything reads or writes through it.
 
 ## Hygiene

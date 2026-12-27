@@ -14,7 +14,7 @@ The request is `$ARGUMENTS`, or what the owner just asked. Do it yourself, where
 
 - Do only what was asked. When it needs, or you would add, a change the owner did not ask for to agreed behavior, an interface, stored data, access rights or dependencies, or a lasting structure that no plan chose (such as a plugin system for one export), stop and ask.
 - When the work turns out large, say so and suggest `/portolan:plan <topic>`. For an approved plan, suggest `/portolan:cook <task>`.
-- Run `debug` first for a bug whose cause you do not know.
+- Run `debug` first for an unknown cause or a failed fix.
 - Run the checks that cover the change, each only when you know which database, URL or service it touches: local and disposable ones are fine (data is destroyed only in disposable ones), any other needs the owner's yes. Say what you checked, with the result, and what you did not.
 
 ## Code
