@@ -77,7 +77,7 @@ Only `cook` has to be typed by you. Claude can also start the others when they f
 | `/portolan:scout` | Maps the code for one question, read-only. |
 | `/portolan:research` | Looks things up on the web and in documentation; every material claim has a source and a date, and queries carry no private names or paths. |
 | `/portolan:test` | Runs the required checks: PASS, FAIL or NOT RUN, with the output. |
-| `/portolan:code-review` | Has `portolan:code-reviewer`, which can only read files, review a change. |
+| `/portolan:code-review` | Has `portolan:code-reviewer`, which can only read files, review your branch, your uncommitted work, a pull request or one commit. Fixes nothing until you say so. |
 | `/portolan:fix` | Fixes listed failures and findings, and nothing else. Has the comments on a pull request checked first, and fixes the ones you pick. |
 | `/portolan:debug` | Finds the root cause from evidence before code is changed. |
 | `/portolan:git` | Commits, pushes, opens or merges a pull request, answers its comments, updates a branch from `main`, cleans up a cook worktree, or cuts a release, each step on your yes. |

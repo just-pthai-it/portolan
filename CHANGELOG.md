@@ -144,6 +144,13 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 
 - **What changes for you.** Portolan no longer creates decision records in your project. The decisions of a task stay in its folder, in `decisions.md`. Records your project already keeps are read when you name them or your project's conventions point to them, and Claude adds to them only when you ask.
 
+### Changed (review; #24)
+
+- **What changes for you.** "Review this" now ends with the findings; Claude fixes them when you say so, then names what it left and offers a recheck. On a branch it covers everything since the branch left its target, not just the last commit.
+- **Secret files.** A file whose name looks secret, such as `.env.local`, stops a review outside cook until you decide, before its content is copied anywhere.
+- **When the plan is wrong.** Cook no longer sends a finding to a builder when only a change of the plan can fix it. You change the plan or accept the finding.
+- **More is checked.** Access to other users' data, fields a client must not set, personal data in logs, another person's data in errors, requests to a URL the user gives, and queries that grow with the data. Every security finding pauses cook, so expect more questions.
+
 ### Fixed (checks before a commit or push; #18)
 
 - **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.
