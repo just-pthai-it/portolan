@@ -132,6 +132,18 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Your local files.** Git overwrites files it ignores, such as a local `.env`, without a word. When one has the name of a file on `main` or in one of your commits, Claude stops before it changes anything and names it.
 - **Not done** on a branch that cook has not finished, while you have uncommitted changes, or in a repository with submodules.
 
+### Changed (plan and brainstorm; #23)
+
+- **What changes for you.** Every plan now goes through one short checklist before you see it, and the optional audit uses the same one. The audit names only what would make the build do harm, go wrong, stop, pass unchecked, or build what nobody asked for.
+- **Changing an approved plan.** Claude shows you only what changed and which phases that touches, and leaves nothing of the old choice in the plan. If you refuse the change, it offers to put the approved version back. Phases that cook has committed keep their numbers.
+- **Half-done plans.** Type `/portolan:plan` with the folder's name in a new session, and it goes on from the draft, your answers and the open questions.
+- **Brainstorming.** Claude offers to split a large idea before the detailed questions, and checks your decisions for contradictions at the end.
+- **Breaking API changes.** A change counts as breaking when a client that was correct before stops working, such as after an optional input becomes required.
+
+### Removed (decision records in your project; #23)
+
+- **What changes for you.** Portolan no longer creates decision records in your project. The decisions of a task stay in its folder, in `decisions.md`. Records your project already keeps are read when you name them or your project's conventions point to them, and Claude adds to them only when you ask.
+
 ### Fixed (checks before a commit or push; #18)
 
 - **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.
