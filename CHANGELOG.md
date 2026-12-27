@@ -84,7 +84,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **What changes for you.** Cook now builds, checks, reviews and commits one phase of your plan at a time, on its own local branch. After the last phase, the test and review gates judge the whole change before the last commit. A phase's commit does not mean that the plan passed.
 - **One yes.** Your yes to the setup card covers these local commits. A push, pull request, merge or cleanup still needs its own yes.
 - **Fix rounds.** At most 3 per phase, shared by failed checks and findings, and 3 for each final gate.
-- **Continue a run.** After a stop, an interruption or a change to the plan, type `/portolan:cook <task>` again: cook goes on after the last commit and asks whether to keep or drop unfinished work.
+- **Continue a run.** After a stop, an interruption or a change to the plan, type `/portolan:cook <task>` again: cook goes on after the last commit and asks what to do with unfinished work.
 - **Go back.** On your yes, cook puts unfinished work into a named git stash. It can also drop phase commits while the branch is not pushed, and keeps them under a `-dropped-<n>` branch.
 - **Commit hooks.** If a hook rejects a commit for a test or lint failure in the change itself, cook has it fixed as one fix round and commits again. If a hook changes files, you see the exact change on a card and decide. Any other rejection, or an unknown outcome, stops and comes to you.
 - **Plans.** Every phase must stand alone: after it, the code builds and its checks pass. The planner cuts phases that way.
