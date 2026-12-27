@@ -22,7 +22,7 @@
 // the order of the saves.
 //
 // The candidate is a git tree. Git itself computes it: a temporary index outside the repository
-// is loaded from the base commit, `git add -A` records the final view of the worktree (tracked files
+// is loaded from the checkout's HEAD commit, `git add -A` records the final view of the worktree (tracked files
 // plus untracked files git does not ignore, with git's own line-ending conversion, attributes,
 // executable bit and symlinks), approved input paths are reset to the base, and `git write-tree`
 // gives the tree id. The patch is a tree-to-tree diff, so it never depends on the worktree. The
@@ -667,13 +667,16 @@ function indexAudit(worktree, headSha) {
 // Records the final view of the worktree as a tree, with approved input paths reset to the base and,
 // with `noOwn`, everything under plans/ and .portolan/ too. `secrets`, when given, is
 // { isSecret, allow }: a changed path whose name looks secret and is not allowed stops the build before
-// `git add` stores any content. The temporary index lists the same paths that `git add` takes in: it holds the
-// base without the real index's flags (skip-worktree, assume-unchanged) and without what is only staged.
+// `git add` stores any content. The temporary index holds the checkout's HEAD commit, so that a committed
+// file git ignores stays in, without the real index's flags (skip-worktree, assume-unchanged) and without
+// what is only staged. The names are what differs from the base there, plus the untracked files.
 function writeCandidateTree(worktree, baseSha, exclusions, noOwn, index, secrets = null) {
   const opts = { index };
-  git(worktree, ["read-tree", baseSha], [0], opts);
+  git(worktree, ["read-tree", "HEAD"], [0], opts);
   if (secrets) {
-    const names = splitNul(git(worktree, ["ls-files", "-z", "--modified", "--others", "--exclude-standard"], [0], opts).stdout).map((b) => b.toString("utf8"));
+    git(worktree, ["update-index", "-q", "--refresh"], [0], opts);
+    const list = (args) => splitNul(git(worktree, args, [0], opts).stdout).map((b) => b.toString("utf8"));
+    const names = [...new Set([...list(["diff-index", "--no-renames", "--name-only", "-z", baseSha, "--"]), ...list(["ls-files", "-z", "--others", "--exclude-standard"])])];
     const found = names.filter((p) => secrets.isSecret(p) && !secrets.allow.includes(p) && !(noOwn && /^(?:plans|\.portolan)\//.test(p)));
     if (found.length) throw new CandidateError(`names that look secret: ${found.sort(byBytes).map(show).join(", ")}`, 3);
   }

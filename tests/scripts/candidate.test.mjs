@@ -1115,6 +1115,46 @@ test("build --secrets stop: takes in only the files that are allowed by their ex
   assert.equal(buildNoSecrets(t, r, [".env", "a b/.env"]).files, "added\t100644\t.env\nadded\t100644\ta b/.env\n");
 });
 
+// Committed after the base although git ignores it: `git add -A` over the base alone leaves it out.
+function forced(t) {
+  const r = repo(t, { ".gitignore": ".env\nbuild/\n" });
+  write(r.dir, ".env", "FAKE=1\n");
+  write(r.dir, "build/out.js", "one\n");
+  sh(r.dir, ["add", "-f", ".env", "build/out.js"]);
+  sh(r.dir, ["commit", "-q", "-m", "forced"]);
+  return r;
+}
+
+test("build: a file committed with force is in the candidate, edited or deleted as it is now", (t) => {
+  const r = forced(t);
+  const head = sh(r.dir, ["rev-parse", "HEAD"]).trim();
+  const run = () => {
+    const out = join(tempDir(t, "portolan-out-"), "c1");
+    const res = cli(["build", "--worktree", r.dir, "--base", r.base, "--head", head, "--out", out]);
+    assert.equal(res.code, 0, res.stderr);
+    return { files: readFileSync(join(out, "files.txt"), "utf8"), patch: readFileSync(join(out, "candidate.patch"), "utf8") };
+  };
+  assert.equal(run().files, "added\t100644\t.env\nadded\t100644\tbuild/out.js\n");
+  write(r.dir, "build/out.js", "two\n");
+  assert.match(run().patch, /^\+two$/m);
+  unlinkSync(join(r.dir, "build", "out.js"));
+  assert.equal(run().files, "added\t100644\t.env\n");
+});
+
+test("build --secrets stop: stops on a secret committed with force, also when edited, not when deleted again", (t) => {
+  const r = forced(t);
+  stopsOn(t, r, [".env"]);
+  write(r.dir, ".env", "FAKE=edited\n");
+  stopsOn(t, r, [".env"]);
+  const blob = sh(r.dir, ["hash-object", ".env"]).trim();
+  assert.notEqual(spawnSync("git", ["cat-file", "-e", blob], { cwd: r.dir }).status, 0, "no object holds the edit");
+  unlinkSync(join(r.dir, ".env"));
+  assert.equal(buildNoSecrets(t, r).files, "added\t100644\tbuild/out.js\n");
+  sh(r.dir, ["rm", "-q", "--cached", ".env"]);
+  sh(r.dir, ["commit", "-q", "-m", "deleted again"]);
+  assert.equal(buildNoSecrets(t, r).files, "added\t100644\tbuild/out.js\n");
+});
+
 test("build: without --secrets, as in cook, names do not matter; another value is NOT RUN", (t) => {
   const r = repo(t);
   write(r.dir, ".env", "FAKE=1\n");
