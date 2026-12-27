@@ -105,7 +105,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 
 ### Changed (the branch after cook; #20)
 
-- **What changes for you.** Once cook has finished, its branch is an ordinary branch: edit in its worktree, ask for a commit, a push or a pull request in any session, each on your yes, and decide yourself whether later commits get tests and a review. The extra card for a cook commit in a later session is gone. While cook has not finished, Claude still commits and pushes nothing there and names `/portolan:cook <task>`.
+- **What changes for you.** Once cook has finished, its branch is an ordinary branch: edit in its worktree, ask for a commit, a push or a pull request in any session, each on your yes, and decide yourself whether later commits get tests and a review. The extra card for a cook commit in a later session is gone. While cook has not finished, Claude still commits nothing there, opens no pull request and names `/portolan:cook <task>`; it pushes what cook has committed so far only when you ask for that knowing that cook is not done.
 - **Cards.** The push and pull request cards show cook's result, problems that were already on the base, and which commits did not go through cook's gates. For every branch they also say how many uncommitted files stay behind.
 - **Rewritten branch.** If you amend or rebase cook's last commit away, the cards say that none of the branch went through cook's gates in this form.
 - **More cook work** after your own commits or changes on that branch is a new task.

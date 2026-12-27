@@ -36,8 +36,8 @@ H is cook's helper: `MSYS_NO_PATHCONV=1 node "${CLAUDE_PLUGIN_ROOT}/skills/cook/
 
 - **`finished`** (exit 0): cook is done, and the branch is ordinary, uncommitted changes in its worktree included. The owner chooses whether later commits get tests and a review.
 - **`other`** (exit 0): not cook's, or not any more. A `note` goes on every card.
-- **`working`** (exit 3): the run is not finished. Stage, commit, push and publish nothing for the branch, and never offer to, not even as a conditional option; say that `/portolan:cook <task>` goes on with it.
-- **`unclear`** (exit 3), or NOT RUN: do nothing for the branch either. Give the `note` or the error; the owner settles the branch or takes the step by hand.
+- **`working`** (exit 3): the run is not finished. Stage, commit, push and publish nothing for the branch, and never offer to, not even as a conditional option; say that `/portolan:cook <task>` goes on with it. One exception, for a push only, never for a commit or a pull request: the owner, told that the run is not finished, asks to push the branch as it is. Saying that cook is done is not that. Then "Push" goes on with exit 3 and `working` in place of exit 0; its card says first that cook has not finished, that these commits have not passed its final gates, and that cook cannot drop a commit once it is pushed.
+- **`unclear`** (exit 3), or NOT RUN: do nothing for the branch either, with no exception. Give the `note` or the error; the owner settles the branch or takes the step by hand.
 
 The push card and the pull request card also hold:
 
