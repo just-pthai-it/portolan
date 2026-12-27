@@ -1759,3 +1759,180 @@ test("branch-state: worktrees of a bare repository, where cook does not run, hav
   sh(bare, ["worktree", "add", "-q", "-b", "feature", join(dir, "feature")]);
   expectState(branchState(join(dir, "feature"), "feature"), "other", { note: null });
 });
+
+// Files that a merge, a rebase or a reset would overwrite without a word (`files-in-way`).
+const filesInWay = (dir, from, to) => cli(["files-in-way", "--repo", dir, "--from", from, "--to", to]);
+const headOf = (dir) => sh(dir, ["rev-parse", "HEAD"]).trim();
+const textOf = (dir, rel) => readFileSync(join(dir, rel), "utf8").trim();
+function inWay(dir, from, to, expected) {
+  const res = filesInWay(dir, from, to);
+  assert.equal(res.code, expected.length === 0 ? 0 : 3, res.stderr + JSON.stringify(res.json));
+  assert.deepEqual(res.json, { ok: expected.length === 0, from, to, count: expected.length, paths: expected });
+}
+// Commits exactly `files` on the branch that is checked out, ignored ones too; null deletes a file.
+function commitFiles(dir, files) {
+  for (const [rel, content] of Object.entries(files)) {
+    if (content === null) unlinkSync(join(dir, rel));
+    else write(dir, rel, content);
+  }
+  sh(dir, ["add", "-f", "--", ...Object.keys(files)]);
+  sh(dir, ["commit", "-q", "-m", "files"]);
+  return headOf(dir);
+}
+// On top of a base with `files`, `main` commits `theirs`, and the branch `feature`, which is checked
+// out, has one commit of its own.
+function movedMain(t, theirs, ignore, files = {}) {
+  const r = repo(t, { ".gitignore": `${ignore.join("\n")}\n` });
+  sh(r.dir, ["branch", "-M", "main"]);
+  const base = Object.keys(files).length > 0 ? commitFiles(r.dir, files) : r.base;
+  const to = commitFiles(r.dir, theirs);
+  sh(r.dir, ["switch", "-q", "-c", "feature", base]);
+  return { dir: r.dir, to, from: commitFiles(r.dir, { "own.txt": "own\n" }) };
+}
+
+test("files-in-way: names each ignored file that a merge or a rebase would overwrite", (t) => {
+  const odd = POSIX ? 'odd "é"\n name.txt' : "odd é name.txt";
+  const m = movedMain(t, { "local.cfg": "theirs\n", data: "theirs\n", "conf/x.txt": "theirs\n", "free.txt": "theirs\n", [odd]: "theirs\n" }, ["local.cfg", "data", "conf", "odd*", "*.log"]);
+  const mine = { "local.cfg": "mine\n", "data/keep.txt": "mine\n", conf: "mine\n", [odd]: "mine\n", "other.log": "mine\n" };
+  const lay = () => {
+    sh(m.dir, ["reset", "-q", "--hard", m.from]);
+    for (const p of ["local.cfg", "data", "conf", odd]) rmSync(join(m.dir, p), { recursive: true, force: true });
+    for (const [rel, content] of Object.entries(mine)) write(m.dir, rel, content);
+  };
+  lay();
+  const before = sh(m.dir, ["status", "--porcelain", "--ignored"]);
+  inWay(m.dir, m.from, m.to, ["conf", "data/", "local.cfg", odd]);
+  assert.equal(sh(m.dir, ["status", "--porcelain", "--ignored"]), before, "nothing was changed");
+  // What git does with them: no error, and the files are gone.
+  for (const move of [["merge", "-q", "--no-ff", "-m", "m", m.to], ["rebase", "-q", "--merge", m.to]]) {
+    lay();
+    sh(m.dir, move);
+    for (const p of ["local.cfg", "data", "conf/x.txt", odd]) assert.equal(textOf(m.dir, p), "theirs", `${move[0]}: ${p}`);
+  }
+});
+
+test("files-in-way: names a file that one replayed commit adds and a later one deletes", (t) => {
+  const m = movedMain(t, { "new.txt": "theirs\n" }, ["tmp.txt"]);
+  commitFiles(m.dir, { "tmp.txt": "from a commit\n" });
+  const from = commitFiles(m.dir, { "tmp.txt": null });
+  write(m.dir, "tmp.txt", "mine\n");
+  inWay(m.dir, from, m.to, ["tmp.txt"]);
+  sh(m.dir, ["rebase", "-q", "--merge", m.to]);
+  assert.equal(existsSync(join(m.dir, "tmp.txt")), false, "the rebase removed the owner's file");
+});
+
+test("files-in-way: names a file that `main` deleted and a replayed commit modifies", (t) => {
+  const m = movedMain(t, { "gone.txt": null }, ["gone.txt"], { "gone.txt": "base\n" });
+  commitFiles(m.dir, { "gone.txt": "changed by the branch\n" });
+  const from = commitFiles(m.dir, { "gone.txt": null });
+  write(m.dir, "gone.txt", "mine\n");
+  inWay(m.dir, from, m.to, ["gone.txt"]);
+  assert.throws(() => sh(m.dir, ["rebase", "-q", "--merge", m.to]), "the rebase stops at a conflict");
+  assert.equal(textOf(m.dir, "gone.txt"), "changed by the branch", "and the owner's file is gone already");
+});
+
+test("files-in-way: names a file onto which `main` or the branch renames a tracked one, and the old name", (t) => {
+  const text = "one\ntwo\nthree\nfour\n";
+  const m = movedMain(t, { "a.cfg": null, "local.cfg": text }, ["*.cfg"], { "a.cfg": text, "b.cfg": text.toUpperCase() });
+  write(m.dir, "local.cfg", "mine\n");
+  inWay(m.dir, m.from, m.to, ["local.cfg"]);
+  sh(m.dir, ["-c", "merge.directoryRenames=false", "rebase", "-q", "--merge", m.to]);
+  assert.equal(textOf(m.dir, "local.cfg"), text.trim());
+  // A commit of the branch that renames touches both names.
+  commitFiles(m.dir, { "b.cfg": null, "c.cfg": text.toUpperCase() });
+  const from = commitFiles(m.dir, { "c.cfg": null });
+  sh(m.dir, ["switch", "-q", "main"]);
+  const to = commitFiles(m.dir, { "b.cfg": null });
+  sh(m.dir, ["switch", "-q", "feature"]);
+  for (const p of ["b.cfg", "c.cfg"]) write(m.dir, p, "mine\n");
+  inWay(m.dir, from, to, ["b.cfg", "c.cfg"]);
+});
+
+test("files-in-way: new files in a folder that `main` renamed stay in the old one with merge.directoryRenames=false", (t) => {
+  const old = { "lib/a.js": "a\na\na\n", "lib/b.js": "b\nb\nb\n" };
+  const m = movedMain(t, { "lib/a.js": null, "lib/b.js": null, "src/a.js": old["lib/a.js"], "src/b.js": old["lib/b.js"] }, ["src/new.js"], old);
+  const from = commitFiles(m.dir, { "lib/new.js": "new\n" });
+  write(m.dir, "src/new.js", "mine\n");
+  inWay(m.dir, from, m.to, []);
+  for (const move of [["merge", "-q", "--no-ff", "-m", "m", m.to], ["rebase", "-q", "--merge", m.to]]) {
+    sh(m.dir, ["reset", "-q", "--hard", from]);
+    sh(m.dir, ["-c", "merge.directoryRenames=false", ...move]);
+    assert.equal(textOf(m.dir, "src/new.js"), "mine", move[0]);
+    assert.equal(textOf(m.dir, "lib/new.js"), "new", move[0]);
+  }
+});
+
+test("files-in-way: names an ignored link that lies above a path, not what it points to", (t) => {
+  const m = movedMain(t, { "linked/x.txt": "theirs\n" }, ["linked"]);
+  const outside = tempDir(t, "portolan-out-");
+  write(outside, "x.txt", "mine\n");
+  symlinkSync(outside, join(m.dir, "linked"), POSIX ? "dir" : "junction");
+  inWay(m.dir, m.from, m.to, ["linked"]);
+});
+
+test("files-in-way: names a file that going back would overwrite", (t) => {
+  const m = movedMain(t, { "new.txt": "theirs\n" }, ["local.cfg"]);
+  const old = commitFiles(m.dir, { "local.cfg": "old\n" });
+  const from = commitFiles(m.dir, { "local.cfg": null });
+  write(m.dir, "local.cfg", "mine\n");
+  inWay(m.dir, from, old, ["local.cfg"]);
+  sh(m.dir, ["reset", "-q", "--keep", old]);
+  assert.equal(textOf(m.dir, "local.cfg"), "old");
+});
+
+test("files-in-way: untracked files that nothing lands on, tracked files and empty folders are fine", (t) => {
+  // `x` is a tracked file that `main` turns into a folder.
+  const m = movedMain(t, { "src/new.txt": "theirs\n", "empty/x.txt": "theirs\n", spot: "theirs\n", x: null, "x/y": "theirs\n" }, ["node_modules", "*.log", ".portolan"], { x: "base\n" });
+  for (const p of ["node_modules/p/index.js", "src/run.log", "note.log", "plans/task/plan.md"]) write(m.dir, p, "mine\n");
+  mkdirSync(join(m.dir, "empty"));
+  mkdirSync(join(m.dir, "spot"));
+  sh(m.dir, ["worktree", "add", "-q", "--detach", join(m.dir, ".portolan", "worktrees", "t1"), m.to]);
+  inWay(m.dir, m.from, m.to, []);
+  sh(m.dir, ["merge", "-q", "--no-ff", "-m", "m", m.to]);
+});
+
+test("files-in-way: letter case counts as the file system says", (t) => {
+  const m = movedMain(t, { "LOCAL.cfg": "theirs\n" }, ["local.cfg"]);
+  write(m.dir, "local.cfg", "mine\n");
+  inWay(m.dir, m.from, m.to, existsSync(join(m.dir, "LOCAL.cfg")) ? ["LOCAL.cfg"] : []);
+});
+
+test("files-in-way: a local folder counts against a file that differs in letter case, as the file system says", (t) => {
+  const m = movedMain(t, { Data: "theirs\n", "conf/Sub": "theirs\n" }, ["data", "sub"], { "conf/t.txt": "t\n" });
+  for (const p of ["data/keep", "conf/sub/keep"]) write(m.dir, p, "mine\n");
+  const same = existsSync(join(m.dir, "DATA"));
+  inWay(m.dir, m.from, m.to, same ? ["conf/sub/", "data/"] : []);
+  sh(m.dir, ["merge", "-q", "--no-ff", "-m", "m", m.to]);
+  for (const p of ["data/keep", "conf/sub/keep"]) assert.equal(existsSync(join(m.dir, p)), !same, p);
+});
+
+test("files-in-way: a tracked file that only changes its letter case is not in the way", (t) => {
+  const m = movedMain(t, { "new.txt": "theirs\n" }, ["none"]);
+  sh(m.dir, ["switch", "-q", "main"]);
+  sh(m.dir, ["mv", "a.txt", "A.txt"]);
+  sh(m.dir, ["commit", "-q", "-m", "case"]);
+  const to = headOf(m.dir);
+  sh(m.dir, ["switch", "-q", "feature"]);
+  inWay(m.dir, m.from, to, []);
+});
+
+test("files-in-way: shows 50 paths and counts all", (t) => {
+  const theirs = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`f${i}.gen`, "theirs\n"]));
+  const m = movedMain(t, theirs, ["*.gen"]);
+  for (const p of Object.keys(theirs)) write(m.dir, p, "mine\n");
+  const res = filesInWay(m.dir, m.from, m.to);
+  assert.equal(res.code, 3, res.stderr);
+  assert.equal(res.json.count, 60);
+  assert.equal(res.json.paths.length, 50);
+});
+
+test("files-in-way: an unknown commit, a checkout elsewhere or a subfolder is NOT RUN", (t) => {
+  const m = movedMain(t, { "sub/new.txt": "theirs\n" }, ["none"]);
+  mkdirSync(join(m.dir, "sub"));
+  inWay(m.dir, m.from, m.to, []);
+  for (const [dir, from, to] of [[m.dir, m.from, "1".repeat(40)], [m.dir, "no-such", m.to], [m.dir, "-x", m.to], [m.dir, m.to, m.from], [join(m.dir, "sub"), m.from, m.to]]) {
+    const res = filesInWay(dir, from, to);
+    assert.equal(res.code, 2, `${from} ${to}`);
+    assert.equal(res.json, null);
+  }
+});
