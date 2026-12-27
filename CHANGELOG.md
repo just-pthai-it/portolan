@@ -167,6 +167,12 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **When it is stuck,** you choose: a stronger model, a split of the phase, a changed plan or a stop. Cook does not send the same work out again unchanged.
 - **Processes.** Portolan's workers are told to stop only processes they started themselves, never all of one name, so that your own dev server keeps running.
 
+### Changed (cook: setup card and stop report; #25)
+
+- **What changes for you.** Before a build starts, the dialog names the files the plan's phases own that have changed since the plan was written, and says how many worktrees of finished tasks you could have cleaned up. Cook removes none by itself.
+- **Plans** now record the full commit id they were written against. For an older plan that names a branch, the dialog says "not checked".
+- **Stopped runs** say PARTIAL or FAIL, with the number of phases committed; NOT RUN is no longer used for a whole run.
+
 ### Fixed (checks before a commit or push; #18)
 
 - **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.

@@ -41,8 +41,8 @@ Used when a cook run ends before its final gates. Nothing is pushed or cleaned u
 
 ```text
 Task: <task folder name>
-Result: FAIL (a required check failed or a blocking finding is open) | PARTIAL (a phase is committed, the rest is NOT RUN) | NOT RUN (no phase is committed)
-Stopped at: <step>; reason: not a task folder | setup problem | path or branch collision | unsafe path | no authorizer | missing input | a phase does not stand alone | access refused | tripwire or input check failed or could not run | changed-path check stopped | builder report unusable after its redispatch | unsupported path | report save failed | fix rounds used | a pre-existing problem blocks the work | commit stopped | waiting for the owner's decision | plan change
+Result: FAIL | PARTIAL (by the result rule, where an open blocking finding is a FAIL; a stop is never PASS); <n> of <m> phases committed (or "no plan read")
+Stopped at: <step>; reason: not a task folder | setup problem | path or branch collision | unsafe path | no authorizer | missing input | a phase does not stand alone | access refused | tripwire or input check failed or could not run | changed-path check stopped | builder report unusable after its redispatch | unsupported path | report save failed | fix rounds used | a pre-existing problem blocks the work | commit stopped | waiting for the owner's decision | stopped by the owner | plan change
 What failed: <the access, check or command, its exit code, and the helper's one-line reason, redacted>
 Phases: <each phase: committed <SHA> | unfinished in W | not built: reason>
 Commit, when one stopped: <what was seen>; BR observed at <SHA>; staged: <paths or "none">; <outcome known / outcome unknown>

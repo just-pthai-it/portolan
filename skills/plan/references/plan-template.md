@@ -33,7 +33,7 @@ created: <YYYY-MM-DD HH:MM, local time>
 # <Title>: implementation plan
 
 Decisions: [decisions.md](decisions.md)
-Base for the build: <branch or commit the plan was written against>
+Base for the build: <full commit id the plan was written against, the "Base" of the first brief; a later change of the plan keeps it>
 
 ## Goal
 <One paragraph: what changes for the user or system, and why.>
