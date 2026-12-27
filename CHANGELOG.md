@@ -173,6 +173,13 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Plans** now record the full commit id they were written against. For an older plan that names a branch, the dialog says "not checked".
 - **Stopped runs** say PARTIAL or FAIL, with the number of phases committed; NOT RUN is no longer used for a whole run.
 
+### Changed (research and scout; #26)
+
+- **What changes for you.** `/portolan:research` finds the version of a library in your manifest or lockfile and answers for that version first. A clearly better way in a newer version comes as an option, with what may break. No other package name from those files goes into a query, and neither does the name of a private package.
+- **Weak sources.** An important claim found only in blogs or forums needs a second, independent source, or it is marked UNVERIFIED. Experimental, preview and deprecated features are named.
+- **Comparisons** come as one table with the same criteria for each option. What was not checked says so, and the choice is yours.
+- **Scout.** When something does not exist, `/portolan:scout` says which words it searched for, and where.
+
 ### Fixed (checks before a commit or push; #18)
 
 - **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.
