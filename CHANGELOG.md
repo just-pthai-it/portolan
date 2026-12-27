@@ -151,6 +151,12 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **When the plan is wrong.** Cook no longer sends a finding to a builder when only a change of the plan can fix it. You change the plan or accept the finding.
 - **More is checked.** Access to other users' data, fields a client must not set, personal data in logs, another person's data in errors, requests to a URL the user gives, and queries that grow with the data. Every security finding pauses cook, so expect more questions.
 
+### Changed (debug and direct fixes; #24)
+
+- **What changes for you.** Claude fixes a bug only when its cause is confirmed, at the place where the wrong value starts; otherwise it tells you which check would settle it. It names other places with the same mistake, without changing them.
+- **It asks first** before a workaround, before a reproduction touches anything shared or remote, before a CI rerun, and after three fixes that did not work.
+- **Agents.** The tester and the debugger can no longer start other agents.
+
 ### Fixed (checks before a commit or push; #18)
 
 - **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.

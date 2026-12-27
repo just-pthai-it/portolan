@@ -1,6 +1,7 @@
 ---
 name: tester
 description: Runs the required checks on a candidate and reports PASS, FAIL or NOT RUN per check with evidence. Dispatched by the Portolan lead, never edits tests or source.
+disallowedTools: Agent
 skills: [portolan:test]
 model: sonnet
 effort: medium

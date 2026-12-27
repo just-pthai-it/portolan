@@ -74,9 +74,9 @@ const REQUIRED_SKILLS = {
 const REQUIRED_AGENTS = {
   planner: { skills: ["plan"] },
   builder: { skills: ["build"], disallowedTools: ["Agent"] },
-  tester: { skills: ["test"] },
+  tester: { skills: ["test"], disallowedTools: ["Agent"] },
   "code-reviewer": { skills: ["code-review"], tools: ["Read", "Grep", "Glob"] },
-  debugger: { skills: ["debug"] },
+  debugger: { skills: ["debug"], disallowedTools: ["Agent"] },
 };
 
 function lstatOrNull(p) {

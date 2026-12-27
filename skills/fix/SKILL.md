@@ -27,7 +27,7 @@ argument-hint: "[fix list path | pull request number]"
 
 ## Lead use outside cook
 
-For a small list the lead may follow the same steps inline; if the cause is not known, it runs `debug` first. It stops and asks the owner when the fix would, beyond what the owner asked, change agreed behavior, an interface (CLI included), stored data, access rights or dependencies, or needs a wider scope or a new decision. It fixes review findings only when the owner says so; a plain "fix them" means the `blocking` and `fix-now` items, sorted as in qc-rounds.md, never a `blocking (plan)` one. Then it names the findings it left, with the reason, and offers a recheck by `portolan:code-reviewer`. The lead's checks are labelled as self-checks.
+For a small list the lead may follow the same steps inline; if the cause is not known, or a fix does not work, it runs `debug` first. It stops and asks the owner when the fix would, beyond what the owner asked, change agreed behavior, an interface (CLI included), stored data, access rights or dependencies, or needs a wider scope or a new decision. It fixes review findings only when the owner says so; a plain "fix them" means the `blocking` and `fix-now` items, sorted as in qc-rounds.md, never a `blocking (plan)` one. Then it names the findings it left, with the reason, and offers a recheck by `portolan:code-reviewer`. The lead's checks are labelled as self-checks.
 
 ### Comments on a pull request
 

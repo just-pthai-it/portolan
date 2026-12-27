@@ -288,19 +288,19 @@ test("unsupported tools syntax is reported", (t) => {
   assert.ok(hasError(checkPlugin(dir), "agents/code-reviewer.md: unsupported tools: syntax"));
 });
 
-test("a builder that can start agents, or that loses another tool, is reported", (t) => {
+for (const agent of ["builder", "tester", "debugger"]) test(`a ${agent} that can start agents, or that loses another tool, is reported`, (t) => {
   const set = (lines) => {
     const dir = copyRepo(t);
-    const file = join(dir, "agents", "builder.md");
+    const file = join(dir, "agents", `${agent}.md`);
     const kept = readFileSync(file, "utf8").split("\n").filter((l) => !l.startsWith("disallowedTools:"));
     writeFileSync(file, [kept[0], ...lines, ...kept.slice(1)].join("\n"));
     return checkPlugin(dir);
   };
   for (const lines of [[], ["disallowedTools: Agent, Bash"], ["disallowedTools: Bash"]]) {
-    assert.ok(hasError(set(lines), "agents/builder.md: disallowedTools must be exactly Agent"), JSON.stringify(lines));
+    assert.ok(hasError(set(lines), `agents/${agent}.md: disallowedTools must be exactly Agent`), JSON.stringify(lines));
   }
-  assert.ok(hasError(set(["disallowedTools: Agent", "tools: Read, Edit"]), "agents/builder.md: tools must not be set"));
-  assert.ok(hasError(set(["disallowedTools: Agent Bash"]), "agents/builder.md: unsupported disallowedTools: syntax"));
+  assert.ok(hasError(set(["disallowedTools: Agent", "tools: Read, Edit"]), `agents/${agent}.md: tools must not be set`));
+  assert.ok(hasError(set(["disallowedTools: Agent Bash"]), `agents/${agent}.md: unsupported disallowedTools: syntax`));
   assert.deepEqual(set(["disallowedTools: Agent"]), []);
 });
 
