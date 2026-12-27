@@ -1,7 +1,7 @@
 ---
 name: docs
-description: Write or update the documentation a change needs, such as the README, user or API docs, configuration notes, changelog entries and code comments, following the repository's own conventions; with init, create a starting set of project docs from what the repository shows. Use when a change alters behavior, setup, configuration or an interface that users or maintainers rely on, or when the owner asks for documentation or a doc set.
-argument-hint: "[init | what changed, or the doc to update]"
+description: Write or update documentation (README, user or API docs, changelog, code comments), check whether existing docs are still right, or with init create a starting doc set. Use when a change alters behavior, setup, configuration or an interface that readers rely on, and before reading the docs when the owner asks in plain words, in any language, such as "is the README still right?", "review the README", "check our docs", "document ..." or "set up project docs". Not for reviewing a change (code-review) or a question about what the code does.
+argument-hint: "[init | what changed, or the doc to update or check]"
 ---
 
 # Docs
@@ -12,7 +12,7 @@ Purpose: documentation that says what the code really does, in the place the rep
 
 - Write for the reader: what changed for them and what, if anything, they must do. Not how the work went.
 - Follow the repository's conventions: where docs live, their format and tone, how changelog entries are written. Never impose a structure it does not use, such as an `[Unreleased]` section (the one exception is `init` starting a changelog where none exists).
-- Describe only what the change does. Never invent behavior, options, endpoints, limits or guarantees; a gap is a question for the owner (a worker puts it in its report).
+- Describe only what the change does. Never invent behavior, options, endpoints, limits or guarantees; a gap is a question for the owner (a worker puts it in its report). So is a doc that contradicts the code when nothing shows which is right: show both, because it may be a bug in the code.
 - Keep secrets, local paths, private names, internal reports and transcripts out of documentation. The same goes for a security weakness that is not fixed: tell the owner instead, and describe it only when they ask for that knowing who can read it. A limitation the project already documents stays.
 - Update what the change makes wrong, not only what it adds; remove text that no longer holds. Find the affected docs by searching for what changed (names, flags, paths, commands); edit those inside your scope, and list other affected docs in your report without editing them.
 - Check that every identifier, path, command and link a doc names exists.
@@ -25,9 +25,18 @@ The documentation a change needs is part of the plan's scope and travels with th
 
 The lead edits documentation in the checkout the owner is working in, inside the agreed scope, and commits nothing; committing goes through the `git` skill with the owner's yes. Documentation for a change that goes to review is reviewed with that change.
 
+## Check
+
+When the owner asks whether docs are still right (all of them, one file or one topic), the lead reports first and edits nothing yet; never as part of a cook run.
+
+- Compare what they say with the code, configuration and manifests. For a large set, use `scout` as in "Init". Run nothing the docs describe, except the link checker below. A dated record, such as a changelog entry or an old plan, is not wrong for being old.
+- For links, use the project's own checker if it is installed. Read its script first, with the project files it runs, pre and post steps included; run it in a later call, and only when nothing in it writes, installs or downloads a tool. Otherwise name it and ask. When none has run, check local links yourself and list external ones as not checked.
+- List each problem: where the doc says what, what the code shows (file and line), and the correction you suggest or, where nothing shows which is right, both sides as a question. Name what you did not check.
+- The owner picks; edit only that, as in "Standalone".
+
 ## Init
 
-`/portolan:docs init` gives a repository a starting doc set, built only from what the repository shows. The lead runs it standalone in the checkout the owner is working in; it is never part of a cook run.
+`/portolan:docs init` gives a repository a starting doc set, built only from what the repository shows. The lead runs it as in "Standalone"; it is never part of a cook run.
 
 The set, under `docs/`:
 
@@ -49,7 +58,6 @@ Principles:
 - Run nothing the docs describe to confirm a fact (no build, install or deploy), and publish nothing.
 - Copy no secret or private path from what you read; describe the fact without it.
 - Never write through a symlink or into a path that is not a regular file; report it instead.
-- Commit nothing; committing goes through the `git` skill with the owner's yes.
 
 Report each file created, each file present and left alone, each doc left out with the existing file that covers it, and the open questions.
 

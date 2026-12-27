@@ -81,7 +81,7 @@ Only `cook` has to be typed by you. Claude can also start the others when they f
 | `/portolan:fix` | Fixes listed failures and findings, and nothing else. Has the comments on a pull request checked first, and fixes the ones you pick. |
 | `/portolan:debug` | Finds the root cause from evidence before code is changed. Fixes only a confirmed cause, and names other places with the same mistake. |
 | `/portolan:git` | Commits, pushes, opens or merges a pull request, answers its comments, updates a branch from `main`, cleans up a cook worktree, or cuts a release, each step on your yes. |
-| `/portolan:docs` | Updates the documentation a change needs. `/portolan:docs init` creates a starting set under `docs/` and never overwrites a file. |
+| `/portolan:docs` | Updates the documentation a change needs. Ask "is the README still right?" and it lists what is wrong, then corrects what you pick. `/portolan:docs init` creates a starting set under `docs/` and never overwrites a file. |
 | `/portolan:note` | Saves a note, an issue or a security item on this machine, lists what is open, and marks an item done when you say so. |
 
 ## What Portolan does not do on its own

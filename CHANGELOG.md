@@ -173,6 +173,11 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Plans** now record the full commit id they were written against. For an older plan that names a branch, the dialog says "not checked".
 - **Stopped runs** say PARTIAL or FAIL, with the number of phases committed; NOT RUN is no longer used for a whole run.
 
+### Added (check existing docs; #26)
+
+- **What changes for you.** Ask "is the README still right?", about one file, one topic or all docs. `/portolan:docs` lists what is wrong with the evidence, you pick, and only then does it edit. It runs no command the docs describe, and uses your project's own link checker when it is installed and its script changes nothing; otherwise it asks.
+- **Doc or code?** When the two disagree and nothing shows which is right, you see both and decide: it may be a bug in the code.
+
 ### Changed (research and scout; #26)
 
 - **What changes for you.** `/portolan:research` finds the version of a library in your manifest or lockfile and answers for that version first. A clearly better way in a newer version comes as an option, with what may break. No other package name from those files goes into a query, and neither does the name of a private package.
