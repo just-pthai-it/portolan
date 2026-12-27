@@ -21,7 +21,7 @@ argument-hint: "[fix list path | pull request number]"
    3. Make the smallest change that removes that cause, inside the scope. A new or regression test you add must be seen failing before the fix because of the bug itself (a load error, or a run in which no test executed, does not count); if you could not see that, write "fails-before-fix: unverified" on the item's line. Never stash or reset to prove it.
    4. Re-run the item's check as a self-check, and record the command and its result.
 3. Change a test only when the item says the test itself is wrong.
-4. If an item needs a change outside the scope, or would change an approved input, do not make it: report the item as not fixed, with the reason. The same applies when the only fix you find is a workaround (a retry, a longer timeout, a skip, a suppression, a catch-all handler, a flag or a manual step): report it as not fixed, "workaround only", with what it would leave unsolved.
+4. If an item needs a change outside the scope, or would change an approved input, do not make it: report the item as not fixed, with the reason. The same applies when the only fix you find is a workaround the owner has not chosen for that item (a retry, a longer timeout, a skip, a suppression, a catch-all handler, a flag or a manual step): report it as not fixed, "workaround only", with what it would leave unsolved.
 5. If you believe an item is wrong, do not change code for it: report it as disputed, with your evidence. Never skip an item silently.
 6. Touch nothing that is not on the list. Never stage, stash, commit or push.
 
