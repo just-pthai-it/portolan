@@ -26,7 +26,7 @@ Tell the owner how many of each you skipped. When `state` is not `OPEN`, say so 
 
 An answer goes into the comment's own review thread. A plain comment or a review summary has none: answer it with a new comment that links to it.
 
-1. Write each answer to its own file outside the repository. It says that something is fixed only when the fixing commit is in the pull request's head. For a claim about a security weakness that stays unfixed, draft none; the owner can write one.
+1. Write each answer to its own file outside the repository. It says that something is fixed only when the fixing commit is in the pull request's head. For a true claim about a security weakness that stays unfixed, draft none; the owner can write one.
 2. When the read shows a review of yours in state `PENDING`, GitHub refuses answers in threads: say so before the card, and leave it to the owner to submit or discard that review. Then show one card with G, the pull request, the login that posts, and for each answer the comment it goes to (author, link) and its whole text. Its yes covers exactly these texts.
 3. After the yes, read again: GitHub also accepts an answer in a resolved thread, so only this check stops it. A target must still be there and not resolved, with no new comment in its thread and, for a plain answer, no comment of yours that already links to it; otherwise do not post that one, and say so. Then, gated and one at a time:
    - in a thread, with the `fullDatabaseId` of its first comment as `<id>`: `gh api --hostname <host> --method POST "repos/<owner>/<repo>/pulls/<number>/comments/<id>/replies" -F "body=@<file>"`

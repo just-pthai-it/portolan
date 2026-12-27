@@ -117,6 +117,13 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Replies.** Claude answers in the comment's own thread, only after you agreed to the exact text. It never resolves a thread or requests a review unless you ask for that.
 - **Requires** `gh`, signed in, and a clean checkout of the pull request's branch at its latest commit.
 
+### Changed (git and small direct work; #21)
+
+- **Work on `main`.** When you want a pull request for work that sits on `main`, Claude suggests a branch name and, on your yes, moves the work there. Your `main` is not touched.
+- **Separate commits.** When the files you name hold unrelated work, Claude suggests one commit for each. You decide.
+- **Security.** A weakness that is not fixed is never described in commit messages, pull requests or comments. Claude tells you in the session and offers to save it as a local security note.
+- **Small direct work.** Claude looks for code to reuse, takes the simpler way, corrects docs that the change makes wrong, asks before it adds a lasting structure you did not ask for, and runs a check only when it knows which database, URL or service the check touches.
+
 ### Fixed (checks before a commit or push; #18)
 
 - **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.

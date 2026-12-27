@@ -8,7 +8,7 @@ argument-hint: "[what to save | list | done <item>]"
 
 Purpose: the owner puts something aside and finds it again later.
 
-Act only on the owner's clear request; never save something on your own.
+Act only on the owner's clear request, or their yes to your offer; never save something on your own.
 
 ## Files
 
