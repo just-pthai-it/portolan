@@ -66,6 +66,7 @@ test("lead core carries the shared principles and the owner-question behavior", 
     "explain the mechanism in plain text with a concrete example",
     "A dismissed dialog is never approval",
     "one bounded structural option",
+    "is never described in text for others",
   ]) {
     assert.ok(text.includes(phrase), `lead core lacks: ${phrase}`);
   }

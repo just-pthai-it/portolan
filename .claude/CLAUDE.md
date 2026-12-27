@@ -27,6 +27,7 @@ Applies to cores, skills, agents and references.
 - No pointer chains. A short inline copy beats a read that needs several hops.
 - Keep short safety copies where a context lacks the cores: forked scout and research, and agent bodies.
 - No per-language or per-framework detail, no long examples.
+- When a change removes or rewords a rule, its review says for each such sentence where the behavior now lives, or why it can go.
 
 ## Clean-room
 

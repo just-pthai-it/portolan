@@ -12,14 +12,16 @@ How to write code and its tests. "Code" and "Tests" are for every reader. "If yo
 
 The request is `$ARGUMENTS`, or what the owner just asked. Do it yourself, where that code is.
 
-- Do only what was asked. When it needs a change the owner did not ask for to agreed behavior, an interface, stored data, access rights or dependencies, stop and ask.
+- Do only what was asked. When it needs, or you would add, a change the owner did not ask for to agreed behavior, an interface, stored data, access rights or dependencies, or a lasting structure that no plan chose (such as a plugin system for one export), stop and ask.
 - When the work turns out large, say so and suggest `/portolan:plan <topic>`. For an approved plan, suggest `/portolan:cook <task>`.
 - Run `debug` first for a bug whose cause you do not know.
-- Run the checks that cover the change. Say what you checked, with the result, and what you did not.
+- Run the checks that cover the change, each only when you know which database, URL or service it touches: local and disposable ones are fine (data is destroyed only in disposable ones), any other needs the owner's yes. Say what you checked, with the result, and what you did not.
 
 ## Code
 
 - Follow the repository's coding standards and, where they are silent, the conventions of the surrounding code and language, including file naming. Within the agreed scope and structure, prefer a suitable existing file and organize code into modules by responsibility, not by line count.
+- Look for existing code to reuse. Of the ways that meet the requirement, take the simplest, and add no option nobody asked for. Never drop error handling, input checks or security for it, and keep a structure the owner or the plan chose.
+- Correct docs in your scope that the change makes wrong; name others in the report.
 - Never present a stub or a fake as done. Label an agreed mock as one in the report.
 
 ## Tests
