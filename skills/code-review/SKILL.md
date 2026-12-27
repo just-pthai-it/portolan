@@ -38,7 +38,7 @@ If your brief says "Plan audit", follow "Plan audit" below instead of steps 1, 2
 
 ## Plan audit
 
-An optional, read-only check of a plan before the owner approves it; it is not the review gate. There is no candidate: read the plan, its phase files and the inputs your brief lists, each from its own path, never from a summary or copy in the brief. The lead lists only regular files, and you cannot check for a symlink yourself; if you still learn that a path is a symlink or lies under one, do not open it (step 3): it counts as not read. A read that is refused, prompts and is declined, or fails, or a path not read, makes the audit NOT RUN: stop and report it. Report what the plan misses (a requirement or acceptance criterion with no phase or no required check), what contradicts an input or another part of the plan, which required checks cannot verify their criterion, and which phases, owned files or parallel groups break the plan template's rules (a phase must stand alone). Quote the plan and input lines for each. You recommend; you approve nothing and change nothing.
+An optional, read-only check of a plan before the owner approves it; it is not the review gate. There is no candidate: read the plan, its phase files and the inputs your brief lists, each from its own path, never from a summary or copy in the brief. The lead lists only regular files, and you cannot check for a symlink yourself; if you still learn that a path is a symlink or lies under one, do not open it (step 3): it counts as not read. A read that is refused, prompts and is declined, or fails, or a path not read, makes the audit NOT RUN: stop and report it. Work through the "Checklist" of the [plan template](${CLAUDE_PLUGIN_ROOT}/skills/plan/references/plan-template.md). To see whether files and functions exist, search with Glob and Grep from the repository root, outside `plans/` and `.portolan/`, without opening them. Report only what would make the build do harm, go wrong, stop, pass unchecked, or build what nobody asked for. You recommend; you approve nothing and change nothing.
 
 ## Report
 
@@ -86,7 +86,7 @@ Not read: <refused or failed reads, which make the audit NOT RUN, or "none">
 Findings:
 | ID | Kind | Where | Finding | Evidence | Recommendation |
 |---|---|---|---|---|---|
-| A<n> | coverage/contradiction/verifiability/ownership | <file and section> | <what is wrong> | <quoted plan and input lines> | <smallest change, for the owner to decide> |
+| A<n> | coverage/contradiction/verifiability/ownership/harm/other | <file and section> | <what is wrong; for harm, how it would happen> | <quoted plan and input lines, or the search> | <smallest change, for the owner to decide> |
 Confirmations (no defect; not findings): <one line each, or "none">
-Result: <n> findings; the owner decides on each recommendation
+Result: <n> findings; the owner decides on each recommendation | NOT RUN: <what could not be read>
 ```

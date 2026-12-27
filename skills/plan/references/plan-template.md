@@ -2,13 +2,26 @@
 
 A plan is two kinds of file in the task folder `plans/<task>/` (`<task>` is `YYMMDD-HHMM-<slug>`): `plan.md`, from the first block below, and one `phases/NN-<slug>.md` per phase, from the second (`NN` is the phase number with two digits, `01`, `02`). Fill in every section. A section that does not apply says "none" and why. Write file paths in backticks, not as links, except the links between the plan, its phase files and the decisions file. No placeholder may remain in a finished plan.
 
-The Inputs table lists each input or approval with its source; it never holds a hash of the plan itself (cook pins every input's hash when it runs). A missing input the plan can name is a "pending gap" row there, naming who can supply it and the phases that wait; it is not an open question.
+The Inputs table lists each input or approval with its source. A missing input the plan can name is a "pending gap" row there, naming who can supply it and the phases that wait; it is not an open question.
 
 **Status.** `status` in the frontmatter is one of `draft`, `approved`, `blocked`, `completed` or `cancelled`. The planner writes `draft`, and any later change to `plan.md` or a phase file sets it back to `draft`. After that only the lead changes it: `approved` once the owner approved this content and the approval is an entry in `decisions.md`; `blocked` when a missing input or an owner decision holds up the whole plan; `completed` or `cancelled` only on the owner's word. Cook never changes it. Nothing in the task folder that cook pinned (the plan, the phase files, `decisions.md`) is edited while a cook run is active, the status included: cook re-checks every pinned hash until the run ends. A plan that must change in the middle of a run stops it; once the owner approves the change, cook goes on from its last commit ("Continue a run" in cook). The status is advisory, never an approval: cook builds only the input set the owner confirms when it pins the inputs.
 
-**Phases stand alone.** Cook commits each phase before it builds the next, and a run may stop after any of them. So after each phase the code still builds and that phase's required checks pass, apart from problems already on the base, with nothing from a later phase; a phase that cannot do that is merged with another or moved. A parallel group counts as one phase here.
+**Phases stand alone.** Cook commits each phase before it builds the next, and a run may stop after any of them. So after each phase the code still builds and that phase's required checks pass, apart from problems already on the base, with nothing from a later phase; a phase that cannot do that is merged with another or moved. Cook runs every phase's checks again after the last phase: name checks that later phases leave valid, or merge the phases, and list under "Required checks for the whole change" only additional ones. A parallel group counts as one phase here.
 
 **Owned files and parallel groups.** A phase's owned files are every repository path it creates, changes or deletes, tests and docs included; a path ending in `/` covers everything under it. A phase changes nothing it does not own. Phases that share a parallel group letter may be built at the same time by separate builders, only when none depends on another (directly or through another phase), every phase they depend on comes earlier in the table, their owned files are disjoint (no path equal to or under another's, compared without regard to letter case) and their declared generated outputs are disjoint too. When in doubt, use "none": phases are then built one at a time in table order.
+
+**Checklist.** For the planner, the lead and the auditor.
+
+- Each requirement and acceptance criterion has a phase and a required check that can show it, with the expected result taken from the criterion, never from what the code does now; or it is listed as unverified.
+- Nothing contradicts an input, a decision or another part of the plan.
+- Steps say what changes and, for a case they handle, the case and the expected result.
+- Names that several phases share (functions, types, endpoints) are stated, and the same everywhere.
+- No feature or behavior that no requirement or decision asks for. A structure the owner chose is not extra.
+- An assumption that needs approval is an open question; "Assumptions" holds only reversible ones.
+- A breaking API change names who is affected.
+- Files and functions the plan says already exist do exist.
+- Phases, owned files and parallel groups follow the rules above.
+- Nothing goes badly wrong when the plan is followed exactly. Serious risks only, such as exposed data, lost data, no way back, real cost or an outward action, with how each would happen.
 
 ```markdown
 ---
@@ -33,7 +46,6 @@ Base for the build: <branch or commit the plan was written against>
 | Acceptance criteria | <path or "this plan"> | <approver> | <date> | <phases> |
 | API contract (backend work) | <path, or "not needed"> | <approver> | <date> | <endpoints> |
 | Design or wireframe (UI work) | <path or link, or "not needed"> | <approver> | <date> | <screens> |
-| Plan approval | decisions.md entry <n> | <approver> | <date> | <phases approved> |
 | <missing input> | pending gap: <who can supply it> | none | none | phases that wait: <ids> |
 
 ## Scope
@@ -43,8 +55,6 @@ Base for the build: <branch or commit the plan was written against>
 ## Acceptance criteria
 - AC1: <observable behavior, testable>
 - AC2: ...
-
-Each criterion is covered by a required check whose expected result comes from the criterion, or is listed under "Unverified criteria".
 
 ## Phases
 | Phase | File | Owned files | Depends on | Parallel group |
@@ -68,13 +78,10 @@ Each criterion is covered by a required check whose expected result comes from t
 - <risk>: <mitigation>
 
 ## Assumptions
-- <assumption>: reversible | needs owner approval
+- <reversible assumption>
 
 ## Open questions
 1. <question in the owner-question format>
-
-## Decisions
-Task decisions, including answers to the open questions, are entries in [decisions.md](decisions.md).
 ```
 
 ```markdown
