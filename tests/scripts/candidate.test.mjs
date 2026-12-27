@@ -1046,6 +1046,90 @@ test("a review whose evidence lies in the reviewed checkout leaves plans/ and co
   assert.equal(check.code, 0, check.stderr || JSON.stringify(check.json));
 });
 
+// build --secrets stop: a review outside cook. The names come from the same temporary index that the
+// candidate is built from, so what git's own commands on the real index hide is seen here too.
+function buildNoSecrets(t, r, allow = []) {
+  const outRoot = tempDir(t, "portolan-out-");
+  const head = sh(r.dir, ["rev-parse", "HEAD"]).trim();
+  const res = cli(["build", "--worktree", r.dir, "--base", r.base, "--head", head, "--out", join(outRoot, "c1"), "--secrets", "stop", "--", ...allow]);
+  return { ...res, outRoot, files: res.code === 0 ? readFileSync(join(outRoot, "c1", "files.txt"), "utf8") : null };
+}
+
+function stopsOn(t, r, names, allow = []) {
+  const res = buildNoSecrets(t, r, allow);
+  assert.equal(res.code, 3, res.stderr);
+  assert.deepEqual(res.json, { ok: false, problems: [`names that look secret: ${names.map((n) => JSON.stringify(n)).join(", ")}`] });
+  assert.deepEqual(readdirSync(res.outRoot), [], "nothing is written");
+}
+
+test("build --secrets stop: names new files, in a subfolder and in any letter case, and stores nothing", (t) => {
+  const r = repo(t);
+  write(r.dir, ".env.local", "FAKE=untracked\n");
+  write(r.dir, "conf/Prod.PEM", "fake\n");
+  write(r.dir, "staged.key", "fake\n");
+  sh(r.dir, ["add", "staged.key"]);
+  stopsOn(t, r, [".env.local", "conf/Prod.PEM", "staged.key"]);
+  const blob = sh(r.dir, ["hash-object", ".env.local"]).trim();
+  assert.notEqual(spawnSync("git", ["cat-file", "-e", blob], { cwd: r.dir }).status, 0, "no object holds the content");
+});
+
+test("build --secrets stop: names a changed, a deleted and a renamed file, and one committed on the branch", (t) => {
+  const r = repo(t, { ".env": "FAKE=1\n", "id_rsa": "fake\n", ".npmrc": "fake\n", "old.key": "same\n" });
+  write(r.dir, "new.pem", "fake\n");
+  sh(r.dir, ["add", "new.pem"]);
+  sh(r.dir, ["commit", "-q", "-m", "on the branch"]);
+  write(r.dir, ".env", "FAKE=2\n");
+  unlinkSync(join(r.dir, "id_rsa"));
+  sh(r.dir, ["mv", ".npmrc", "settings.txt"]);
+  stopsOn(t, r, [".env", ".npmrc", "id_rsa", "new.pem"]);
+});
+
+test("build --secrets stop: sees a local change that git was told to hide", (t) => {
+  for (const flag of ["--skip-worktree", "--assume-unchanged"]) {
+    const r = repo(t, { ".env": "FAKE=1\n" });
+    sh(r.dir, ["update-index", flag, ".env"]);
+    write(r.dir, ".env", "FAKE=2\n");
+    assert.equal(sh(r.dir, ["status", "--porcelain"]), "", flag);
+    stopsOn(t, r, [".env"]);
+  }
+});
+
+test("build --secrets stop: templates, unchanged files, ignored files and plans/ do not stop it", (t) => {
+  const r = repo(t, { ".env": "FAKE=1\n", ".gitignore": "local.key\nstaged.key\n" });
+  write(r.dir, ".env.example", "FAKE=\n");
+  write(r.dir, "local.key", "fake\n");
+  write(r.dir, "staged.key", "fake\n");
+  sh(r.dir, ["add", "-f", "staged.key"]);
+  assert.equal(buildNoSecrets(t, r).files, "added\t100644\t.env.example\n");
+  write(r.dir, "plans/x/.env", "FAKE=1\n");
+  const inside = join(r.dir, "plans", "c1");
+  const res = cli(["build", "--worktree", r.dir, "--base", r.base, "--out", inside, "--secrets", "stop"]);
+  assert.equal(res.code, 0, res.stderr);
+});
+
+test("build --secrets stop: takes in only the files that are allowed by their exact path", (t) => {
+  const r = repo(t);
+  write(r.dir, "a b/.env", "FAKE=1\n");
+  write(r.dir, ".env", "FAKE=1\n");
+  stopsOn(t, r, ["a b/.env"], [".env"]);
+  assert.equal(buildNoSecrets(t, r, [".env", "a b/.env"]).files, "added\t100644\t.env\nadded\t100644\ta b/.env\n");
+});
+
+test("build: without --secrets, as in cook, names do not matter; another value is NOT RUN", (t) => {
+  const r = repo(t);
+  write(r.dir, ".env", "FAKE=1\n");
+  assert.deepEqual(paths(build(t, r).cand), ["added:.env"]);
+  const res = cli(["build", "--worktree", r.dir, "--base", r.base, "--out", join(tempDir(t, "portolan-out-"), "c1"), "--secrets", "yes"]);
+  assert.equal(res.code, 2);
+  assert.match(res.stderr, /--secrets takes only "stop"/);
+  // A misspelt option must not leave the check out unseen.
+  const out = join(tempDir(t, "portolan-out-"), "c1");
+  const typo = cli(["build", "--worktree", r.dir, "--base", r.base, "--out", out, "--secret", "stop"]);
+  assert.equal(typo.code, 2);
+  assert.match(typo.stderr, /unknown option "--secret"/);
+  assert.ok(!existsSync(out));
+});
+
 test("the helper runs when it is reached through a symlink or a junction", (t) => {
   const r = repo(t);
   const base = tempDir(t, "portolan-link-");

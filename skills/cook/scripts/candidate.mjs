@@ -3,7 +3,8 @@
 // Dependency-free helper for the cook skill (decision D13). It checks that the paths Portolan writes
 // lie in the repository with no symlink on the way, whether or not git ignores or tracks them, pins
 // approved inputs, creates the run directory exclusively, builds and checks the
-// reviewed candidate, computes a tripwire token of the main checkout, and, for cook's
+// reviewed candidate (for a review outside cook, `build --secrets stop` first stops on file names that
+// look secret), computes a tripwire token of the main checkout, and, for cook's
 // commits and the git skill (decision D14), checks the real index and a new commit against a reviewed candidate
 // (`staged-check`). It never stages, commits or changes a branch. `worktree-remove` deletes one of
 // cook's worktrees without following links, `remote-url` shows the URLs of a remote to the git
@@ -664,10 +665,18 @@ function indexAudit(worktree, headSha) {
 }
 
 // Records the final view of the worktree as a tree, with approved input paths reset to the base and,
-// with `noOwn`, everything under plans/ and .portolan/ too.
-function writeCandidateTree(worktree, baseSha, exclusions, noOwn, index) {
+// with `noOwn`, everything under plans/ and .portolan/ too. `secrets`, when given, is
+// { isSecret, allow }: a changed path whose name looks secret and is not allowed stops the build before
+// `git add` stores any content. The temporary index lists the same paths that `git add` takes in: it holds the
+// base without the real index's flags (skip-worktree, assume-unchanged) and without what is only staged.
+function writeCandidateTree(worktree, baseSha, exclusions, noOwn, index, secrets = null) {
   const opts = { index };
   git(worktree, ["read-tree", baseSha], [0], opts);
+  if (secrets) {
+    const names = splitNul(git(worktree, ["ls-files", "-z", "--modified", "--others", "--exclude-standard"], [0], opts).stdout).map((b) => b.toString("utf8"));
+    const found = names.filter((p) => secrets.isSecret(p) && !secrets.allow.includes(p) && !(noOwn && /^(?:plans|\.portolan)\//.test(p)));
+    if (found.length) throw new CandidateError(`names that look secret: ${found.sort(byBytes).map(show).join(", ")}`, 3);
+  }
   git(worktree, ["add", "-A"], [0], opts);
   if (noOwn) git(worktree, ["reset", "-q", baseSha, "--", "plans", ".portolan"], [0], opts);
   let excluded = [];
@@ -725,7 +734,7 @@ function ignoredList(worktree) {
 // itself (a review outside cook), plans/ and .portolan/ are left out: the review's own run data
 // and reports would otherwise be part of what it reviews and change with every save, and a cook
 // worktree would be an unsupported embedded repository.
-function collectCandidate(worktree, base, exclusions, evidence = null, head = null) {
+function collectCandidate(worktree, base, exclusions, evidence = null, head = null, secrets = null) {
   requireRoot(worktree);
   const baseSha = resolveCommit(worktree, base);
   if (!baseSha) throw new CandidateError("the base does not resolve to a commit");
@@ -734,7 +743,7 @@ function collectCandidate(worktree, base, exclusions, evidence = null, head = nu
   const tmp = mkdtempSync(join(tmpdir(), "portolan-index-"));
   let view;
   try {
-    view = writeCandidateTree(worktree, baseSha, exclusions, noOwn, join(tmp, "index"));
+    view = writeCandidateTree(worktree, baseSha, exclusions, noOwn, join(tmp, "index"), secrets);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
@@ -748,10 +757,10 @@ const evidenceIdOf = (base, tree, inputSet, patch, files) => sha256(Buffer.from(
 // Writes candidate.json (informational), files.txt and candidate.patch, all read-only, into a fresh
 // directory, and prints the expected identity C for the lead to keep. `head` is where HEAD must be
 // when it is not the base: the whole change of a run whose earlier phases are committed.
-export function buildCandidate(worktree, base, manifestPath, expectSet, outDir, head = null) {
+export function buildCandidate(worktree, base, manifestPath, expectSet, outDir, head = null, secrets = null) {
   const manifest = manifestPath ? loadManifest(manifestPath, expectSet) : null;
   return atomicDir(outDir, (tmp) => {
-    const cand = collectCandidate(worktree, base, manifest ? manifest.inputs.map((i) => i.path) : [], outDir, head);
+    const cand = collectCandidate(worktree, base, manifest ? manifest.inputs.map((i) => i.path) : [], outDir, head, secrets);
     const { filesTxt, patch } = renderEvidence(worktree, cand.base, cand.tree, cand.files);
     const inputSet = manifest ? manifest.setId : null;
     const C = { base: cand.base, tree: cand.tree, evidence: null, patch: sha256(patch), files: sha256(filesTxt) };
@@ -1249,7 +1258,7 @@ function parseArgs(argv) {
   return { cmd, opts, paths };
 }
 
-export function run(argv) {
+export async function run(argv) {
   const { cmd, opts, paths } = parseArgs(argv);
   const need = (k) => {
     if (opts[k] === undefined) throw new CandidateError(`missing --${k}`);
@@ -1278,8 +1287,18 @@ export function run(argv) {
       const r = verifyInputs(need("manifest"), need("expect-set"), need("repo"), need("worktree"), opts.head ?? null);
       return { result: r, code: r.ok ? 0 : 3 };
     }
-    case "build":
-      return { result: buildCandidate(need("worktree"), need("base"), opts.manifest, opts["expect-set"], need("out"), opts.head ?? null), code: 0 };
+    case "build": {
+      const unknown = Object.keys(opts).find((name) => !["worktree", "base", "manifest", "expect-set", "out", "head", "secrets"].includes(name));
+      if (unknown !== undefined) throw new CandidateError(`unknown option ${show(`--${unknown}`)}`);
+      let secrets = null;
+      if (opts.secrets !== undefined) {
+        if (opts.secrets !== "stop") throw new CandidateError('--secrets takes only "stop"');
+        // Loaded only here, so that every other command works without the rest of the plugin.
+        const { isProtectedPath } = await import("../../../hooks/lib/secret-paths.mjs");
+        secrets = { isSecret: (p) => isProtectedPath(p), allow: paths };
+      }
+      return { result: buildCandidate(need("worktree"), need("base"), opts.manifest, opts["expect-set"], need("out"), opts.head ?? null, secrets), code: 0 };
+    }
     case "check": {
       const C = { base: need("base"), tree: need("tree"), evidence: need("evidence"), patch: need("patch-sha256"), files: need("files-sha256") };
       const r = checkCandidate(need("worktree"), opts.manifest, opts["expect-set"], need("dir"), C, opts.head ?? null);
@@ -1320,9 +1339,9 @@ export function run(argv) {
   }
 }
 
-function main() {
+async function main() {
   try {
-    const { result, code } = run(process.argv.slice(2));
+    const { result, code } = await run(process.argv.slice(2));
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     process.exitCode = code;
   } catch (e) {
