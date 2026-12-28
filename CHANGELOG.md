@@ -213,6 +213,12 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Looked at.** The new agent `portolan:designer` checks its own pages in your installed browser, with an empty profile, before you see them. Without a browser, Claude says that nobody has looked.
 - **Optional.** You can still plan and build without a design.
 
+### Changed (plan and build from a drawing; #29)
+
+- **What changes for you.** When you choose "draw first" while planning, Claude goes on with `/portolan:design`. Give `/portolan:plan` the address of an approved drawing, also in another repository: the plan takes over what the build needs and names the version you approved.
+- **Only what you approved.** With your approval Claude notes a fingerprint of the drawing's files, also in a folder without git. It notices a later edit and asks you before planning, and cook builds from a copy of what you approved.
+- **The app's own code.** The builder follows the drawing with your app's components and never pastes the drawing's HTML.
+
 ### Fixed (checks before a commit or push; #18)
 
 - **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.

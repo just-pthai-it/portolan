@@ -6,7 +6,9 @@ The Inputs table lists each input or approval with its source. A missing input t
 
 **UI (a graphical interface, not a command line) without a design.** The design row then says "none" and where the look comes from: the existing app or screen or, for a new app, a few basic colours and one font, which the planner proposes and the owner approves with the plan. Write "none" only when the inputs record the owner's choice, or for a small change to an existing screen when the request names the screen and the controls; a new screen or dialog is never a small change. Otherwise it is an open question: draw first, or build without a design? After "draw first" the design is a pending gap. "not needed" means only that the plan has no UI work. A wireframe that shows no look keeps its path in the row, with the same words on the look after it. Never give the look as a path: cook pins every file the Inputs table names, and no phase could then change it. A phase's steps may name such files.
 
-**A spec or an analyst's documents.** Cook works from the plan only, so write into it what the phases need from them: criteria, rules, limits, failures. The "From" line under "Acceptance criteria" names them, and the acceptance-criteria row says "this plan". A suggestion marked "not confirmed", an open question or a change that the spec's state says is waiting is not a criterion: ask, and tell the owner when the spec is a draft. Never name them in the Inputs table, wherever they are: cook pins every file named there, and stops at a URL or a path outside the repository. An API contract or design file in this repository keeps its own row.
+**UI with a design from the `design` skill.** Its `design.md` stands on the "From" line with its fingerprint, also when it is in this repository, and the design row says `see "From"`, for a wireframe also where the look comes from. A phase that builds a screen names its page, and holds in words the areas, states and values that matter.
+
+**A spec or an analyst's documents.** Cook works from the plan only, so write into it what the phases need from them: criteria, rules, limits, failures. The "From" line under "Acceptance criteria" names them, and the acceptance-criteria row says "this plan". A suggestion marked "not confirmed", an open question or a change that the spec's state says is waiting is not a criterion: ask, and tell the owner when the spec is a draft. Never name them in the Inputs table, wherever they are: cook pins every file named there, and stops at a URL or a path outside the repository. An API contract or another design file in this repository keeps its own row.
 
 **Status.** `status` in the frontmatter is one of `draft`, `approved`, `blocked`, `completed` or `cancelled`. The planner writes `draft`, and any later change to `plan.md` or a phase file sets it back to `draft`. After that only the lead changes it: `approved` once the owner approved this content and the approval is an entry in `decisions.md`; `blocked` when a missing input or an owner decision holds up the whole plan; `completed` or `cancelled` only on the owner's word. Cook never changes it. Nothing in the task folder that cook pinned (the plan, the phase files, `decisions.md`) is edited while a cook run is active, the status included: cook re-checks every pinned hash until the run ends. A plan that must change in the middle of a run stops it; once the owner approves the change, cook goes on from its last commit ("Continue a run" in cook). The status is advisory, never an approval: cook builds only the input set the owner confirms when it pins the inputs.
 
@@ -48,7 +50,7 @@ Base for the build: <full commit id the plan was written against, the "Base" of 
 | <other document, such as a decision record the project keeps> | <path> | <approver, or "not approved"> | <date> | <what it covers> |
 | Acceptance criteria | <path or "this plan"> | <approver> | <date> | <phases> |
 | API contract (backend work) | <path, "this plan" (add a section "API contract" with only what an input states or the owner decided; the rest is an open question; its approver is "approved with the plan"), or "not needed"> | <approver> | <date> | <endpoints> |
-| Design or wireframe (UI work) | <path or link, "none: <where the look comes from, in words>", or "not needed"> | <approver; for "none", who chose it, or "the request" for a small change to an existing screen> | <date> | <screens> |
+| Design or wireframe (UI work) | <path or link, `see "From"`, "none: <where the look comes from, in words>", or "not needed"> | <approver; for "none", who chose it, or "the request" for a small change to an existing screen> | <date> | <screens> |
 | <missing input> | pending gap: <who can supply it> | none | none | phases that wait: <ids> |
 
 ## Scope
@@ -56,7 +58,7 @@ Base for the build: <full commit id the plan was written against, the "Base" of 
 - Out: <what must not change>
 
 ## Acceptance criteria
-From (a reference, not an input of the build): <the spec or documents: the repository's name, never its remote URL, and the path inside it, or a page's URL without any password or token; and the version read: the file's last commit, its version or modified date, or, when the file is new or has uncommitted changes, "uncommitted, read <date>"; or "none">
+From (a reference, not an input of the build): <the spec, design or documents, one line each: the repository's name, never its remote URL, and the path inside it, or a page's URL without any password or token; and the version read: the file's last commit, its version or modified date, or, when the file is new or has uncommitted changes, "uncommitted, read <date>"; or "none">
 - AC1: <observable behavior, testable>
 - AC2: ...
 

@@ -43,3 +43,4 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 - [owner-questions.md](owner-questions.md): the format the lead uses to ask the owner.
 - [qc-rounds.md](qc-rounds.md): the checks after every worker, fix-round counting, worker failures, sorting findings, rechecks, the end-of-run batch and the ledger.
 - [gates.md](gates.md): input and output gates, and the task folder layout.
+- [drawing.md](drawing.md): how planning and cook get and use the approved version of a drawing.
