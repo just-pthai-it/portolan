@@ -26,7 +26,7 @@ If the task above is empty, report "No question given" and stop.
 - When a tool will notify you on completion, wait for it: no sleep loops or repeated status checks.
 - If a file the question depends on cannot be read, say so under unknowns; never fill the gap with a guess.
 - Report facts with file:line. Mark anything you infer as "(inferred)". Do not propose designs or fixes.
-- Stop when the question is answered. Name what you did not explore.
+- Stop when the question is answered. Name what you did not explore and, when you say that something does not exist, the words you searched for and the folders you searched.
 
 ## Report
 
