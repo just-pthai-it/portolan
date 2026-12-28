@@ -9,7 +9,7 @@ argument-hint: "[what to review, or its base]"
 ## Inputs
 
 - The base ref (a full SHA), the changed-file list with new files included, and a diff file of the candidate: the final view of tracked files plus untracked files that git does not ignore.
-- The plan and the acceptance criteria. For backend work, the approved API contract; for UI work, the approved design.
+- The plan and the acceptance criteria. For backend work, the approved API contract; for UI work, the approved design if there is one.
 
 ## If you are the lead
 

@@ -185,6 +185,11 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **Comparisons** come as one table with the same criteria for each option. What was not checked says so, and the choice is yours.
 - **Scout.** When something does not exist, `/portolan:scout` says which words it searched for, and where.
 
+### Changed (UI work without a design; #27)
+
+- **What changes for you.** A new screen no longer needs an approved design. While planning, Claude asks once whether you want to draw first or build without one, and cook does not ask again. A small change for which you name the screen and the controls just follows the existing look.
+- **The look.** Without a design, the plan says where the look comes from: your existing app or, for a new one, a few colours and one font that you approve with the plan.
+
 ### Fixed (checks before a commit or push; #18)
 
 - **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.

@@ -7,10 +7,12 @@ An input gate says what must exist, approved, before work of a given kind starts
 | Work | Needs before building |
 |---|---|
 | Any planned build | An approved plan whose phases each have acceptance criteria and stand alone (the plan template's rule). |
-| UI | Acceptance criteria plus an approved design or wireframe (a file, link or image the owner approved). |
+| UI (a graphical interface) | Acceptance criteria plus an approved design or wireframe (a file, link or image the owner approved), or the owner's choice to build without one (below). |
 | Backend or API | Acceptance criteria plus an approved API contract: endpoints, request and response shapes, error cases and auth (an OpenAPI file, a typed interface, or a contract section in the plan). |
 | Destructive migration (drops, deletes, irreversible transforms, narrowing a type) | Explicit owner approval of that specific migration. |
 | Breaking API change (a client that was correct before stops working, such as after a removed or renamed field, a changed type, status code or error shape, an optional input made required, new required auth, or fewer allowed values) | Explicit owner approval of that specific change. |
+
+**UI without a design.** Ask the owner once, while planning, unless they already said: draw first, or build without a design? With "draw first", the design is a pending gap until they approve one. Do not ask about a small change to an existing screen when the request names the screen and the controls: it follows the existing look. A new screen or dialog is never a small change. The plan records the choice and where the look comes from, so cook does not ask again. What the owner already said about it, in the request too, is saved with their answers for the planner.
 
 An irreversible change also records its recovery path (backup or rollback) in the plan, next to its approval.
 
