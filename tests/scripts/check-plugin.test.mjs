@@ -288,7 +288,7 @@ test("unsupported tools syntax is reported", (t) => {
   assert.ok(hasError(checkPlugin(dir), "agents/code-reviewer.md: unsupported tools: syntax"));
 });
 
-for (const agent of ["builder", "tester", "debugger"]) test(`a ${agent} that can start agents, or that loses another tool, is reported`, (t) => {
+for (const agent of ["builder", "tester", "debugger", "designer"]) test(`a ${agent} that can start agents, or that loses another tool, is reported`, (t) => {
   const set = (lines) => {
     const dir = copyRepo(t);
     const file = join(dir, "agents", `${agent}.md`);

@@ -10,6 +10,7 @@
 // cook's worktrees without following links, `remote-url` shows the URLs of a remote to the git
 // skill without a credential, `branch-state` tells it whether cook has finished with a branch, and
 // `files-in-way` names the local files that a merge, a rebase or a reset could overwrite.
+// `drawing-id` gives the fingerprint of the folder that holds a drawing.
 // Layout, for a task folder
 // `plans/<task>/` named `YYMMDD-HHMM-<slug>`: the worktree is `.portolan/worktrees/<task>/`, the run
 // directory `plans/<task>/runs/<run-id>/` holds the machine data (input manifest and copies,
@@ -1244,6 +1245,48 @@ export function filesInWay(repo, from, to) {
   return { ok: all.length === 0, from: a, to: b, count: all.length, paths: all.slice(0, SHOWN_FILES) };
 }
 
+// Not part of a drawing: git's own folder, and files that a system puts into a folder when somebody
+// only opens it.
+const NOT_DRAWN = new Set([".git", ".ds_store", "thumbs.db", "desktop.ini"]);
+
+// The fingerprint of a drawing's folder: the same for the same files on every machine, in a checkout,
+// a plain folder or an archive taken out of git. It covers the relative path and the content of every
+// file, hidden ones included, but not the folder's own `design.md`, which holds the fingerprint, nor
+// NOT_DRAWN. A subfolder with a `design.md` of its own is another drawing. Dates and modes do not
+// count. A name counts in its composed form, because macOS may split accented letters. In a file
+// without a NUL byte CRLF counts as LF, as git may have converted it. A link is never followed: with
+// one in the folder there is no fingerprint.
+export function drawingId(dir) {
+  const top = resolve(dir);
+  if (!lstatOrNull(top)?.isDirectory()) throw new CandidateError("--dir is no folder, or it is a link");
+  if (!lstatOrNull(join(top, "design.md"))?.isFile()) throw new CandidateError("--dir holds no design.md");
+  const files = [];
+  const read = (fn, path) => {
+    try {
+      return fn(abs(top, path));
+    } catch (e) {
+      throw new CandidateError(`cannot read ${show(path)} (${e.code})`);
+    }
+  };
+  const walk = (names, prefix) => {
+    for (const name of names) {
+      const path = prefix + name;
+      if (path.toLowerCase() === "design.md" || NOT_DRAWN.has(name.toLowerCase())) continue;
+      const st = lstatOrNull(abs(top, path));
+      if (st?.isDirectory()) {
+        if (!lstatOrNull(abs(top, `${path}/design.md`))?.isFile()) walk(read(readdirSync, path), `${path}/`);
+      } else if (st?.isFile()) {
+        const bytes = read(readFileSync, path);
+        const content = bytes.includes(0) ? bytes : Buffer.from(bytes.toString("latin1").replaceAll("\r\n", "\n"), "latin1");
+        files.push(`${path.normalize("NFC")}\0${sha256(content)}\0`);
+      } else throw new CandidateError(`${show(path)} is a link or no regular file`, 3);
+    }
+  };
+  walk(read(readdirSync, ""), "");
+  if (files.length === 0) throw new CandidateError("--dir holds nothing but design.md");
+  return { ok: true, id: `d1-${sha256(Buffer.from(files.sort(byBytes).join(""))).slice(0, 16)}`, files: files.length };
+}
+
 function parseArgs(argv) {
   const [cmd, ...rest] = argv;
   const opts = {};
@@ -1336,6 +1379,12 @@ export async function run(argv) {
     case "files-in-way": {
       const r = filesInWay(need("repo"), need("from"), need("to"));
       return { result: r, code: r.ok ? 0 : 3 };
+    }
+    case "drawing-id": {
+      const unknown = Object.keys(opts).find((name) => name !== "dir");
+      if (unknown !== undefined) throw new CandidateError(`unknown option ${show(`--${unknown}`)}`);
+      if (paths.length > 0) throw new CandidateError(`bad argument ${show(paths[0])}`);
+      return { result: drawingId(need("dir")), code: 0 };
     }
     default:
       throw new CandidateError(`unknown command ${show(cmd ?? "")}`);

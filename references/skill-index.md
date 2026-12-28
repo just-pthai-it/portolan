@@ -21,6 +21,7 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 | `docs` | model or user | lead, or `portolan:builder` in cook | Documentation a change needs, reviewed with the candidate; a check of existing docs on request, reported before anything is edited (lead); `init` creates a starting doc set from what the repository shows (lead, standalone). |
 | `brainstorm` | model or user | lead | What to build and, where a choice matters, how, with the owner, one question per message; ends by suggesting `plan`. |
 | `spec` | model or user | lead | One approved requirements text in `docs/specs/`, from an analyst's documents, the owner's answers or existing code; asks about every gap and contradiction; later calls look for newer originals. |
+| `design` | model or user | lead, then `portolan:designer` | Linked HTML drawings of the screens in `docs/design/`, as a wireframe or with the full look; the owner approves them by screen. |
 | `note` | model or user, only on the owner's request | lead | Save notes, issues and security items as local files under `.portolan/`; list the open ones; mark one done. |
 
 ## Agents
@@ -28,6 +29,7 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 | Agent | Preloads | Tools | Role |
 |---|---|---|---|
 | `portolan:planner` | `portolan:plan` | Read, Grep, Glob, Write, Edit, Bash, Skill | Writes the plan; never commits it. |
+| `portolan:designer` | none | inherited, without Agent | Draws the screens and looks at them in the installed browser; never approves them. |
 | `portolan:builder` | `portolan:build` | inherited, without Agent | Implements the brief's scope in cook's worktree; fixes with `portolan:fix`. |
 | `portolan:tester` | `portolan:test` | inherited, without Agent | Runs checks; never edits tests or source (behavioral rule). |
 | `portolan:code-reviewer` | `portolan:code-review` | Read, Grep, Glob | Independent review, and the optional plan audit; never the author. |
@@ -41,3 +43,4 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 - [owner-questions.md](owner-questions.md): the format the lead uses to ask the owner.
 - [qc-rounds.md](qc-rounds.md): the checks after every worker, fix-round counting, worker failures, sorting findings, rechecks, the end-of-run batch and the ledger.
 - [gates.md](gates.md): input and output gates, and the task folder layout.
+- [drawing.md](drawing.md): how planning and cook get and use the approved version of a drawing.
