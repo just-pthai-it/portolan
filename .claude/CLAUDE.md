@@ -60,7 +60,7 @@ CI runs the tests and the check on ubuntu, windows and macos with Node 20.18.0 a
 
 ## Changelog
 
-The root `CHANGELOG.md` holds `[Unreleased]` and an index of released months. Released versions live in `docs/changelog/YYYY-MM.md`. Entries use `### Added|Changed|Fixed|Removed (<theme>; #PR)`, one per theme, public-safe. Use the expected PR number, and correct it if the PR gets another. Details are in `docs/changelog/README.md`.
+The root `CHANGELOG.md` holds `[Unreleased]` and an index of released months. Released versions live in `docs/changelog/YYYY-MM.md`. Entries: one per pull request, in the format of `docs/changelog/README.md`, public-safe. Use the expected PR number, and correct it if the PR gets another.
 
 ## Smoke
 
