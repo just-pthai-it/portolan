@@ -190,6 +190,11 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **What changes for you.** A new screen no longer needs an approved design. While planning, Claude asks once whether you want to draw first or build without one, and cook does not ask again. A small change for which you name the screen and the controls just follows the existing look.
 - **The look.** Without a design, the plan says where the look comes from: your existing app or, for a new one, a few colours and one font that you approve with the plan.
 
+### Added (UI rules; #27)
+
+- **What changes for you.** When Claude or Portolan's builder writes a graphical interface, it follows one short set of rules: loading, empty and error states, forms, keyboard and screen-reader use, your existing components and colours, no secret in what the browser or the app downloads, and mobile basics. The reviewer checks the change against the same rules.
+- **Not covered.** The reviewer reads code and does not see the screen. Layout, focus order, screen-reader output and any contrast it did not calculate are listed as not reviewed, so look at the result yourself.
+
 ### Fixed (checks before a commit or push; #18)
 
 - **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.

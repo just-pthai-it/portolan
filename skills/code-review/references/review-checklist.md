@@ -10,7 +10,7 @@ Work through every item for the candidate. An item that does not apply needs no 
 
 ## Contracts and gates
 - Backend: endpoints, request and response shapes, error cases and auth match the approved contract exactly.
-- UI: structure and states match the approved design or wireframe.
+- UI: structure and states match the approved design or wireframe; without one, the look is the one the plan names, else the existing app's. Only when the change touches a graphical interface, read [ui.md](../../build/references/ui.md) and judge the change by it. A state that misleads or blocks the user is wrong behavior. The same gap in several places is one finding; taste is none. You see code, not the screen: put layout, focus order, screen-reader output and any contrast you did not calculate from both colour values under "not reviewed".
 - A destructive migration or a breaking API change without explicit owner approval in the inputs is a Critical finding.
 - No invented requirement, endpoint, business rule or permission.
 
