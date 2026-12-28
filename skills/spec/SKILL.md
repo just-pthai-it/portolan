@@ -6,13 +6,13 @@ argument-hint: "[app or feature, documents or their addresses, or what changed]"
 
 # Spec
 
-The lead writes this with the owner, in the repository where the documents are kept. Purpose: one text that says what the product must do, for any repository that builds it. Small work needs none.
+The lead writes this with the owner, in the repository where the documents are kept. Purpose: one text that says what the product must do, for any repository that builds it.
 
 It lives in `docs/specs/`, or where the project already keeps its specs. A small app is one file. A large one has `overview.md` (goal, scope, roles, features, screens, general needs) and one file per feature group (use cases, rules, data). Ask when it is unclear whether a file there is the spec or an original.
 
 ## Sources
 
-- Every requirement names its source: the owner with the date, an original with the place in it, or the code. A point without one is an open question, or your suggestion, marked "(suggested, not confirmed)". Neither is a requirement.
+- Every requirement names its source: the owner with the date, an original with the place in it, or the code. A point without one is an open question, or your suggestion, marked "(suggested, not confirmed)". Neither is a requirement. A whole use case or list that you made up gets one mark at its head, and each line in it that has a source names it. Once confirmed, the mark becomes "(suggested, confirmed <date>)". Never name one source for a whole file. No secret or personal data from an original goes into the spec.
 - Never edit an original or copy it into the repository. `sources.md`, next to the spec, lists each one, without any secret, also not inside a link:
 
 ```markdown
@@ -21,7 +21,7 @@ It lives in `docs/specs/`, or where the project already keeps its specs. A small
 | <name> | <address> | <commit, version or modified date; else "none, read <YYYY-MM-DD>"; or "not read"> |
 ```
 
-- Any format: find a way to read it, converting only in a temporary folder outside the repository, or ask the user for help. They set up access to a private address. Name what you could not read; never guess what it says.
+- Any format: find a way to read it, converting only in a temporary folder outside the repository that you delete after, or ask the user for help. They set up access to a private address. Name what you could not read; never guess what it says.
 - Of a large set, read first what cuts across it (roles, permissions, rules). Then take one feature group at a time, check it against that, and write it down before the next.
 - Code but no documents: draft from what `scout` finds (one scout question per area). When code and spec disagree, ask which is wrong.
 - "Business points" from the `decisions.md` of a build are a source without a row: show each against the spec, and take in what the owner confirms.
@@ -47,15 +47,15 @@ The text holds only the latest version. A requirement changed or added after the
 ## Write and ask
 
 1. An idea without a clear purpose goes to `brainstorm` first; do not ask again what it settled. With a clear one and no documents or code, ask a few root questions: who uses it, what for, what the first version has.
-2. Write the draft. For a large app, get the overview approved first, then go group by group.
-3. Ask about every gap and every contradiction, showing both places, as `${CLAUDE_PLUGIN_ROOT}/references/owner-questions.md` says. Number your suggestions, so that one answer can settle several. A mark goes only when the owner confirms, corrects or drops that point; a point left unanswered becomes an open question.
-4. When no mark is left and no part contradicts another, ask for the approval of that file with a card: its path, features and use cases, each open question and each original not read. The yes covers the requirements in that file, not its open questions, and no design, plan or API contract. Only then set the state to approved.
+2. Write the draft. Where two sources disagree, write it as an open question with both places, never as a requirement. For a large app, get the overview approved first, then go group by group.
+3. Ask about every gap and every contradiction, showing both places, as `${CLAUDE_PLUGIN_ROOT}/references/owner-questions.md` says. Number your suggestions, so that one answer can settle several, and say under each number what it holds, its rules and limits included. A mark changes or goes only when the owner confirms, corrects or drops that point; a point left unanswered becomes an open question.
+4. When nothing is marked "not confirmed" and no part contradicts another, ask for the approval of that file in a dialog: its path, features and use cases, each open question and each original not read. The yes covers the requirements in that file, not its open questions, and no design, plan or API contract. Only then set the state to approved.
 
 ## When something changes
 
 Update an existing spec, never write it anew. First show edits made to it since its approval, as git shows them; when the approved text was never committed, say that this cannot be told. Then look at each address, and next to it, for a newer original. Without a version or date, read it again and compare it with the spec. Asked to check the spec against the originals, compare each one, changed or not, report each difference, and edit only what the owner picks.
 
-Show what changed and what it touches, then update only that. Where it meets a decision of the owner, show both and ask. The file is a draft again, "Latest change" says what waits, and the owner approves only that. After a refusal the text, state and approval date return to what they were, and the kept point names the owner as its source. Once every change is settled, the row in `sources.md` gets the new version.
+Show what changed and what it touches, then update only that. Where it meets a decision of the owner, show both and ask. The file is a draft again, "Latest change" says what waits, and the owner approves only that. A change the owner turns down is taken out again: that point reads as before and names the owner as its source. State and approval date return only when no other change is left in the file. Once every change is settled, the row in `sources.md` gets the new version.
 
 ## End
 

@@ -1,6 +1,6 @@
 ---
 name: build
-description: Write or change code and its tests for a small, clear request. Use it before the first edit when the owner asks in plain words, in any language, such as "add ...", "implement ...", "change ... to ...", "rename ...", "add a test for ..." or "fix ..., it should ...". Not for compiling, building an approved plan (cook), a spec (spec), a vague idea (brainstorm), a list of failures or findings (fix), or a bug whose cause is unknown (debug).
+description: Write or change code and its tests for a small, clear request. Use it before the first edit when the owner asks in plain words, in any language, such as "add ...", "implement ...", "change ... to ...", "rename ...", "add a test for ..." or "fix ..., it should ...". Not for compiling or running a build, an approved plan (cook), a spec (spec), a vague idea (brainstorm), a list of failures or findings (fix), or a bug of unknown cause (debug).
 argument-hint: "[what to build or change]"
 ---
 

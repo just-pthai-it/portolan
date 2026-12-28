@@ -18,5 +18,5 @@ Plan: [plan.md](plan.md)
 | 1 | <YYYY-MM-DD> | <such as "plan approved"> | <such as "build phases 1 to 3 of plan.md as written on this date; no destructive migration"> | <the owner, or a named approver> | <short non-sensitive quote, or "session on <date>"> |
 
 ## Business points
-- B1, <YYYY-MM-DD>, <who decided>: <what was open or different, and where in the spec>. Decided: <the decision>.
+- B1, <YYYY-MM-DD>, <who decided>: <what was open or different, and where in the spec, or in the plan when the spec was not read>. Decided: <the decision>.
 ```

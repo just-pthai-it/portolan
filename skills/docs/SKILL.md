@@ -16,6 +16,7 @@ Purpose: documentation that says what the code really does, in the place the rep
 - Keep secrets, local paths, private names, internal reports and transcripts out of documentation. The same goes for a security weakness that is not fixed: tell the owner instead, and describe it only when they ask for that knowing who can read it. A limitation the project already documents stays.
 - Update what the change makes wrong, not only what it adds; remove text that no longer holds. Find the affected docs by searching for what changed (names, flags, paths, commands); edit those inside your scope, and list other affected docs in your report without editing them.
 - Check that every identifier, path, command and link a doc names exists.
+- A spec (`docs/specs/`, or where the project keeps its specs) says what must be built, not what is: only the `spec` skill changes it. Report a difference; do not edit it.
 
 ## Inside a cook run
 
