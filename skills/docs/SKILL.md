@@ -1,6 +1,6 @@
 ---
 name: docs
-description: Write or update documentation (README, user or API docs, changelog, code comments), check whether existing docs are still right, or with init create a starting doc set. Use when a change alters behavior, setup, configuration or an interface that readers rely on, and before reading the docs when the owner asks in plain words, in any language, such as "is the README still right?", "review the README", "check our docs", "document ..." or "set up project docs". Not for reviewing a change (code-review) or a question about what the code does.
+description: Write or update documentation (README, user or API docs, changelog, code comments), check whether existing docs are still right, or with init create a starting doc set. Use when a change alters behavior, setup, configuration or an interface that readers rely on, and before reading the docs when the owner asks in plain words, in any language, such as "is the README still right?", "review the README", "check our docs", "document ..." or "set up project docs". Not for requirements (spec), reviewing a change (code-review) or a question about what the code does.
 argument-hint: "[init | what changed, or the doc to update or check]"
 ---
 
