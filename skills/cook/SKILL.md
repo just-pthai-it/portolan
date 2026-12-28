@@ -141,7 +141,7 @@ Count rounds, sort findings and brief rechecks as in qc-rounds.md, which also sa
 
 1. **Report.** Read `${CLAUDE_PLUGIN_ROOT}/skills/cook/references/run-reports.md` now, and write the report from it, never from memory. After the final gates, use the "Cook end report" format; when the run ends before them, the "Cook stop report" format, which names the phases already committed. Write it in the same turn as the stop.
 2. **Next.** After a verified last commit, the report's last line says that the owner can ask to push the branch or to open a pull request. Ask nothing; the line is not a yes.
-3. **Decisions.** Only now that the run is over, also after a stop, add to D one entry for each choice to track locally in L, of this run or an earlier one, and each allowed path you hold, that D does not have yet. Cook never changes the plan's `status`.
+3. **Decisions.** Only now that the run is over, also after a stop, add to D, as the [decisions template](${CLAUDE_PLUGIN_ROOT}/skills/plan/references/decisions-template.md) says, what D does not have yet: one entry for each choice to track locally in L, of this run or an earlier one, and for each allowed path you hold; and, when the plan's "From" line names a source, one under "Business points" for each decision in L on a rule, limit or role that the plan did not state or that it departs from. Cook never changes the plan's `status`.
 4. W, BR, RP and RD stay in place; removing them is the git skill's "Cleanup".
 
 ## Continue a run

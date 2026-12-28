@@ -201,6 +201,11 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **When an original changes,** call it again: it shows what is new, updates only that, and you approve only that.
 - **Optional.** You can still plan and build without a spec.
 
+### Changed (plan from a spec; #28)
+
+- **What changes for you.** Give `/portolan:plan` the address of a spec or of an analyst's documents, also in another repository. The plan takes over what the build needs and names the version it read.
+- **Business points.** What these documents leave open you decide in the session, and the work goes on. Such points are collected in an own part of the task's `decisions.md`, in case you want to take them to the analyst.
+
 ### Fixed (checks before a commit or push; #18)
 
 - **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.
