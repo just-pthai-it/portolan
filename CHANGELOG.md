@@ -206,6 +206,13 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **What changes for you.** Give `/portolan:plan` the address of a spec or of an analyst's documents, also in another repository. The plan takes over what the build needs and names the version it read.
 - **Business points.** What these documents leave open you decide in the session, and the work goes on. Such points are collected in an own part of the task's `decisions.md`, in case you want to take them to the analyst.
 
+### Added (the design skill and the designer agent; #29)
+
+- **What changes for you.** `/portolan:design` draws the screens of an app or a feature as linked HTML pages in `docs/design/`, so that you see and approve them before anything is built. Open the start page, say what to change by screen and area, and approve all screens or some.
+- **Two levels.** A grey wireframe settles structure and flow. A full design also has the look and every state; for a new app you first pick one of two or three looks.
+- **Looked at.** The new agent `portolan:designer` checks its own pages in your installed browser, with an empty profile, before you see them. Without a browser, Claude says that nobody has looked.
+- **Optional.** You can still plan and build without a design.
+
 ### Fixed (checks before a commit or push; #18)
 
 - **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.

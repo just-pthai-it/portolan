@@ -66,6 +66,7 @@ const REQUIRED_SKILLS = {
   research: { fields: { context: "fork", agent: "general-purpose" } },
   brainstorm: {},
   spec: {},
+  design: {},
   note: {},
 };
 
@@ -78,6 +79,7 @@ const REQUIRED_AGENTS = {
   tester: { skills: ["test"], disallowedTools: ["Agent"] },
   "code-reviewer": { skills: ["code-review"], tools: ["Read", "Grep", "Glob"] },
   debugger: { skills: ["debug"], disallowedTools: ["Agent"] },
+  designer: { skills: [], disallowedTools: ["Agent"] },
 };
 
 function lstatOrNull(p) {
