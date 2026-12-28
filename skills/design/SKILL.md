@@ -12,6 +12,8 @@ The drawing lives in `docs/design/` of the repository where the owner calls this
 
 ## Before drawing
 
+No new screen is drawn before the owner has seen the list of screens and answered, also in a hurry.
+
 1. Read the spec or the documents where they are, and the design that exists. What a spec marks as not confirmed or open is a question. When the drawing's fingerprint (below) is no longer the one in its `design.md`, somebody edited it: tell the owner, and note in `design.md` first that the screens that may have changed wait for approval, all of them when that is unclear.
 2. Show the list of screens by feature, each with its source and states. Ask only what changes a screen, such as phone or wide, the languages or, for a new look, a dark mode.
 3. Suggest a level with the reason; the owner picks:
@@ -28,7 +30,7 @@ For the rest and for every change, resume the same designer with SendMessage, or
 
 - Give the owner the path of `index.html`, or of `looks.html` for the looks, and say what the designer did not check. Pass changes on in their words, by screen and area.
 - Relay the designer's questions; an open one stays on the start page. When an answer goes beyond the spec, offer to bring it to `spec`.
-- Ask for the approval with a card (`${CLAUDE_PLUGIN_ROOT}/references/owner-questions.md`): the folder, the level, the screens and the open questions. The owner may approve only some screens. The yes approves no spec, plan or API contract.
-- After each report of the designer write the fingerprint into `design.md`, and after the yes the date: the fingerprint is the `id` that `node "${CLAUDE_PLUGIN_ROOT}/skills/cook/scripts/candidate.mjs" drawing-id --dir "<folder>"` prints. The state is approved when no screen waits; otherwise it stays draft, and "Latest change" names those that do. A later change makes only the changed screens wait again.
+- Ask for the approval with a card in a dialog (`${CLAUDE_PLUGIN_ROOT}/references/owner-questions.md`): the folder, the level, the screens and the open questions. The owner may approve only some screens. The yes approves no spec, plan or API contract.
+- After each report of the designer and after each yes write the fingerprint into `design.md`, after the yes with the date: the fingerprint is the `id` that `node "${CLAUDE_PLUGIN_ROOT}/skills/cook/scripts/candidate.mjs" drawing-id --dir "<folder>"` prints. The state is approved when no screen waits; otherwise it stays draft, and "Latest change" names those that still wait, or "none". A later change makes only the changed screens wait again.
 
 Commit nothing; suggest a commit. Then go on with the plan in progress, or suggest `/portolan:plan` with the path of `design.md`.
