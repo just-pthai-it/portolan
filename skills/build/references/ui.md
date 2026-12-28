@@ -4,9 +4,9 @@ For whoever writes or reviews a change to a graphical interface (web, mobile or 
 
 ## Look
 
-- With a design, build what it shows. What it leaves out follows the existing app; where neither that nor the rules below settle it, it is a question for the owner. Never redesign.
+- With a design, build what it shows. What it leaves out follows the existing app. A missing screen, step or field that neither that nor the rules below settle is a question for the owner; settle smaller details plainly and name them in the report. Never redesign.
 - Without one, follow the look the plan names, else the existing app. With neither, keep it plain and say so in the report.
-- Use the components, colours, spacing, fonts and libraries the app already has, and add no second one for the same job.
+- Use the components, colours, spacing, fonts and libraries the app already has, also for a kind of control that is new to it, and add no second one for the same job.
 
 ## States and actions
 

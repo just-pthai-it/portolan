@@ -23,6 +23,7 @@ Gates:
 | review | PASS/FAIL/NOT RUN | <n>/3 | <report path> |
 Result: PASS | PARTIAL | FAIL (by the result rule); when nothing else keeps it from PASS, add ": only problems already on the base remain (<ids>)"
 Outstanding findings: <every row still open in the run's last ledger version, open `security` rows included, whoever raised them, and any security concern no ledger holds, marked "not in a ledger": id, severity, disposition, status, one line, no secret value; Low and Info included; or "none">
+Not reviewed: <what the final review report lists as not reviewed; "none"; or "no final review" when there is none>
 Decide batch: asked before this report (recorded choices reused, not asked again) | not asked: <"no owner could answer" or "the run stopped">, so every item below stays open with the choice "not asked", and nothing was written | none asked: every item has a recorded choice, which applies | none (no decide items); "asked" only when the owner was actually asked in this conversation, never inferred
 | ID | Severity | Why decide | Owner's choice | Outcome |
 |---|---|---|---|---|

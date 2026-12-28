@@ -192,7 +192,7 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 
 ### Added (UI rules; #27)
 
-- **What changes for you.** When Claude or Portolan's builder writes a graphical interface, it follows one short set of rules: loading, empty and error states, forms, keyboard and screen-reader use, your existing components and colours, no secret in what the browser or the app downloads, and mobile basics. The reviewer checks the change against the same rules.
+- **What changes for you.** When a graphical interface is built or changed with `build` or by Portolan's builder, it follows one short set of rules: loading, empty and error states, forms, keyboard and screen-reader use, your existing components and colours, no secret in what the browser or the app downloads, and mobile basics. The reviewer checks the change against the same rules.
 - **Not covered.** The reviewer reads code and does not see the screen. Layout, focus order, screen-reader output and any contrast it did not calculate are listed as not reviewed, so look at the result yourself.
 
 ### Fixed (checks before a commit or push; #18)
