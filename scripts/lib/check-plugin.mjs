@@ -65,6 +65,7 @@ const REQUIRED_SKILLS = {
   docs: {},
   research: { fields: { context: "fork", agent: "general-purpose" } },
   brainstorm: {},
+  spec: {},
   note: {},
 };
 

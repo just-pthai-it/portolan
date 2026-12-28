@@ -195,6 +195,17 @@ All notable changes to Portolan. Entries are grouped by theme, not by commit, an
 - **What changes for you.** When a graphical interface is built or changed with `build` or by Portolan's builder, it follows one short set of rules: loading, empty and error states, forms, keyboard and screen-reader use, your existing components and colours, no secret in what the browser or the app downloads, and mobile basics. The reviewer checks the change against the same rules.
 - **Not covered.** The reviewer reads code and does not see the screen. Layout, focus order, screen-reader output and any contrast it did not calculate are listed as not reviewed, so look at the result yourself.
 
+### Added (the spec skill; #28)
+
+- **What changes for you.** `/portolan:spec` writes one requirements document into `docs/specs/` from an analyst's documents, your answers or existing code. It asks you about every gap and contradiction, and marks what it suggests itself until you confirm it. Your originals are never changed or copied.
+- **When an original changes,** call it again: it shows what is new, updates only that, and you approve only that.
+- **Optional.** You can still plan and build without a spec.
+
+### Changed (plan from a spec; #28)
+
+- **What changes for you.** Give `/portolan:plan` the address of a spec or of an analyst's documents, also in another repository. The plan takes over what the build needs and names the version it read.
+- **Business points.** What these documents leave open you decide in the session, and the work goes on. Such points are collected in an own part of the task's `decisions.md`, in case you want to take them to the analyst.
+
 ### Fixed (checks before a commit or push; #18)
 
 - **What changes for you.** The rule that a failed check must stop a commit or push now says that `set -e` does not do it: the Bash tool ignores it, so the next line would still run.

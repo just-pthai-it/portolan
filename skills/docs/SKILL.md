@@ -1,6 +1,6 @@
 ---
 name: docs
-description: Write or update documentation (README, user or API docs, changelog, code comments), check whether existing docs are still right, or with init create a starting doc set. Use when a change alters behavior, setup, configuration or an interface that readers rely on, and before reading the docs when the owner asks in plain words, in any language, such as "is the README still right?", "review the README", "check our docs", "document ..." or "set up project docs". Not for reviewing a change (code-review) or a question about what the code does.
+description: Write or update documentation (README, user or API docs, changelog, code comments), check whether existing docs are still right, or with init create a starting doc set. Use when a change alters behavior, setup, configuration or an interface that readers rely on, and before reading the docs when the owner asks in plain words, in any language, such as "is the README still right?", "review the README", "check our docs", "document ..." or "set up project docs". Not for requirements (spec), reviewing a change (code-review) or a question about what the code does.
 argument-hint: "[init | what changed, or the doc to update or check]"
 ---
 
@@ -16,6 +16,7 @@ Purpose: documentation that says what the code really does, in the place the rep
 - Keep secrets, local paths, private names, internal reports and transcripts out of documentation. The same goes for a security weakness that is not fixed: tell the owner instead, and describe it only when they ask for that knowing who can read it. A limitation the project already documents stays.
 - Update what the change makes wrong, not only what it adds; remove text that no longer holds. Find the affected docs by searching for what changed (names, flags, paths, commands); edit those inside your scope, and list other affected docs in your report without editing them.
 - Check that every identifier, path, command and link a doc names exists.
+- A spec (`docs/specs/`, or where the project keeps its specs) says what must be built, not what is: only the `spec` skill changes it. Report a difference; do not edit it.
 
 ## Inside a cook run
 

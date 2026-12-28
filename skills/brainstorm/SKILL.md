@@ -21,7 +21,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/owner-questions.md` before the first ques
 
 ## Both parts
 
-Start from what exists: the request, a task folder under `plans/` on this topic with its `decisions.md` (ask when unsure which), documents on this topic that the owner names or the project's conventions point to, such as its decision records, and the code where it matters (the `scout` skill for a quick map, `research` for outside facts). Skip what is already clear. Whatever the topic, cover failure and empty states, and the effect on different roles, existing users and data.
+Start from what exists: the request, a task folder under `plans/` on this topic with its `decisions.md` (ask when unsure which), documents on this topic that the owner names or the project's conventions point to, such as a spec in `docs/specs/` (only what is approved there is settled) or its decision records, and the code where it matters (the `scout` skill for a quick map, `research` for outside facts). Skip what is already clear. Whatever the topic, cover failure and empty states, and the effect on different roles, existing users and data.
 
 ## First, what to build
 
@@ -42,4 +42,4 @@ Only where a choice matters, and never while the scope or the acceptance criteri
 
 First check all decisions together. A contradiction, or a point that reads two ways, is one more question, or an open one when the owner wants to stop. Suggest leaving out what the outcome does not need; the owner decides.
 
-Then summarize the decisions, the open questions and the inputs the build gates still lack: an approved API contract for backend work, an approved design for UI work or the choice to build without one, explicit approval of any destructive migration or breaking API change (`${CLAUDE_PLUGIN_ROOT}/references/gates.md` says what counts). Never assume one. Unless the owner drops the idea or wants it done directly, suggest `/portolan:plan <task folder>`, or `/portolan:plan <topic>` when nothing was recorded. The suggestion is not an approval and starts nothing.
+Then summarize the decisions, the open questions and the inputs the build gates still lack: an approved API contract for backend work, an approved design for UI work or the choice to build without one, explicit approval of any destructive migration or breaking API change (`${CLAUDE_PLUGIN_ROOT}/references/gates.md` says what counts). Never assume one. When it was for a spec, go on with `spec`. Otherwise, unless the owner drops the idea or wants it done directly, suggest `/portolan:plan <task folder>`, or `/portolan:plan <topic>` when nothing was recorded. The suggestion is not an approval and starts nothing.
