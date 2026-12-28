@@ -21,6 +21,7 @@ The request is `$ARGUMENTS`, or what the owner just asked. Do it yourself, where
 
 - Follow the repository's coding standards and, where they are silent, the conventions of the surrounding code and language, including file naming. Within the agreed scope and structure, prefer a suitable existing file and organize code into modules by responsibility, not by line count.
 - Look for existing code to reuse. Of the ways that meet the requirement, take the simplest, and add no option nobody asked for. Never drop error handling, input checks or security for it, and keep a structure the owner or the plan chose.
+- Before changing a graphical interface, read `${CLAUDE_PLUGIN_ROOT}/skills/build/references/ui.md`.
 - Correct docs in your scope that the change makes wrong; name others in the report.
 - Never present a stub or a fake as done. Label an agreed mock as one in the report.
 

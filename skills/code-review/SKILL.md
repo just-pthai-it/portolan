@@ -9,7 +9,7 @@ argument-hint: "[what to review, or its base]"
 ## Inputs
 
 - The base ref (a full SHA), the changed-file list with new files included, and a diff file of the candidate: the final view of tracked files plus untracked files that git does not ignore.
-- The plan and the acceptance criteria. For backend work, the approved API contract; for UI work, the approved design.
+- The plan and the acceptance criteria. For backend work, the approved API contract; for UI work, the approved design if there is one.
 
 ## If you are the lead
 
@@ -31,7 +31,7 @@ argument-hint: "[what to review, or its base]"
 3. Brief the reviewer with `${CLAUDE_PLUGIN_ROOT}/references/brief-template.md`, giving C and the absolute paths of `files.txt` and `candidate.patch`. If the reviewer cannot read those files or the references, the review is NOT RUN; do not hand it the content another way.
 4. If `portolan:code-reviewer` is not available, the review gate is NOT RUN. You may add a self-check, labelled "self-check by the author, not the review gate".
 5. Read the report for security findings first, and report one of any severity to the owner at once, even if the check after the review fails. Nothing is fixed for it until the owner decides.
-6. Outside a cook run, sort the other findings as in "Sorting non-blocking findings" in `${CLAUDE_PLUGIN_ROOT}/references/qc-rounds.md`: `verify` items are verified first, by the same reviewer re-briefed read-only on that item; an item that only running something could settle, or that stays inconclusive, goes to the owner (there is no tester for it). Then give the owner every finding, sorted, with your recommendation, and stop: a review ends with its findings, and fixing (the `fix` skill) starts when the owner says so. An item the owner chooses to track goes into the task's `decisions.md` at once.
+6. Outside a cook run, sort the other findings as in "Sorting non-blocking findings" in `${CLAUDE_PLUGIN_ROOT}/references/qc-rounds.md`: `verify` items are verified first, by the same reviewer re-briefed read-only on that item; an item that only running something could settle, or that stays inconclusive, goes to the owner (there is no tester for it). Then give the owner every finding, sorted, with your recommendation, and what the report lists as not reviewed, and stop: a review ends with its findings, and fixing (the `fix` skill) starts when the owner says so. An item the owner chooses to track goes into the task's `decisions.md` at once.
 
 ## If you are portolan:code-reviewer
 
