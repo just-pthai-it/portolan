@@ -6,8 +6,9 @@
 
 ## Entry format
 
-- One `###` entry per theme, not per commit: `### <Added|Changed|Fixed|Removed> (<theme>; #<PR or issue>)`.
-- Bullets open with a short bold label, such as **What changes for you.**, **Update.**, **Config.**, **Checks.** or **BREAKING:**, and say what changes for the person using Portolan and what, if anything, they must do.
+- One `###` entry per pull request, named by what changed: `### <What changed> (#<PR or issue>)`.
+- Each bullet starts with `Added:`, `Changed:`, `Fixed:` or `Removed:`, and says what changes for the person using Portolan and what, if anything, they must do. A `BREAKING:` bullet comes first.
+- Group the bullets under a bold area line, such as **Git**, only when the pull request touches several areas.
 - Keep entries short and public-safe: no local paths, private names or secrets.
 
 ## Released months
