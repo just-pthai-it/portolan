@@ -4,11 +4,11 @@ Portolan is a plugin for Claude Code that makes it work like a careful team: pla
 
 You pick the path. For a bigger change, you approve a plan and Portolan builds it step by step, with tests and an independent review. For a small one, just ask Claude directly: the separate test and review steps are then not required, and Claude says what it checked and what it did not.
 
-**Status:** v0.1, not released yet.
+**Status:** v0.1.0, the first release. See the [changelog](CHANGELOG.md).
 
 ## Before you install
 
-- **Claude Code 2.1.295 or later.** With an older version, a privacy-block that cannot run, crashes or times out lets the read go ahead instead of blocking it. Validated with 2.1.353 on Windows, which is not a compatibility promise; on macOS and Linux only the automated tests run.
+- **Claude Code 2.1.295 or later.** With an older version, a privacy-block that cannot run, crashes or times out lets the read go ahead instead of blocking it. Validated with 2.1.358 on Windows, which is not a compatibility promise; on macOS and Linux only the automated tests run.
 - **Node.js 20.18.0 or later on your PATH.** On Windows this must be a real `node.exe`, not a `.cmd` shim. Node 20 is past its end of life, so use a maintained LTS release if you can (tested with 20.18.0 and 24).
 - **Without Node, Claude Code blocks every `Read` and `Grep` call while the plugin is enabled, even if you never turned privacy-block on.** That hook needs Node to find out whether it is on, and it is set to block when it cannot run. The other hooks are simply skipped, so Portolan's rules are missing too. Install Node, or disable the plugin.
 - **Use it on projects you trust.** A project's own settings can change how hooks run ([details](docs/hooks.md#trust-assumption)).
