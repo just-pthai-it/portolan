@@ -1,6 +1,6 @@
 ---
 name: test
-description: Run the required checks for a change and report PASS, FAIL or NOT RUN per check, with the command output as evidence. Never edits tests or source. Used by portolan:tester, and by the lead to verify a change.
+description: Run the required checks of a change and report PASS, FAIL or NOT RUN with evidence. Use it when a change needs a verdict, in any language, such as "verify this change" or "does it pass all its checks?". Not for running one test command, writing tests (build) or finding why one fails (debug).
 argument-hint: "[scope or plan path]"
 ---
 
