@@ -1,6 +1,6 @@
 ---
 name: git
-description: Commit, push, open or merge a pull request, reply to its comments, update a branch from main, tag, release, or clean up a branch or worktree, each step only on the owner's explicit yes. Use before any git commit, push, pull request (also when only its text is asked for), reply on a pull request, merge, rebase, tag, release or branch or worktree cleanup, including plain-words asks such as "commit this", "push this branch" or "open a PR", for committing work outside a cook run, publishing a branch, opening or merging a pull request, tagging a release, removing a cook worktree and branch.
+description: Commit, push, open or merge a pull request, reply to its comments, update or rebase a branch from main, tag, release, or clean up a branch or worktree, each step only on the owner's explicit yes. Use it before any of these, in any language, such as "commit this", "push this branch" or "open a PR", also when only the text of a pull request is asked for.
 argument-hint: "[commit | push | pr | reply | update | merge | cleanup | release] [task or details]"
 ---
 

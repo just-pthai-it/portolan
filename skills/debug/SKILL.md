@@ -1,6 +1,6 @@
 ---
 name: debug
-description: Find the root cause of a bug or failing check from evidence before changing code. Inline for small bugs; for larger ones the lead dispatches portolan:debugger.
+description: Find the root cause of a bug or failing check from evidence. Use it first, before running or changing anything, when something fails and the cause is unknown, in any language, such as "why does this fail?", "it crashes when ..." or "this worked yesterday". Not for a known cause (build) or a list of findings (fix).
 argument-hint: "[symptom or failing command]"
 ---
 
