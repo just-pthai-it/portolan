@@ -11,6 +11,8 @@ What each hook does, what a project you open can change, and what privacy-block 
 | privacy-block | off | Asks before `Read`, or a `Grep` aimed at one file, touches a secret file, and before a `Grep` whose glob names a secret file (such as `**/.env`). Secret files include `.env` and `.env.local`, SSH private keys (`id_rsa`, `id_ed25519` and suffixed names such as `id_rsa_work`), `*.pem`/`*.key`/`*.p12`/`*.pfx`, `.netrc`, `.npmrc`, `.pypirc`, `.git-credentials`, `.pgpass`, `credentials.json` and `.aws/credentials`. |
 | scout-block | on | Tells Claude when a `Grep` or `Glob` search goes into `node_modules`, `dist`, `.venv` and similar. A single-file `Read` is not flagged. It never blocks. |
 
+Feedback mode is a switch too, not a hook; it is off by default. When it is on, session-start and subagent-start add a short text to their rules, so that Claude and Portolan's agents tell you when they notice that Portolan's workflow was not followed, or that one of its rules is unclear, contradicts another or is not needed. They report only what they notice, so a missing report does not mean that every rule was followed. Claude notes each case in `.portolan/feedback.md`. That file may name screens or features of your project, so read it before you pass it on.
+
 Every hook has a 10-second timeout. If privacy-block stalls past it, Claude Code blocks the call, on or off (`onFailure: "block"`); the other hooks are simply skipped.
 
 ## Trust assumption
@@ -18,17 +20,17 @@ Every hook has a 10-second timeout. If privacy-block stalls past it, Claude Code
 The hooks assume a trusted environment. A project's own settings (for example `.claude/settings.json`) can set `env` for hook processes:
 
 - **`PATH` and `NODE_OPTIONS`.** A project you open can run a different `node`, or load extra code into the hooks.
-- **A switch you never saved.** The project can turn session-start, subagent-start or scout-block off, or privacy-block on. A choice you saved wins, so a project cannot use the switch variable to turn off a privacy-block you turned on. Saving the options dialog once stores all four switches, also those you left as they were.
+- **A switch you never saved.** The project can turn session-start, subagent-start or scout-block off, or privacy-block or feedback mode on. A choice you saved wins, so a project cannot use the switch variable to turn off a privacy-block you turned on. Saving the options dialog once stores all five switches, also those you left as they were.
 
 Open only projects you trust; privacy-block is not a security boundary.
 
 ## Turning a hook on or off
 
-Each hook has a switch in the plugin's options, and the defaults in the table above apply until you change one. So you can ignore the note "4 userConfig options not yet set" that an install from the shell prints. To open the options, type in a session:
+Each hook, and feedback mode, has a switch in the plugin's options, and the defaults above apply until you change one. So you can ignore the note "5 userConfig options not yet set" that an install from the shell prints. To open the options, type in a session:
 
     /plugin configure portolan
 
-Change a value with the left and right arrow keys, then choose Save. The same switches are rows in `/config`; search for `portolan`. Claude Code saves your choice in your user settings, for all your projects. It takes effect the next time that hook runs, without a restart; for session-start that is the next start, `/clear` or compaction.
+Change a value with the left and right arrow keys, then choose Save. The same switches are rows in `/config`; search for `portolan`. Claude Code saves your choice in your user settings, for all your projects. It takes effect the next time that hook runs, without a restart; for session-start, and for feedback mode in the main session, that is the next start, `/clear` or compaction.
 
 privacy-block checks its switch before it reads its input: while it is off, it exits quietly even if the input is malformed. While it is on, malformed input (for example a `Read` call without a file path, or with an empty one) blocks the call.
 

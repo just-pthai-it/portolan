@@ -19,6 +19,13 @@ async function main() {
     diag("session-start: could not read the lead core");
     return 1;
   }
+  if (isEnabled("feedback-mode")) {
+    try {
+      text += `\n\n${readCore("feedback-lead")}`;
+    } catch {
+      diag("session-start: could not read the feedback text");
+    }
+  }
   writeOutput({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: text } });
   return 0;
 }

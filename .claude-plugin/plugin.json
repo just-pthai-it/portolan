@@ -29,6 +29,12 @@
       "title": "Ask before reading secret files (privacy-block)",
       "description": "Asks you before Claude uses Read or Grep on a file that looks secret by its name, such as .env or a private key. A confirmation step, not a security boundary: shell commands, file writes and most searches over a whole folder are not covered.",
       "default": false
+    },
+    "feedback_mode": {
+      "type": "boolean",
+      "title": "Feedback on Portolan itself (feedback mode)",
+      "description": "Claude and Portolan's agents tell you when they notice that Portolan's workflow was not followed, or that one of its rules is unclear, contradicts another or is not needed, and note it in .portolan/feedback.md.",
+      "default": false
     }
   }
 }

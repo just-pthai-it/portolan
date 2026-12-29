@@ -4,6 +4,11 @@ All notable changes to Portolan. There is one entry per pull request, newest fir
 
 ## [Unreleased]
 
+### Feedback mode (#31)
+
+- Added: A new switch, "Feedback on Portolan itself (feedback mode)", off by default. Turn it on with `/plugin configure portolan`, and Claude and Portolan's agents tell you when they notice that Portolan's workflow was not followed, or that one of its rules is unclear, contradicts another or is not needed.
+- Added: Claude notes each case in `.portolan/feedback.md`. The file may name screens or features of your project, so read it before you pass it on.
+
 ### Draw the screens, and build from the approved drawing (#29)
 
 **Design**

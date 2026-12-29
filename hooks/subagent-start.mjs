@@ -19,6 +19,13 @@ async function main() {
     diag("subagent-start: could not read the worker core");
     return 1;
   }
+  if (isEnabled("feedback-mode")) {
+    try {
+      text += `\n\n${readCore("feedback-worker")}`;
+    } catch {
+      diag("subagent-start: could not read the feedback text");
+    }
+  }
   writeOutput({ hookSpecificOutput: { hookEventName: "SubagentStart", additionalContext: text } });
   return 0;
 }
