@@ -4,6 +4,12 @@ All notable changes to Portolan. Unreleased changes have one entry per pull requ
 
 ## [Unreleased]
 
+### Specs that are easier to read and to keep (#34)
+
+- Added: Say that a version of the spec is finished, and Claude keeps a copy of the approved files in `archive/<version>/` next to the spec. The current spec stays where it is.
+- Added: A Mermaid diagram below a flow with many branches, states or roles.
+- Changed: Every new spec has its parts in the same order and its use cases in one shape. A spec you already have keeps its order and shape, and your project's own template is used instead.
+
 ## Released months
 
 - [December 2026](docs/changelog/2026-12.md): 0.1.0
