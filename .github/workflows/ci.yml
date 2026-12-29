@@ -34,5 +34,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm install -g @anthropic-ai/claude-code@2.1.353
+      - run: npm install -g @anthropic-ai/claude-code@2.1.358
       - run: claude plugin validate . --strict
