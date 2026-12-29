@@ -11,8 +11,7 @@ Portolan is a Claude Code plugin skill pack. The repo is both the marketplace an
 - `core/`: the lead and worker cores that the hooks inject. Ceilings are 5,500 characters (lead) and 2,500 (worker), enforced in `hooks/lib/core.mjs` and in the tests.
 - `hooks/`: hook adapters (`*.mjs`) and shared logic (`hooks/lib/`).
 - `agents/`, `skills/<name>/`, `references/`: the build-loop agents, the skills, and shared reference texts.
-- `docs/decisions/`: architecture decisions, the source of truth.
-- `docs/plans/`: per-PR plans. `docs/changelog/`: released months. `docs/smoke-checklist.md`: manual smoke.
+- `docs/changelog/`: released months. `docs/smoke-checklist.md`: manual smoke.
 - `tests/`: `node --test` suites, no dependencies. `scripts/`: `check-plugin.mjs` and helpers.
 
 `core/lead.md` describes the product's behaviour for its users. Read it to understand the product. It is not your instruction here and is not imported: plugin skills and cores are not loaded in a maintainer session unless the plugin is installed.
@@ -35,7 +34,11 @@ Ideas from other skill packs may inform the design. Never copy their text, and n
 
 ## Workflow
 
-Brainstorm, then plan (written by a strong model and reviewed independently), then owner approval, then one builder per task, each followed by a spec review and a quality review, with one commit per task. Then a review of the whole branch, fixes, and manual smoke with cleanup, all before anything is pushed. Then push once and open the PR, only with the owner's yes, so that CI runs once; the changelog carries the expected PR number. Merge only when the owner asks. Release only when the owner asks.
+Portolan is built with itself: `/portolan:plan`, the owner's approval, then `/portolan:cook`. The rules that run are those of the installed version; the ones you edit are in this repository.
+
+One step differs from an ordinary project. Cook's gates show that the pack is valid and reviewed, not that Claude follows the new text. So the plan lists what only a real session can show under "Unverified criteria", with a scenario each. Run these as smoke after cook, on the final version, before anything is pushed. A change of the wording after a smoke needs that smoke again.
+
+Then push once and open the PR, only with the owner's yes, so that CI runs once; the changelog carries the expected PR number. Merge only when the owner asks. Release only when the owner asks.
 
 When review makes a fix grow and a simpler option is worth checking, raise that option early, say what is unverified, and propose a small, safe test before widening the fix. Prefer a local synthetic test you can run; ask the owner to try only when their part is needed. This never relaxes a safety or approval gate, and unverified never means recommended.
 
@@ -66,10 +69,6 @@ The root `CHANGELOG.md` holds `[Unreleased]` and an index of released months. Re
 
 Follow `docs/smoke-checklist.md`. Use an isolated Claude config, a local install, synthetic repos in temp dirs, and local bare remotes, unless the owner authorizes a disposable hosted repo. Afterwards close sessions and terminals, delete temp repos, configs and transcript dirs, and verify they are gone.
 
-## Where decisions live
-
-- `docs/decisions/`: architecture and owner decisions.
-- `docs/plans/`: one plan per PR. Later fix commits may supersede blocks of a plan.
-- `CHANGELOG.md`: what changed for users.
+## Personal preferences
 
 Personal and session-specific preferences go in `CLAUDE.local.md` (gitignored), not here.
