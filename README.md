@@ -25,7 +25,7 @@ It asks where to install; the default (for you, in all your projects) is fine. O
     claude plugin marketplace add just-pthai-it/portolan
     claude plugin install portolan@portolan
 
-The shell install notes "4 userConfig options not yet set". You can ignore it: every option has a default. After installing, start a new session, so that Portolan's rules load.
+The shell install notes "5 userConfig options not yet set". You can ignore it: every option has a default. After installing, start a new session, so that Portolan's rules load.
 
 Then add these two lines to your project's `.gitignore`, or ask Claude to. They cover Portolan's local working files; without them, `git add .` picks those up, raw run data and saved security notes included. Portolan never writes a `.gitignore` on its own, and works the same without them.
 
@@ -111,7 +111,9 @@ These are instructions that Claude follows, not a sandbox. Good to know:
 | scout-block | on | Tells Claude when a search goes into a heavy folder such as `node_modules`. It never blocks. |
 | privacy-block | off | Asks you before Claude uses `Read` or `Grep` on a file that looks secret by its name, such as `.env` or a private key. |
 
-To change one, type `/plugin configure portolan` in a session, or search for `portolan` in `/config`. It applies to all your projects.
+**Feedback mode** is one more switch, off by default, not a hook: Claude and Portolan's agents tell you when they notice that Portolan's workflow was not followed, or that one of its rules is unclear, contradicts another or is not needed, and note it in `.portolan/feedback.md`. It comes with the rules of session-start and subagent-start, so it needs them on.
+
+To change a switch, type `/plugin configure portolan` in a session, or search for `portolan` in `/config`. It applies to all your projects.
 
 - **Turning off session-start or subagent-start** removes the rules they carry. The skills still work, but Claude or its agents then lack the common rules on evidence, approvals and secrets.
 - **privacy-block is a confirmation step, not a security boundary.** Shell commands, file writes and most searches over a whole folder are not covered.

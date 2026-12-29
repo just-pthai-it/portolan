@@ -61,3 +61,35 @@ test("session-start runs as a script copied to a path with spaces (no ${CLAUDE_P
   assert.equal(r.code, 0);
   assert.equal(r.json?.hookSpecificOutput?.additionalContext, readCore("lead"));
 });
+
+const feedbackOn = { CLAUDE_PLUGIN_OPTION_FEEDBACK_MODE: "true" };
+
+for (const { hook, script, stdin, core, ownSwitch } of [
+  { hook: "session-start", script: sessionStart, stdin: sessionInput, core: "lead", ownSwitch: "CLAUDE_PLUGIN_OPTION_SESSION_START" },
+  { hook: "subagent-start", script: subagentStart, stdin: subagentInput, core: "worker", ownSwitch: "CLAUDE_PLUGIN_OPTION_SUBAGENT_START" },
+]) {
+  test(`${hook} with feedback mode on emits the core, a blank line and the feedback text`, () => {
+    const r = runHook(script, { stdin, env: feedbackOn });
+    assert.equal(r.code, 0);
+    assert.equal(r.json?.hookSpecificOutput?.additionalContext, `${readCore(core)}\n\n${readCore(`feedback-${core}`)}`);
+    assert.equal(r.stderr, "");
+  });
+
+  test(`${hook} turned off emits nothing, also with feedback mode on`, () => {
+    const r = runHook(script, { stdin, env: { ...feedbackOn, [ownSwitch]: "false" } });
+    assert.equal(r.code, 0);
+    assert.equal(r.stdout, "");
+  });
+
+  test(`${hook} still emits the core when the feedback text cannot be read`, (t) => {
+    const copy = mkdtempSync(join(tmpdir(), "portolan-feedback-"));
+    t.after(() => rmSync(copy, { recursive: true, force: true }));
+    cpSync(join(root, "hooks"), join(copy, "hooks"), { recursive: true });
+    cpSync(join(root, "core"), join(copy, "core"), { recursive: true });
+    rmSync(join(copy, "core", `feedback-${core}.md`), { force: true });
+    const r = runHook(join(copy, "hooks", `${hook}.mjs`), { stdin, env: feedbackOn });
+    assert.equal(r.code, 0);
+    assert.equal(r.json?.hookSpecificOutput?.additionalContext, readCore(core));
+    assert.equal(r.stderr, `portolan: ${hook}: could not read the feedback text\n`);
+  });
+}

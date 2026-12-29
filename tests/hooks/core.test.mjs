@@ -17,6 +17,14 @@ for (const name of ["lead", "worker"]) {
   });
 }
 
+for (const name of ["feedback-lead", "feedback-worker"]) {
+  test(`${name} text exists, is non-empty and passes strict UTF-8 decoding`, () => {
+    assert.ok(readCore(name).startsWith("## Feedback mode\n"), "no feedback heading");
+    const bytes = readFileSync(corePath(name));
+    assert.doesNotThrow(() => new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  });
+}
+
 test("ceilings match the decision record", () => {
   assert.deepEqual(CEILINGS, { lead: 5500, worker: 2500 });
 });
