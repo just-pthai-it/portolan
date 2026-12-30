@@ -4,3 +4,9 @@ Thumbs.db
 HANDOFF.md
 .claude/worktrees/
 CLAUDE.local.md
+
+# Local working files
+/plans/
+/.portolan/
+/docs/plans/
+/docs/decisions/

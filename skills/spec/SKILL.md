@@ -1,6 +1,6 @@
 ---
 name: spec
-description: Write or update the requirements document (spec) of an app or a feature, from an analyst's documents, the owner's answers or existing code. Use it first, before reading the documents, when the owner asks in plain words, in any language, such as "write a spec for ...", "make one spec from these documents", "write down what the app must do", "add ... to the spec", "the requirements changed, update the spec" or "check the spec against the documents". Not for a vague idea (brainstorm), documentation of what the code does (docs) or how to build something (plan).
+description: Write or update the requirements document (spec) of an app or a feature, from an analyst's documents, the owner's answers or existing code. Use it first, before reading the documents, when the owner asks in plain words, in any language, such as "write a spec for ...", "make one spec from these documents", "write down what the app must do", "add ... to the spec", "the requirements changed, update the spec", "version 1 of the spec is finished" or "check the spec against the documents". Not for a vague idea (brainstorm), documentation of what the code does (docs) or how to build something (plan).
 argument-hint: "[app or feature, documents or their addresses, or what changed]"
 ---
 
@@ -8,11 +8,11 @@ argument-hint: "[app or feature, documents or their addresses, or what changed]"
 
 The lead writes this with the owner, in the repository where the documents are kept. Purpose: one text that says what the product must do, for any repository that builds it.
 
-It lives in `docs/specs/`, or where the project already keeps its specs. A small app is one file. A large one has `overview.md` (goal, scope, roles, features, screens, general needs) and one file per feature group (use cases, rules, data). Ask when it is unclear whether a file there is the spec or an original.
+It lives in `docs/specs/`, or where the project already keeps its specs. A small app is one file. A large one has `overview.md` (goal, scope, roles, features, screens, general needs) and one file per feature group (use cases, rules, data). `archive/` next to it holds closed versions: neither the current spec nor an original. Ask when it is unclear whether another file there is the spec or an original.
 
 ## Sources
 
-- Every requirement names its source: the owner with the date, an original with the place in it, or the code. A point without one is an open question, or your suggestion, marked "(suggested, not confirmed)". Neither is a requirement. A whole use case or list that you made up gets one mark at its head, and each line in it that has a source names it. Once confirmed, the mark becomes "(suggested, confirmed <date>)". Never name one source for a whole file. No secret or personal data from an original goes into the spec.
+- Every requirement names its source: the owner with the date, an original with the place in it, or the code. A point without one is an open question, or your suggestion, marked "(suggested, not confirmed)". Neither is a requirement. "None" is a point too: write it only when a source says so. A whole use case or list that you made up gets one mark at its head, and each line in it that has a source names it. Once confirmed, the mark becomes "(suggested, confirmed <date>)". Never name one source for a whole file. No secret or personal data from an original goes into the spec.
 - Never edit an original or copy it into the repository. `sources.md`, next to the spec, lists each one, without any secret, also not inside a link:
 
 ```markdown
@@ -28,9 +28,32 @@ It lives in `docs/specs/`, or where the project already keeps its specs. A small
 
 ## Content
 
-- **Always:** the goal; what the first version has and has not and, for a running app, what changes for its users and data; the features, and which come first; the use cases of each feature of the first version, with main steps, other branches, failures, and acceptance criteria that someone can check. Later features are only named.
-- **When needed:** roles and permissions; business rules, limits and calculations; screens, their purpose and how they connect; data fields and their limits; general needs such as web or mobile, languages, offline use, sign-in and outside services; open questions.
-- **Never:** layout, colours, API, database tables, architecture.
+These parts, in this order, each under its own heading. Goal and scope, features and use cases are always there; leave out any other part that is not needed. An existing spec keeps its order, and its old use cases stay as they are; new ones have the shape below. Convert the whole spec to this order and shape only when the owner asks: no requirement changes, a line that is missing is a gap to ask about, and the file is a draft until the owner approves it again. A project's own template is used instead of this order and shape; where it has no place for other branches, failures or acceptance criteria, add them.
+
+- **Goal and scope:** the goal; what the first version has and has not and, for a running app, what changes for its users and data.
+- **Roles** and permissions.
+- **Features,** and which come first. Later ones are only named.
+- **Use cases** of each feature of the first version, each with main steps, other branches, failures, and acceptance criteria that someone can check, in the shape below.
+- **Rules:** business rules, limits and calculations, each written once; a use case only names them.
+- **Screens,** their purpose and how they connect.
+- **Data:** fields and their limits.
+- **General needs** such as web or mobile, languages, offline use, sign-in and outside services.
+- **Open questions,** each in the file it concerns.
+
+Never layout, colours, API, database tables or architecture.
+
+```markdown
+### <Use case, such as "Customer cancels an order">
+
+- Who: <role>
+- Steps: <the main steps, numbered>
+- Other branches: <the other ways through it>
+- Failures: <what can go wrong, and what happens then>
+- Done when: <acceptance criteria that someone can check>
+- Source: <for the lines that name no other and are not marked as suggested>
+```
+
+When a flow has many branches, states or roles, add a Mermaid diagram below its text. The text is what counts, and a change to it changes the diagram too.
 
 Each file starts with its state:
 
@@ -56,6 +79,10 @@ The text holds only the latest version. A requirement changed or added after the
 Update an existing spec, never write it anew. First show edits made to it since its approval, as git shows them; when the approved text was never committed, say that this cannot be told. Then look at each address, and next to it, for a newer original. Without a version or date, read it again and compare it with the spec. Asked to check the spec against the originals, compare each one, changed or not, report each difference, and edit only what the owner picks.
 
 Show what changed and what it touches, then update only that. Where it meets a decision of the owner, show both and ask. The file is a draft again, "Latest change" says what waits, and the owner approves only that. A change the owner turns down is taken out again: that point reads as before and names the owner as its source. State and approval date return only when no other change is left in the file. Once every change is settled, the row in `sources.md` gets the new version.
+
+## Close a version
+
+Only when the owner says that a version is finished. Copy the approved files and `sources.md` to `archive/<version>/` next to the spec, and in each copied spec file change only the `State:` line, to "archived, version <version>". The current files stay as they are. Never copy a draft: name each one and ask whether the owner approves it first or leaves it out. Never edit or overwrite an archive, and read one only when the owner asks for it.
 
 ## End
 
