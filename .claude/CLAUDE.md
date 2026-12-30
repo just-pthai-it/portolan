@@ -38,11 +38,20 @@ Portolan is built with itself: `/portolan:plan` with its plan audit, the owner's
 
 One step differs from an ordinary project. Cook's gates show that the pack is valid and reviewed, not that Claude follows the new text. So the plan lists what only a real session can show under "Unverified criteria", with a scenario each. Run these as smoke after cook, on the final version, before anything is pushed. A change of the wording after a smoke needs that smoke again.
 
-Then push once and open the PR, only with the owner's yes, so that CI runs once; the changelog carries the expected PR number. Merge only when the owner asks. Release only when the owner asks.
+Then push once and open the PR into `dev`, only with the owner's yes, so that CI runs once; the changelog carries the expected PR number. Merge only when the owner asks.
 
 When review makes a fix grow and a simpler option is worth checking, raise that option early, say what is unverified, and propose a small, safe test before widening the fix. Prefer a local synthetic test you can run; ask the owner to try only when their part is needed. This never relaxes a safety or approval gate, and unverified never means recommended.
 
 Model routing: planning and plan revisions use the strongest model. Builders, reviewers, smoke testers and post-review fixes use a mid model at medium effort.
+
+## Branches and releases
+
+- `main` holds only what is released: people who install get whatever it holds. It stays the default branch, so name `dev` wherever a tool would take the default.
+- **Daily work** branches from `dev` and returns to it by a PR, one squashed commit each.
+- **A release,** only when the owner asks: on `dev`, raise `version` in `.claude-plugin/plugin.json` (the only place, and what makes installed copies update) and move the changelog. Then a PR from `dev` to `main`, merged with a merge commit. Tag that commit `vX.Y.Z`, publish the release page and fast-forward `dev` to `main`. Nothing else goes into `dev` from the version change until then.
+- **An urgent fix** branches from `main`, with its own version and changelog entry, and returns to it by a PR with a merge commit; tag and publish it. Then merge `main` into `dev` with a merge commit.
+
+Merge commits keep the two histories joined; a squash there makes the next release conflict. Each push, PR, merge, tag and release page needs the owner's yes.
 
 ## Git rules
 

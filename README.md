@@ -4,7 +4,7 @@ Portolan is a plugin for Claude Code that makes it work like a careful team: pla
 
 You pick the path. For a bigger change, you approve a plan and Portolan builds it step by step, with tests and an independent review. For a small one, just ask Claude directly: the separate test and review steps are then not required, and Claude says what it checked and what it did not.
 
-**Status:** v0.1.0, the first release. See the [changelog](CHANGELOG.md).
+**What is new:** see the [changelog](CHANGELOG.md).
 
 ## Before you install
 
