@@ -4,6 +4,12 @@ All notable changes to Portolan. Unreleased changes have one entry per pull requ
 
 ## [Unreleased]
 
+### Room to talk before you choose (#35)
+
+- Changed: When you close a dialog, Claude stops and asks in text what is unclear. It talks with you in text and opens a new dialog only when you are ready to choose. A clear answer in your own words is enough.
+- Changed: When you answer only some of the questions in a dialog, Claude finishes only the work that needs none of the open ones, then asks about those in text. It starts nothing for them on its own, not even a trial.
+- Changed: Every question and approval card, cook's included, is wholly in the language you write in.
+
 ### Specs that are easier to read and to keep (#34)
 
 - Added: Say that a version of the spec is finished, and Claude keeps a copy of the approved files in `archive/<version>/` next to the spec. The current spec stays where it is.
