@@ -13,19 +13,19 @@ Draw what the sources say. Where they leave something open, that is no missing i
 
 ## Pages
 
-- Plain HTML and CSS with small scripts that work from disk: no server, network, library or script module, and nothing from outside the folder. What screens or states share stands once. The style sheet is `assets/style.css`, the script `assets/script.js`; pictures stand in `assets/images/`, fonts in `assets/fonts/`.
+- Plain HTML and CSS with small scripts that work from disk: no server, network, library or script module, and nothing from outside the folder or from another drawing inside it. What screens or states share stands once. The style sheet is `assets/style.css`, the script `assets/script.js`; pictures stand in `assets/images/`, fonts in `assets/fonts/`.
 - `index.html` shows every screen by feature, with its source and the names of its areas, and each state as a small picture (the page in a scaled frame) that opens it in full size.
 - One page per screen, each state at its own address, such as `orders.html#empty`. First read `${CLAUDE_PLUGIN_ROOT}/skills/build/references/ui.md`: a full design shows the states, access and mobile rules it asks for. A wireframe shows the main state and those that change the structure or the flow.
 - Menus, buttons and links lead where they would in the app. Name on the start page those that only lead to an example.
 - **Phone only,** such as a mobile app of its own: draw each screen in a phone frame, 390 px wide, on a normal page.
-- **Phone and wide,** a web app: one responsive page per screen, with no phone frame in it. At phone size rearrange the layout, do not only shrink it. The start page shows each state at both sizes side by side, the phone one in a frame 390 px wide; that picture opens in full size in such a frame too.
+- **Phone and wide,** a web app that also works on phones: one responsive page per screen, with no phone frame in it. At phone size rearrange the layout, do not only shrink it. The start page shows each state at both sizes side by side, the phone one in a frame 390 px wide; that picture opens in full size in such a frame too.
 - Made-up sample data, never real people's.
 
 ## Look
 
 - **Wireframe:** grey, with a line on each page that it shows structure only.
 - **Existing app:** take its colours, fonts, spacing and components.
-- **Second app of a product:** use the same names for the same screens, and take colours, fonts and texts from the first drawing. Menu, layout and gestures follow the device.
+- **Second app of a product:** use the first drawing's names and texts for the same screens. When both are full designs and the second app has no look of its own yet, use the first one's colours and fonts too. Menu, layout and gestures follow the device.
 - **New look:** first one screen in two or three looks that differ in more than colour, on `looks.html`. Then write `design.md`, stop and report. When the owner has picked one, write the choice into `design.md`, draw all screens in it, and then delete `looks.html` and the files only it used.
 - The look comes from what the app is about, not from the usual generated page. No emoji as icons, no logo from memory, nothing copied from somebody else's app.
 - Use fonts that the device or the project has and that show the accents of the app's languages. Fonts and pictures must be licensed for this use.
