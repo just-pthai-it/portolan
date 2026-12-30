@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// PreToolUse (Read|Grep): ask before reading a protected secret file (decision D3).
+// PreToolUse (Read|Grep): ask before reading a protected secret file.
 // Always "ask", in every permission mode (owner's decision). Registered with onFailure: "block".
 //
 // Order of checks (documented in docs/hooks.md):

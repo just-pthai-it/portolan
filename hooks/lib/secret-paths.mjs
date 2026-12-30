@@ -1,5 +1,5 @@
 // hooks/lib/secret-paths.mjs
-// Pure policy: is this path a protected secret file? (decision D3)
+// Pure policy: is this path a protected secret file?
 // Matching is lexical, on the (already normalized) path text: a renamed or symlinked
 // secret file is not detected. *.pem also matches public certificates, by design.
 // Separators follow the flavor: win32 splits on "\" and "/", posix only on "/".

@@ -1,7 +1,7 @@
 // scripts/lib/check-plugin.mjs
-// Custom checks that `claude plugin validate` does not do (decisions D10, D13 and D14).
-// Reference files must be linked from somewhere that loads them (the maintainer rule in the
-// decision record's Next step); references/skill-index.md is the declared exception.
+// Custom checks that `claude plugin validate` does not do.
+// Reference files must be linked from somewhere that loads them; references/skill-index.md is
+// the declared exception.
 // Only runtime directories are scanned; symlinks are skipped (lstat, never followed), and a
 // directory that cannot be listed is reported.
 // Hook targets, ${CLAUDE_PLUGIN_ROOT} references and relative Markdown links must be regular
@@ -41,7 +41,7 @@ const BOOLEAN_KEYS = ["disable-model-invocation", "user-invocable", "background"
 // Plugin subagents ignore these fields (code.claude.com/docs/en/sub-agents); setting one misleads.
 const IGNORED_AGENT_FIELDS = ["hooks", "mcpServers", "permissionMode"];
 
-// The registrations slice 1 must ship (decision D3). Each also needs a numeric timeout of at
+// The registrations slice 1 must ship. Each also needs a numeric timeout of at
 // most MAX_TIMEOUT_SECONDS; privacy-block must not run asynchronously.
 const REQUIRED_HOOKS = [
   { event: "SessionStart", matcher: "startup|resume|clear|compact", script: "hooks/session-start.mjs" },
@@ -50,7 +50,7 @@ const REQUIRED_HOOKS = [
   { event: "PreToolUse", matcher: "Grep|Glob", script: "hooks/scout-block.mjs", onFailure: "continue" },
 ];
 
-// The skills v0.1 must ship (decisions D6, D13 and D14). `fields` are exact frontmatter
+// The skills v0.1 must ship. `fields` are exact frontmatter
 // values. Every skill except cook must stay invocable by both the model and the user.
 const REQUIRED_SKILLS = {
   plan: {},
@@ -70,7 +70,7 @@ const REQUIRED_SKILLS = {
   note: {},
 };
 
-// The agents slice 2 must ship (decision D6). `skills` are short names, preloaded by full
+// The agents slice 2 must ship. `skills` are short names, preloaded by full
 // name (`<plugin>:<name>`), exactly this set; `tools`, when given, is the exact tool set;
 // `disallowedTools`, when given, is the exact set removed from the inherited tools, with no `tools`.
 const REQUIRED_AGENTS = {
@@ -378,7 +378,7 @@ function sameSet(a, b) {
 }
 
 // Skills: every skills/<dir>/ holds SKILL.md whose name matches the directory and which has a
-// description; the skills in REQUIRED_SKILLS exist with their required fields (D13, D14).
+// description; the skills in REQUIRED_SKILLS exist with their required fields.
 // Returns a map of skill name -> parsed facts, used by the agent checks.
 function checkSkills(ctx) {
   const { root, errors } = ctx;
@@ -432,9 +432,9 @@ function checkSkills(ctx) {
   return skills;
 }
 
-// Agents: flat files, valid frontmatter, narrow description, no isolation (D13), no fields plugin agents
+// Agents: flat files, valid frontmatter, narrow description, no isolation, no fields plugin agents
 // ignore, preloads by full name that resolve to model-invocable skills, and the slice-2 roster
-// with its exact preloads and tool limits (D6).
+// with its exact preloads and tool limits.
 function checkAgents(ctx, pluginName, skills) {
   const { root, errors } = ctx;
   const prefix = `${pluginName}:`;
@@ -461,7 +461,7 @@ function checkAgents(ctx, pluginName, skills) {
       errors.push(`${rel}: description must say the agent is dispatched by the Portolan lead`);
     }
     if (keyLines(fm.split(/\r?\n/), "isolation").length > 0) {
-      errors.push(`${rel}: isolation must not be set (cook owns the worktree, D13)`);
+      errors.push(`${rel}: isolation must not be set (cook owns the worktree)`);
     }
     for (const key of IGNORED_AGENT_FIELDS) {
       if (keyLines(fm.split(/\r?\n/), key).length > 0) errors.push(`${rel}: plugin agents ignore ${key}; remove it`);
@@ -566,7 +566,7 @@ function checkLinks(ctx) {
   }
 }
 
-// ${CLAUDE_PLUGIN_ROOT} is not expanded inside reference files (D7, D12): they must link
+// ${CLAUDE_PLUGIN_ROOT} is not expanded inside reference files: they must link
 // relatively instead.
 function checkReferenceFiles(ctx) {
   const { root, errors } = ctx;

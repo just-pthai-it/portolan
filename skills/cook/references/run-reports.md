@@ -1,6 +1,6 @@
 # Run reports
 
-Cook step 6.1 says which of the two applies. Redact as "Evidence and privacy" in cook says.
+Cook step 6.1 says which of the two applies. Redact as "Evidence and privacy" in cook says. Write the report in the owner's language, its labels and the fixed words below included, and keep every field and the form of each line. The results (PASS, PARTIAL, FAIL, NOT RUN), ids, names, paths, commands and quoted text stay exact.
 
 ## Cook end report
 
@@ -22,6 +22,7 @@ Gates:
 | test | PASS/FAIL/NOT RUN | <n>/3 | <report path> |
 | review | PASS/FAIL/NOT RUN | <n>/3 | <report path> |
 Result: PASS | PARTIAL | FAIL (by the result rule); when nothing else keeps it from PASS, add ": only problems already on the base remain (<ids>)"
+Not shown by any check: <each point under "Unverified criteria" in the plan, in a few words; or "none">
 Outstanding findings: <every row still open in the run's last ledger version, open `security` rows included, whoever raised them, and any security concern no ledger holds, marked "not in a ledger": id, severity, disposition, status, one line, no secret value; Low and Info included; or "none">
 Not reviewed: <what the final review report lists as not reviewed; "none"; or "no final review" when there is none>
 Decide batch: asked before this report (recorded choices reused, not asked again) | not asked: <"no owner could answer" or "the run stopped">, so every item below stays open with the choice "not asked", and nothing was written | none asked: every item has a recorded choice, which applies | none (no decide items); "asked" only when the owner was actually asked in this conversation, never inferred
@@ -34,7 +35,7 @@ Questions for the owner: <or "none">
 Next: you can ask me to push this branch or to open a pull request. | no verified last commit; what would let `/portolan:cook <task>` go on: <one or two lines>
 ```
 
-The Result line is the gates' outcome and the Commit line the last commit's (the phases' are above): a PASS whose commit stopped has no verified commit, and nothing is published from it. The Commit line is one line in exactly one of its three forms above, never split into bullets or reworded.
+The Result line is the gates' outcome and the Commit line the last commit's (the phases' are above): a PASS whose commit stopped has no verified commit, and nothing is published from it. The Commit line is one line in exactly one of its three forms above, never split into bullets, with nothing added or left out. The line "Not shown by any check" is for the reader and changes no result.
 
 ## Cook stop report
 

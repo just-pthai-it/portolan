@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SubagentStart (matcher ^portolan:): inject the worker core (decision D7).
+// SubagentStart (matcher ^portolan:): inject the worker core.
 import { readStdinIfPiped, writeOutput, diag } from "./lib/io.mjs";
 import { isEnabled } from "./lib/config.mjs";
 import { readCore } from "./lib/core.mjs";
