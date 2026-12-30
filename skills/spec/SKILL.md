@@ -12,7 +12,7 @@ It lives in `docs/specs/`, or where the project already keeps its specs. A small
 
 ## Sources
 
-- Every requirement names its source: the owner with the date, an original with the place in it, or the code. A point without one is an open question, or your suggestion, marked "(suggested, not confirmed)". Neither is a requirement. A whole use case or list that you made up gets one mark at its head, and each line in it that has a source names it. Once confirmed, the mark becomes "(suggested, confirmed <date>)". Never name one source for a whole file. No secret or personal data from an original goes into the spec.
+- Every requirement names its source: the owner with the date, an original with the place in it, or the code. A point without one is an open question, or your suggestion, marked "(suggested, not confirmed)". Neither is a requirement. "None" is a point too: write it only when a source says so. A whole use case or list that you made up gets one mark at its head, and each line in it that has a source names it. Once confirmed, the mark becomes "(suggested, confirmed <date>)". Never name one source for a whole file. No secret or personal data from an original goes into the spec.
 - Never edit an original or copy it into the repository. `sources.md`, next to the spec, lists each one, without any secret, also not inside a link:
 
 ```markdown
