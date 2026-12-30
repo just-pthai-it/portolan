@@ -1665,7 +1665,7 @@ test("worktree-remove says when a removal was cut short, and can then be run aga
   const cut = cli(["worktree-remove", "--repo", r.dir, "--name", TASK], join(W, "in-use"));
   assert.equal(cut.code, 2);
   assert.match(cut.stderr, /not completely deleted/);
-  assert.ok(existsSync(join(W, ".git")), ".git goes last");
+  assert.ok(existsSync(join(W, ".git")), ".git stays while files are left");
   assert.equal(removeTree(r, TASK).code, 3);
   assert.equal(removeTree(r, TASK, ["--discard", "yes"]).code, 0);
   assert.equal(existsSync(W), false);
@@ -1683,7 +1683,7 @@ test("worktree-remove can be run again without a flag when only the empty folder
   assert.ok(!listed(r).includes(`branch refs/heads/portolan/${TASK}`));
 });
 
-test("worktree-remove finishes with an empty or missing folder, and never deletes files of a folder that lost its .git",(t) => {
+test("worktree-remove finishes with an empty or missing folder, and never deletes files of a folder that lost its .git", (t) => {
   const { r, W } = treeRepo(t);
   unlinkSync(join(W, ".git"));
   const lost = removeTree(r, TASK, ["--discard", "yes"]);

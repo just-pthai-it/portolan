@@ -1,6 +1,6 @@
 # Run reports
 
-Cook step 6.1 says which of the two applies. Redact as "Evidence and privacy" in cook says. Write the report in the owner's language, its labels and the fixed words below included, and keep every field and the form of each line. The results (PASS, PARTIAL, FAIL, NOT RUN), ids, names, paths, commands and quoted text stay exact.
+Cook step 6.1 says which of the two applies. Redact as "Evidence and privacy" in cook says. Write the report in the owner's language, its labels and the fixed words below included, and keep every field and the form of each line. The results (PASS, PARTIAL, FAIL, NOT RUN), ids, names, paths, commands and text quoted from someone or something else stay exact.
 
 ## Cook end report
 
