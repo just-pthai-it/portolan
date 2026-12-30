@@ -28,7 +28,7 @@ It lives in `docs/specs/`, or where the project already keeps its specs. A small
 
 ## Content
 
-These parts, in this order, each under its own heading. Goal and scope, features and use cases are always there; leave out any other part that is not needed. An existing spec keeps its own order and shape; a project's own template is used instead of the order and shape here.
+These parts, in this order, each under its own heading. Goal and scope, features and use cases are always there; leave out any other part that is not needed. An existing spec keeps its order, and its old use cases stay as they are; new ones have the shape below. Convert the whole spec to this order and shape only when the owner asks: no requirement changes, a line that is missing is a gap to ask about, and the file is a draft until the owner approves it again. A project's own template is used instead of this order and shape; where it has no place for other branches, failures or acceptance criteria, add them.
 
 - **Goal and scope:** the goal; what the first version has and has not and, for a running app, what changes for its users and data.
 - **Roles** and permissions.

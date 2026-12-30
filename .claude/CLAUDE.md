@@ -34,7 +34,7 @@ Ideas from other skill packs may inform the design. Never copy their text, and n
 
 ## Workflow
 
-Portolan is built with itself: `/portolan:plan`, the owner's approval, then `/portolan:cook`. The rules that run are those of the installed version; the ones you edit are in this repository.
+Portolan is built with itself: `/portolan:plan` with its plan audit, the owner's approval, then `/portolan:cook`. The rules that run are those of the installed version; the ones you edit are in this repository.
 
 One step differs from an ordinary project. Cook's gates show that the pack is valid and reviewed, not that Claude follows the new text. So the plan lists what only a real session can show under "Unverified criteria", with a scenario each. Run these as smoke after cook, on the final version, before anything is pushed. A change of the wording after a smoke needs that smoke again.
 
