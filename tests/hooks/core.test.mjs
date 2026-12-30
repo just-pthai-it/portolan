@@ -73,6 +73,8 @@ test("lead core carries the shared principles and the owner-question behavior", 
     "beyond the setup confirmed at cook's start",
     "explain the mechanism in plain text with a concrete example",
     "A dismissed dialog is never approval",
+    "with no new dialog",
+    "Start nothing unasked for an open question: no default, trial or agent",
     "one bounded structural option",
     "is never described in text for others",
   ]) {
