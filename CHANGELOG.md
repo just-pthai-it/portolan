@@ -4,6 +4,13 @@ All notable changes to Portolan. Unreleased changes have one entry per pull requ
 
 ## [Unreleased]
 
+### One drawing for web and phone (#36)
+
+- Changed: `/portolan:design` draws a web app that also works on phones once, with responsive pages. The start page shows every screen at phone and at wide size, side by side. If it is not clear, Claude asks whether you mean that or a mobile app of its own.
+- Changed: Only an app of its own gets its own folder: `web/` and `mobile/` when you know both from the start, or a subfolder such as `docs/design/mobile/` when it comes later. The first drawing does not move, and the second takes its screen names and texts and, in a full design, its colours and fonts.
+- Changed: The style sheet, script, pictures and fonts of a new drawing stand in its `assets/` folder. Drawings you already have keep their layout unless you ask.
+- Changed: `looks.html` is deleted once you have picked a look. Commit it before you choose if you want to keep the others.
+
 ### Room to talk before you choose (#35)
 
 - Changed: When you close a dialog, Claude stops and asks in text what is unclear. It talks with you in text and opens a new dialog only when you are ready to choose. A clear answer in your own words is enough.
