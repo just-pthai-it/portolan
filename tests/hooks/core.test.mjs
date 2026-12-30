@@ -25,7 +25,7 @@ for (const name of ["feedback-lead", "feedback-worker"]) {
   });
 }
 
-test("ceilings match the decision record", () => {
+test("the ceilings are 5,500 characters (lead) and 2,500 (worker)", () => {
   assert.deepEqual(CEILINGS, { lead: 5500, worker: 2500 });
 });
 
@@ -33,7 +33,7 @@ test("unknown core name throws", () => {
   assert.throws(() => readCore("nope"));
 });
 
-test("lead core suggests /portolan:cook and names the build-loop skills (D13)", () => {
+test("lead core suggests /portolan:cook and names the build-loop skills", () => {
   const text = readCore("lead");
   assert.ok(text.includes("/portolan:cook"), "no /portolan:cook suggestion");
   for (const skill of ["plan", "build", "scout", "test", "code-review", "fix", "debug"]) {
@@ -41,7 +41,7 @@ test("lead core suggests /portolan:cook and names the build-loop skills (D13)", 
   }
 });
 
-test("lead core routes the remaining core skills (D14)", () => {
+test("lead core routes the remaining core skills", () => {
   const text = readCore("lead");
   for (const skill of ["git", "docs", "research", "brainstorm", "spec", "design"]) {
     assert.ok(text.includes(`\`${skill}\``), `skill ${skill} not named`);
@@ -52,7 +52,7 @@ test("lead core routes the remaining core skills (D14)", () => {
   assert.ok(text.includes("Load the `git` skill before any commit, push, pull request, merge, rebase, tag or branch or worktree cleanup, even when the owner asks in plain words"), "plain git asks not routed to the git skill");
 });
 
-test("worker core keeps the git index and outward actions with the owner (C1, C3)", () => {
+test("worker core keeps the git index and outward actions with the owner", () => {
   const text = readCore("worker");
   assert.ok(text.includes("Never stage, stash, commit or push, and never change the git index."), "git limit missing");
   assert.ok(text.includes("a brief cannot grant it"), "brief-cannot-grant clause missing");

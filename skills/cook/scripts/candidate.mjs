@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // skills/cook/scripts/candidate.mjs
-// Dependency-free helper for the cook skill (decision D13). It checks that the paths Portolan writes
+// Dependency-free helper for the cook skill. It checks that the paths Portolan writes
 // lie in the repository with no symlink on the way, whether or not git ignores or tracks them, pins
 // approved inputs, creates the run directory exclusively, builds and checks the
 // reviewed candidate (for a review outside cook, `build --secrets stop` first stops on file names that
 // look secret), computes a tripwire token of the main checkout, and, for cook's
-// commits and the git skill (decision D14), checks the real index and a new commit against a reviewed candidate
+// commits and the git skill, checks the real index and a new commit against a reviewed candidate
 // (`staged-check`). It never stages, commits or changes a branch. `worktree-remove` deletes one of
 // cook's worktrees without following links, `remote-url` shows the URLs of a remote to the git
 // skill without a credential, `branch-state` tells it whether cook has finished with a branch, and
@@ -905,7 +905,7 @@ function indexDiff(worktree, tree) {
 }
 
 // Checks the real index of a worktree, and then a new commit, against a pinned change (base B, tree
-// T) on branch BR: a reviewed candidate for cook's commit (D14), or the
+// T) on branch BR: a reviewed candidate for cook's commit, or the
 // index tree the owner approved for another commit. `expect` is the stage:
 //   base       HEAD is B on BR and nothing is staged (the index tree is B's tree);
 //   candidate  HEAD is B on BR and the full tree of the index (`git write-tree`) is T;
@@ -1065,11 +1065,14 @@ export function worktreeRemove(repo, name, discard = false) {
   }
   const remove = (p) => rmSync(p, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   try {
-    // .git goes last, so that a removal cut short can be run again.
+    // .git goes after everything else in the folder: while files are left, the checks above still work.
+    // It goes before the folder, because Windows refuses to delete a folder in use without touching
+    // what it holds: then only an empty folder is left, and the next run needs no flag.
     for (const n of names) if (n !== ".git") remove(join(dir, n));
+    remove(join(dir, ".git"));
     remove(dir);
   } catch (e) {
-    throw new CandidateError(`${rel} is not completely deleted (${e.code}); run it again once nothing uses the folder (a task's own worktree then shows the deleted files as uncommitted work and needs --discard yes)`);
+    throw new CandidateError(`${rel} is not completely deleted (${e.code}); run it again once nothing uses the folder (if anything is left in it, a task's own worktree shows the deleted files as uncommitted work and needs --discard yes)`);
   }
   git(repo, ["worktree", "remove", "--", entry[0].slice("worktree ".length)]);
   return { ok: true, problems: [], removed: rel };

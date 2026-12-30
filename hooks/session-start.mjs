@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SessionStart: inject the lead core (decision D7). stdin is not required (see readStdinIfPiped).
+// SessionStart: inject the lead core. stdin is not required (see readStdinIfPiped).
 import { readStdinIfPiped, writeOutput, diag } from "./lib/io.mjs";
 import { isEnabled } from "./lib/config.mjs";
 import { readCore } from "./lib/core.mjs";

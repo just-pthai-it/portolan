@@ -4,6 +4,11 @@ All notable changes to Portolan. Unreleased changes have one entry per pull requ
 
 ## [Unreleased]
 
+### Clearer reports from cook (#37)
+
+- Changed: Cook's reports are in the language you write in, labels included. The end report also names what the plan lists as unverified, so that next to a PASS you see what is left to try yourself.
+- Fixed: On Windows, when another program kept a worktree's folder from being deleted and only the empty folder was left, removing it again asked you to discard uncommitted work. It no longer does.
+
 ### One drawing for web and phone (#36)
 
 - Changed: `/portolan:design` draws a web app that also works on phones once, with responsive pages. The start page shows every screen at phone and at wide size, side by side. If it is not clear, Claude asks whether you mean that or a mobile app of its own.

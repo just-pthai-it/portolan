@@ -232,7 +232,7 @@ test("agent frontmatter after a UTF-8 BOM is parsed", (t) => {
   assert.ok(hasError(checkPlugin(dir), "preloaded skill portolan:nope does not exist"));
 });
 
-// --- Slice 2: skills, agents and links (D13) ---
+// --- Slice 2: skills, agents and links ---
 
 test("an agent name with a colon is reported", (t) => {
   const dir = copyRepo(t);

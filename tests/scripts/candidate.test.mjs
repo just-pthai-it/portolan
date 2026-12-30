@@ -1188,7 +1188,7 @@ test("the helper runs when it is reached through a symlink or a junction", (t) =
   assert.deepEqual(JSON.parse(res.stdout), { ok: true, paths: [{ path: "plans/", ok: true }] });
 });
 
-// staged-check (D14): cook's commit of a candidate. The lead stages C's paths with
+// staged-check: cook's commit of a candidate. The lead stages C's paths with
 // exactly the command skills/cook/references/commit.md gives, from the NUL-separated list staged-check writes.
 const stagedArgs = (r, C, expect, extra = []) => ["staged-check", "--worktree", r.dir, "--base", C.base, "--tree", C.tree, "--branch", "main", "--expect", expect, ...extra];
 const stageFromList = (r, list) => sh(r.dir, ["--literal-pathspecs", "add", `--pathspec-from-file=${list}`, "--pathspec-file-nul"]);
@@ -1665,10 +1665,22 @@ test("worktree-remove says when a removal was cut short, and can then be run aga
   const cut = cli(["worktree-remove", "--repo", r.dir, "--name", TASK], join(W, "in-use"));
   assert.equal(cut.code, 2);
   assert.match(cut.stderr, /not completely deleted/);
-  assert.ok(existsSync(join(W, ".git")), ".git goes last");
+  assert.ok(existsSync(join(W, ".git")), ".git stays while files are left");
   assert.equal(removeTree(r, TASK).code, 3);
   assert.equal(removeTree(r, TASK, ["--discard", "yes"]).code, 0);
   assert.equal(existsSync(W), false);
+});
+
+test("worktree-remove can be run again without a flag when only the empty folder was held", { skip: POSIX ? "only Windows refuses to delete a folder in use" : false }, (t) => {
+  const { r, W } = treeRepo(t);
+  // The helper's own working directory is W, so Windows keeps W itself.
+  const held = cli(["worktree-remove", "--repo", r.dir, "--name", TASK], W);
+  assert.equal(held.code, 2);
+  assert.match(held.stderr, /not completely deleted/);
+  assert.deepEqual(readdirSync(W), [], "only the empty folder is left");
+  assert.equal(removeTree(r, TASK).code, 0);
+  assert.equal(existsSync(W), false);
+  assert.ok(!listed(r).includes(`branch refs/heads/portolan/${TASK}`));
 });
 
 test("worktree-remove finishes with an empty or missing folder, and never deletes files of a folder that lost its .git", (t) => {

@@ -1,6 +1,6 @@
 name: ci
 
-# Pull requests only (decision D10). Pushing a branch for a PR happens only after the owner authorizes it.
+# Pull requests only. Pushing a branch for a PR happens only after the owner authorizes it.
 on:
   pull_request:
 
