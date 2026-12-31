@@ -28,9 +28,9 @@ For the rest and for every change, resume the same designer with SendMessage, or
 
 ## Show and approve
 
-- Give the owner the path of `index.html`, or of `looks.html` for the looks (say that it is deleted after the choice), and say what the designer did not check. Pass changes on in their words, by screen and area.
+- Give the owner the path of `index.html`, or of `looks.html` for the looks (say that it is deleted after the choice), and say what the designer left as it is, what nobody has looked at, each with the reason, and what was not checked. Pass changes on in their words, by screen and area.
 - Relay the designer's questions; an open one stays on the start page. When an answer goes beyond the spec, offer to bring it to `spec`.
-- Ask for the approval with a card in a dialog (`${CLAUDE_PLUGIN_ROOT}/references/owner-questions.md`): the folder, the level, the screens and the open questions. The owner may approve only some screens. The yes approves no spec, plan or API contract.
+- Ask for the approval with a card in a dialog (`${CLAUDE_PLUGIN_ROOT}/references/owner-questions.md`): the folder, the level, the screens, what the designer left as it is and what nobody has looked at, each with the reason, and the open questions. The owner may approve only some screens. The yes approves no spec, plan or API contract.
 - After each report of the designer and after each yes write the fingerprint into `design.md`, after the yes with the date: the fingerprint is the `id` that `node "${CLAUDE_PLUGIN_ROOT}/skills/cook/scripts/candidate.mjs" drawing-id --dir "<folder>"` prints. The state is approved when no screen waits; otherwise it stays draft, and "Latest change" names those that still wait, or "none". A later change makes only the changed screens wait again.
 
-Commit nothing; suggest a commit. Then go on with the plan in progress, or suggest `/portolan:plan` with the path of `design.md`.
+Commit nothing; after each approval suggest a commit, before the next change. Then go on with the plan in progress, or suggest `/portolan:plan` with the path of `design.md`.
