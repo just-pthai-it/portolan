@@ -4,6 +4,18 @@ All notable changes to Portolan. Unreleased changes have one entry per pull requ
 
 ## [Unreleased]
 
+### Drawings checked before you approve them (#41)
+
+**Design**
+
+- Changed: Before you see its pages, `/portolan:design` checks them in your installed Chrome or Edge for content that runs off the screen and cut text, from phone to wide size. A full design is also checked with text at 200% and with the Tab key. Claude corrects what it finds, and names what stays, with the reason, when it asks for your approval. Nothing to install; without such a browser, Claude says that nobody has looked.
+- Changed: After each approval Claude suggests a commit before it draws the next change, so that each approved version can be committed on its own.
+- Fixed: Icons and other pictures that Claude made could be cropped without anybody noticing. It now looks at each one.
+
+**Spec**
+
+- Fixed: A changed spec could be marked as approved after you only said yes to a sketch in the chat. Claude now asks for that approval in a dialog.
+
 ### One question for commits and push (#40)
 
 - Changed: Ask for several commits, a push and a pull request at once, and `git` asks once for all of them: the question shows each commit with its files and message, and where it goes. A single commit takes one question instead of two. All checks still run in between, and Claude stops when something is no longer as shown.
