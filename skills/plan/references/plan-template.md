@@ -8,7 +8,9 @@ The Inputs table lists each input or approval with its source. A missing input t
 
 **UI with a design from the `design` skill.** Its `design.md` stands on the "From" line with its fingerprint, also when it is in this repository, and the design row says `see "From"`, for a wireframe also where the look comes from. A phase that builds a screen names its page, and holds in words the areas, states and values that matter.
 
-**A spec or an analyst's documents.** Cook works from the plan only, so write into it what the phases need from them: criteria, rules, limits, failures. The "From" line under "Acceptance criteria" names them, and the acceptance-criteria row says "this plan". A suggestion marked "not confirmed", an open question or a change that the spec's state says is waiting is not a criterion: ask, and tell the owner when the spec is a draft. Never name them in the Inputs table, wherever they are: cook pins every file named there, and stops at a URL or a path outside the repository. An API contract or another design file in this repository keeps its own row.
+**A spec or an analyst's documents.** Cook works from the plan only, so write into it what the phases need from them: criteria, rules, limits, failures. The "From" line under "Acceptance criteria" names them, and the acceptance-criteria row says "this plan". A suggestion marked "not confirmed", an open question or a change that the spec's state says is waiting is not a criterion: ask, and tell the owner when the spec is a draft. Never name them in the Inputs table, wherever they are: cook pins every file named there, and stops at a URL or a path outside the repository. An API contract or another design file in this repository keeps its own row. A design that stands elsewhere, such as a link, goes on the "From" line too, and its row says `see "From"`; the phases hold in words what matters from it.
+
+**The "From" line** says exactly where each spec, design or document is and which version you read, whoever made it. A file's address is its repository and the path inside it. The repository is written `host/owner/name`, from the `fetch` URL that `H remote-url --repo "<its root>" --remote origin` prints (H as in the plan skill), and nothing else of that URL. In every other case (no repository, no `origin`, a local path, or no URL printed) it is only a folder's name: the repository's or, without one, that of the folder that holds the file; never read a remote's URL another way. A page's address is its URL without any password or token. The version is the file's last commit, or "uncommitted, read <date>" when it is new or has uncommitted changes; for a page or a file outside git, the version or modified date it shows, else "no version shown, read <date>", or "not opened, given <date>" when you could not open it. For a drawing made with the `design` skill it is the fingerprint.
 
 **Status.** `status` in the frontmatter is one of `draft`, `approved`, `blocked`, `completed` or `cancelled`. The planner writes `draft`, and any later change to `plan.md` or a phase file sets it back to `draft`. After that only the lead changes it: `approved` once the owner approved this content and the approval is an entry in `decisions.md`; `blocked` when a missing input or an owner decision holds up the whole plan; `completed` or `cancelled` only on the owner's word. Cook never changes it. Nothing in the task folder that cook pinned (the plan, the phase files, `decisions.md`) is edited while a cook run is active, the status included: cook re-checks every pinned hash until the run ends. A plan that must change in the middle of a run stops it; once the owner approves the change, cook goes on from its last commit ("Continue a run" in cook). The status is advisory, never an approval: cook builds only the input set the owner confirms when it pins the inputs.
 
@@ -50,7 +52,7 @@ Base for the build: <full commit id the plan was written against, the "Base" of 
 | <other document, such as a decision record the project keeps> | <path> | <approver, or "not approved"> | <date> | <what it covers> |
 | Acceptance criteria | <path or "this plan"> | <approver> | <date> | <phases> |
 | API contract (backend work) | <path, "this plan" (add a section "API contract" with only what an input states or the owner decided; the rest is an open question; its approver is "approved with the plan"), or "not needed"> | <approver> | <date> | <endpoints> |
-| Design or wireframe (UI work) | <path or link, `see "From"`, "none: <where the look comes from, in words>", or "not needed"> | <approver; for "none", who chose it, or "the request" for a small change to an existing screen> | <date> | <screens> |
+| Design or wireframe (UI work) | <path in this repository, `see "From"`, "none: <where the look comes from, in words>", or "not needed"> | <approver; for "none", who chose it, or "the request" for a small change to an existing screen> | <date> | <screens> |
 | <missing input> | pending gap: <who can supply it> | none | none | phases that wait: <ids> |
 
 ## Scope
@@ -58,7 +60,7 @@ Base for the build: <full commit id the plan was written against, the "Base" of 
 - Out: <what must not change>
 
 ## Acceptance criteria
-From (a reference, not an input of the build): <the spec, design or documents, one line each: the repository's name, never its remote URL, and the path inside it, or a page's URL without any password or token; and the version read: the file's last commit, its version or modified date, or, when the file is new or has uncommitted changes, "uncommitted, read <date>"; or "none">
+From (a reference, not an input of the build): <one line each: what it is; its address; the version read; or "none">
 - AC1: <observable behavior, testable>
 - AC2: ...
 

@@ -74,7 +74,7 @@ Only `cook` has to be typed by you. Claude can also start the others when they f
 |---|---|
 | `/portolan:brainstorm` | Works out with you what to build and, where a choice matters, how, one question at a time. |
 | `/portolan:spec` | Writes one requirements document (spec) into `docs/specs/` from an analyst's documents, your answers or existing code, asks you about gaps and contradictions, and updates it when an original changes. |
-| `/portolan:design` | Draws the screens as linked HTML pages in `docs/design/`, as a grey wireframe or with the full look. For a new app you first pick one of a few looks. You say what to change, and approve by screen. |
+| `/portolan:design` | Draws the screens as linked HTML pages in `docs/design/`, as a grey wireframe or with the full look. For a new app you first pick one of a few looks. Checks the pages in your installed Chrome or Edge before you see them. You say what to change, and approve by screen. |
 | `/portolan:plan` | Asks you what is open, then writes a plan in phases. Offers an independent audit of the plan before you approve it. |
 | `/portolan:cook` | Builds an approved plan phase by phase in a worktree, with checks, reviews and local commits. |
 | `/portolan:build` | Makes a small, clear change directly, with its tests, and says what was checked and what was not. |
