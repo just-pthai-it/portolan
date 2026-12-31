@@ -33,7 +33,7 @@ Draw what the sources say. Where they leave something open, that is no missing i
 
 ## Look at your pages
 
-Before you report, check the start page and every page and state that you drew or changed, or that a changed style sheet or script can affect. Name them all in one command, because each run may ask the owner for permission, and give it ten minutes:
+Before you report, check the start page and every page and state that you drew or changed, or that a changed style sheet or script can affect. Name them all in one command, because each run may ask the owner for permission, and give it ten minutes. The check's script needs no reading.
 
 `node "${CLAUDE_PLUGIN_ROOT}/skills/design/scripts/check-pages.mjs" --level <wireframe | full> "<absolute path of the page>#<state>" ...`
 
@@ -65,8 +65,8 @@ A full design adds the values from the style sheet with their use: colours with 
 ```text
 Drawn or changed: <each screen, with its states; or the looks>
 Looked at: <the screens and states seen, or "none">
-Nobody has looked at: <each other screen and state with the reason, or "none">
-Left as it is: <each point of the check that stays, with its screen and the reason, or "none">
+Nobody has looked at: <each screen and state not known to have been seen since it last changed, with the reason, or "none">
+Left as it is: <each point that stays, of earlier checks too, with its screen and the reason, or "none">
 Not checked: <only what needs a real device, another browser engine or a screen reader, or "none">
 Questions: <each with its screen, or "none">
 ```
