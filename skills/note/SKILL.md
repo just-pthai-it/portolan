@@ -40,7 +40,7 @@ status: open
 - Take the type from the owner's words; when they give no hint, it is a `note`. A weakness that someone could exploit is `security`, whatever the owner calls it.
 - Write what the owner said and the facts from this session that a later reader needs. Do not guess the rest.
 - Never overwrite a file: when the name is taken, add `-2`, then `-3`.
-- Reply with the type and the full path. For a security item, add that the file is plain text, not encrypted, and that `git add .` picks it up unless `/.portolan/` is ignored.
+- Reply with the type and the full path. For a security item, add that the file is plain text, not encrypted, and that `git add .` picks it up unless git ignores it.
 
 ## List
 

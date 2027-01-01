@@ -27,9 +27,9 @@ The lead core's inputs gate applies: only the dependent work stops, and nothing 
 
 ## Task folders
 
-Everything Portolan writes for one task lives in one folder, `plans/YYMMDD-HHMM-<slug>/`: the local time the folder was created, then a kebab-case slug, such as `plans/261221-1430-order-export/`. The first skill that writes for a task (a brainstorm or the plan skill) creates it, and later skills reuse it. Its name is the task name cook, its branch and its worktree use.
+Everything Portolan writes for one task lives in one folder, `.portolan/tasks/YYMMDD-HHMM-<slug>/`: the local time the folder was created, then a kebab-case slug, such as `.portolan/tasks/261221-1430-order-export/`. The first skill that writes for a task (a brainstorm or the plan skill) creates it, and later skills reuse it. Its name is the task name cook, its branch and its worktree use.
 
-`plans/` is an ordinary folder. Portolan never changes the project's `.gitignore` and does not care whether `plans/` is ignored or tracked; committing it is the owner's choice, so nothing written there may hold a secret.
+Portolan never changes the project's `.gitignore` and does not care whether `.portolan/tasks/` is ignored or tracked; committing it is the owner's choice, so nothing written there may hold a secret.
 
 H is cook's helper, `skills/cook/scripts/candidate.mjs` in the plugin, run with `node` (each skill that sends you here gives its full command); exit 0 is OK, 3 is STOP, anything else is NOT RUN.
 
@@ -40,7 +40,6 @@ H is cook's helper, `skills/cook/scripts/candidate.mjs` in the plugin, run with 
   - **`step-log.md`.** `reports/step-log.md` is the task's log: one line per step (time, step, file or result), only ever appended to, so its earlier bytes never change. A continued cook run reads there which phase each of its commits finished. It is the one file in `reports/` written directly, never through the helper.
 - `drafts/`: the scratch files that reports are saved from (see `reports/`). The helper deletes each one once its report is saved. They are not evidence, and they may be overwritten. Its `approved-<n>/` folders are copies of approved plans: keep them.
 - `runs/<run-id>/`, the machine data of one cook run or standalone review: the input manifest and read-only input copies (`inputs/<set id>/`) and the candidate directories (`candidates/`). Nobody redacts its raw diffs and input copies, so it should not be committed. Cook's helper creates each run directory exclusively and each candidate directory fresh, and refuses to reuse one; that is why this data keeps its own folder per run instead of joining the shared, flat `reports/`. Workers never write there.
-- A folder under `plans/` whose name does not have this form (the earlier `plans/<topic>/` layout) is left as it is: nothing moves, renames or rewrites it, and cook does not run from it. Ask the owner whether to plan the task again in a new task folder.
 
 ## Output gates
 

@@ -27,10 +27,18 @@ It asks where to install; the default (for you, in all your projects) is fine. O
 
 The shell install notes "5 userConfig options not yet set". You can ignore it: every option has a default. After installing, start a new session, so that Portolan's rules load.
 
-Then add these two lines to your project's `.gitignore`, or ask Claude to. They cover Portolan's local working files; without them, `git add .` picks those up, raw run data and saved security notes included. Portolan never writes a `.gitignore` on its own, and works the same without them.
+Then add this line to your project's `.gitignore`, or ask Claude to. It covers Portolan's local working files: plans and reports, cook's worktrees and your notes. Without it, `git add .` picks those up, raw run data and saved security notes included. Portolan never writes a `.gitignore` on its own, and works the same without it.
 
     /.portolan/
-    /plans/
+
+If you want to commit your task folders, with their plans, decisions and reports, use these four lines instead. The last two keep out the raw data of each run, which nobody has checked for secrets, and scratch files.
+
+    /.portolan/*
+    !/.portolan/tasks/
+    /.portolan/tasks/*/runs/
+    /.portolan/tasks/*/drafts/
+
+Reports and the step log can hold paths of your machine, so look at them before you publish them.
 
 **Permission prompts.** In auto mode, where a terminal session normally starts, Claude Code decides most permission requests itself. In manual mode, it also asks before Claude reads Portolan's own files, which lie outside your project (you can allow that folder for the session), and each time Portolan runs its helper script. With `claude -p`, which normally starts in manual mode, nobody can answer: cook stops at the latest at its setup card, and `/portolan:research` gets no web access unless your settings allow `WebSearch` and `WebFetch`.
 
@@ -41,7 +49,7 @@ To update, open `/plugin` and choose **Update now**, or run `claude plugin updat
 Say you want to export orders as CSV. You need a git repository with at least one commit: cook builds from your last commit, not from uncommitted edits.
 
 1. **Work out what you want.** Type `/portolan:brainstorm export orders as CSV`. Claude asks one question at a time and writes down what you decide. Skip this when you already know.
-2. **Get a plan.** After step 1, type the `/portolan:plan` command that Claude suggests; if you skipped it, type `/portolan:plan order-export`. Claude asks what is still open, then writes a plan in phases into a folder such as `plans/261226-1430-order-export/`. Read it, ask for changes, and say that you approve it.
+2. **Get a plan.** After step 1, type the `/portolan:plan` command that Claude suggests; if you skipped it, type `/portolan:plan order-export`. Claude asks what is still open, then writes a plan in phases into a folder such as `.portolan/tasks/261226-1430-order-export/`. Read it, ask for changes, and say that you approve it.
 3. **Build it.** Type `/portolan:cook` with that folder's name, here `/portolan:cook 261226-1430-order-export`. A dialog shows the branch, the phases and the setup commands; nothing is created before your yes. Then, in one separate git worktree, each phase is built, checked, reviewed by an agent that did not write it, and committed to a local branch. The last commit comes only after the whole change is tested and reviewed. On the way, Claude Code may ask for permission to run commands, and cook stops for you when it needs a decision, for example on a security finding.
 4. **Read the report.** It says PASS, PARTIAL (something could not run or was not built) or FAIL, with the evidence, and names the branch and the folder with the code, so you can try it there. Your own checkout stays on its branch.
 5. **Publish it.** Once cook has made its last commit, the branch is an ordinary one: change something in that folder first if you like, and ask for a commit. Then say "push the cook branch and open a pull request". Claude asks for your yes before each step. The pull request needs the `gh` CLI, signed in. Later, say "merge the pull request" and "clean up the cook worktree".
@@ -98,7 +106,7 @@ These are instructions that Claude follows, not a sandbox. Good to know:
 
 - Claude and Portolan's agents are told not to read files that hold secrets, such as `.env`, beyond the names of their variables, unless you allow it. For a prompt when `Read` or `Grep` targets such a file by name, turn on privacy-block below; it has gaps.
 - `/portolan:git` stops when a remote URL holds a password. It does not notice a token inside a plain path or used as the SSH user name.
-- Notes are plain text files under `.portolan/`, not encrypted, and exist only there: deleting that folder loses them.
+- Plans, reports and notes are plain text files under `.portolan/`, not encrypted. What you do not commit exists only there: deleting that folder loses it.
 
 [Cook in detail](docs/cook.md) covers the checks and their limits, what happens when a run stops, the files in a task folder, the agents and their models, and more on the other skills.
 

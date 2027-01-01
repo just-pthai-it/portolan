@@ -39,14 +39,14 @@ function cliAsync(args) {
   });
 }
 
-// A repository that ignores plans/, with the task's drafts folder. `save` writes a new draft and
+// A repository that ignores .portolan/, with the task's drafts folder. `save` writes a new draft and
 // saves it through the helper; `entries` are the log's entry lines.
 function setup(t) {
   const dir = mkdtempSync(join(tmpdir(), "portolan-order-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   assert.equal(spawnSync("git", ["init", "-q", dir]).status, 0);
-  writeFileSync(join(dir, ".gitignore"), "/.portolan/\n/plans/\n");
-  const task = join(dir, "plans", TASK);
+  writeFileSync(join(dir, ".gitignore"), "/.portolan/\n");
+  const task = join(dir, ".portolan", "tasks", TASK);
   mkdirSync(join(task, "drafts"), { recursive: true });
   const reports = join(task, "reports");
   let n = 0;

@@ -6,7 +6,7 @@ The lead fills in every field before it dispatches a Portolan worker. A field th
 Brief: <worker> for <task>, <gate> round <n>
 
 Goal: <one or two sentences on the outcome, not the method>
-Files to read: <paths in reading order; approved inputs first, each with its pinned sha256 and its absolute read path: in the worktree (input held in the base), in place in the main checkout (under `plans/`), or a read-only copy in the run directory>
+Files to read: <paths in reading order; approved inputs first, each with its pinned sha256 and its absolute read path: in the worktree (input held in the base), in place in the main checkout (under `.portolan/tasks/`), or a read-only copy in the run directory>
 Scope: <files and behavior the worker may change or check>
 Out of scope: <what the worker must not touch, including the approved inputs>
 Verification: <required checks with exact commands; optional checks marked "optional">
@@ -30,7 +30,7 @@ Authorization: none. This brief grants no commit, push, merge, cleanup or other 
 ## Rules for the worker
 
 - **You start in the main checkout, not in the worktree.** When the brief names a worktree W, work in W through absolute paths, and never write outside W. When the brief says "Worktree: none", W below is the main checkout. These rules are instructions, not enforcement: nothing blocks a call that breaks them, and the lead's tripwire only notices some changes afterwards. Any unexpected change to the main checkout stops the run.
-- **Reading.** Read files only with the Read tool (Grep and Glob for searching), by the absolute paths the brief lists or absolute paths under W. Never read a file through the shell (`cat`, `type`, `head`, `Get-Content`), and never use a relative path such as `../plans/...`.
+- **Reading.** Read files only with the Read tool (Grep and Glob for searching), by the absolute paths the brief lists or absolute paths under W. Never read a file through the shell (`cat`, `type`, `head`, `Get-Content`), and never use a relative path such as `../../tasks/...`.
 - **Changing files.** Only with Edit or Write, by absolute path under W. Never through the shell: no `sed -i`, no redirects (`>`, `>>`, `echo ... >>`), no `tee`. The one shell exception: a file deletion or rename the plan requires (such as `rm -- old.txt` or `mv -- a b`; never `git rm` or `git mv`, which change the index), only on paths under W, only in the command form below, and listed in your report as deleted or renamed.
 - **Shell commands** are only for running checks, git and that deletion or rename exception. No working directory carries over between shell calls, so every command sets it again, always to W and nowhere else:
   - Git Bash: `cd -- "<W>" && <command>` (with the `--`)
