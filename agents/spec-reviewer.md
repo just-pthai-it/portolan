@@ -42,7 +42,7 @@ After an earlier review:
 
 ## Report
 
-End with exactly one report. Its findings are written in the language of the spec, because the lead copies them into its open questions as they are:
+End with exactly one report. Its paths start at the folder that holds `.portolan/`, never at the machine's root. Its findings are written in the language of the spec, because the lead copies them into its open questions as they are:
 
 ```text
 Spec: <its path>; copy read: <folder>
