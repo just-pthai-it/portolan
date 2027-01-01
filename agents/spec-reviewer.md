@@ -21,6 +21,12 @@ Read every file first. Then follow what runs across them:
 - **Rules:** stated twice or differently, or named but not there.
 - **Acceptance criteria:** nobody can check it, or it does not fit its rule.
 
+Then go across the features once more, because a spec that is right feature by feature still breaks where they meet. That a general rule exists does not settle it: follow what the user would then see.
+
+- **Each action that changes, ends or removes something** (edit, delete, archive, switch off, withdraw, expire): go through every other place that uses the thing, such as lists, totals, filters, limits, exports and what runs by itself.
+- **Each moment that decides something:** just before, exactly at and just after it; while something is still pending; two places at once; an answer that never arrives.
+- **Each number shown in more than one place or with its details:** what it counts, and whether the details add up to it under every filter.
+
 ## What changed
 
 Check the changed text and what directly depends on it: the flows, shared rules and acceptance criteria that name it. Find them by the rule's id or, without ids, by the name of the rule, use case, role or state and by the value. A file that the last review did not read counts as changed. Do not look further.
