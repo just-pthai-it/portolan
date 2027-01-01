@@ -10,6 +10,7 @@ All notable changes to Portolan. Unreleased changes have one entry per pull requ
 - Added: The next review checks your corrections, what changed since and what depends on it. An old problem that turns up then is marked as missed before, so you can tell it from one that a change caused. Ask for a review of the whole spec whenever you want one.
 - Changed: Each time Claude asks you to approve a spec or a change to it, you can choose to have it reviewed first.
 - Changed: In a new spec each rule has a fixed id, such as `R3`, which use cases and acceptance criteria name. Your existing specs stay as they are; ask if you want ids there too.
+- Changed: When Claude has more than four questions at once, it asks them all in one message and you answer by number, instead of one dialog after another. Approvals still come in a dialog.
 
 ### Task folders in `.portolan/tasks/` (#44)
 
