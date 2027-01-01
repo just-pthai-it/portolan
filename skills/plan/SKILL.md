@@ -1,12 +1,12 @@
 ---
 name: plan
-description: Turn an approved decision or feature request into a phased implementation plan in a task folder plans/[YYMMDD-HHMM-slug]/ (plan.md, one file per phase under phases/, task decisions in decisions.md). Use before a cook build, when the owner wants a plan first, or when a plan is to be changed ("add ... to the plan"), approved or not. The lead runs the owner Q&A, then dispatches portolan:planner to write the plan.
+description: Turn an approved decision or feature request into a phased implementation plan in a task folder .portolan/tasks/[YYMMDD-HHMM-slug]/ (plan.md, one file per phase under phases/, task decisions in decisions.md). Use before a cook build, when the owner wants a plan first, or when a plan is to be changed ("add ... to the plan"), approved or not. The lead runs the owner Q&A, then dispatches portolan:planner to write the plan.
 argument-hint: "[topic, or an existing task folder name]"
 ---
 
 # Plan
 
-Two roles use this skill: the lead (the main session) and `portolan:planner`. Follow the section for your role. F is the task folder `plans/<task>/`; its layout, report names, what saving a report "as returned" means and `reports/step-log.md` are described in "Task folders" in `${CLAUDE_PLUGIN_ROOT}/references/gates.md`.
+Two roles use this skill: the lead (the main session) and `portolan:planner`. Follow the section for your role. F is the task folder `.portolan/tasks/<task>/`; its layout, report names, what saving a report "as returned" means and `reports/step-log.md` are described in "Task folders" in `${CLAUDE_PLUGIN_ROOT}/references/gates.md`.
 
 ## Inputs
 

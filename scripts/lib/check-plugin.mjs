@@ -80,6 +80,7 @@ const REQUIRED_AGENTS = {
   "code-reviewer": { skills: ["code-review"], tools: ["Read", "Grep", "Glob"] },
   debugger: { skills: ["debug"], disallowedTools: ["Agent"] },
   designer: { skills: [], disallowedTools: ["Agent"] },
+  "spec-reviewer": { skills: [], tools: ["Read", "Grep", "Glob"] },
 };
 
 function lstatOrNull(p) {

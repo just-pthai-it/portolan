@@ -6,5 +6,5 @@ All notable changes to Portolan. Unreleased changes have one entry per pull requ
 
 ## Released months
 
-- [January 2027](docs/changelog/2027-01.md): 0.1.2
+- [January 2027](docs/changelog/2027-01.md): 0.2.0, 0.1.2
 - [December 2026](docs/changelog/2026-12.md): 0.1.1, 0.1.0
