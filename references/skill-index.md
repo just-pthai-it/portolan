@@ -8,7 +8,7 @@ Portolan's skills are invoked as `portolan:<name>` (by the user as `/portolan:<n
 
 | Skill | Invoked by | Runs | Purpose |
 |---|---|---|---|
-| `plan` | model or user | lead, then `portolan:planner` | Owner Q&A, then a phased plan in a task folder `plans/<YYMMDD-HHMM-slug>/`. |
+| `plan` | model or user | lead, then `portolan:planner` | Owner Q&A, then a phased plan in a task folder `.portolan/tasks/<YYMMDD-HHMM-slug>/`. |
 | `scout` | model or user | forked Explore subagent | Read-only code map for a question. |
 | `cook` | user only (`/portolan:cook`) | lead | Build an approved plan phase by phase in a worktree, with a reviewed local commit per phase and the test and review gates on the whole change before the last one; continue a stopped run. |
 | `build` | model or user | lead for small direct work; preloaded by `portolan:builder` | How code and tests are written, with rules for graphical interfaces (`skills/build/references/ui.md`, also used by the reviewer); for the lead, also how small direct work is done. |
