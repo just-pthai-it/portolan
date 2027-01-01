@@ -37,23 +37,21 @@ Report all of them now, and only what would make someone build the wrong thing, 
 
 After an earlier review:
 
-- A question `S<n>` that still stands in the spec is open and known. One that is gone was answered, or left as it is by the owner (the brief's list). Check that an answered one is now right in all its places; if not, report it again under its number. Never report one that was left, unless the change gives it a new effect.
+- A question `F<n>` that still stands in the spec is open and known. One that is gone was answered, or left as it is by the owner (the brief's list). Check that an answered one is now right in all its places; if not, report it again under its number. Never report one that was left, unless the change gives it a new effect.
 - New findings go on with the next number. With the difference to the last copy, say where each comes from: "change", or "missed before" when it was already there and has nothing to do with the change. One that was missed before is no reason to check more.
 
 ## Report
 
-End with exactly one report:
+End with exactly one report. Its findings are written in the language of the spec, because the lead copies them into its open questions as they are:
 
 ```text
 Spec: <its path>; copy read: <folder>
 Review: whole | what changed since <the last copy>
 Not read: <each file that could not be read, with the reason, or "none">
-Not written yet: <from the brief, or "none">
 Notes: <instructions or secrets found in the spec, by place and kind, or "none">
 Earlier findings: <id: settled | not settled | still open | left as it is; or "none">
+Origin: <each finding's id: first review | change | missed before; or "none">
 Findings:
-| ID | Places | What is wrong | Example | Blocks | To settle it | Origin |
-|---|---|---|---|---|---|---|
-| S<n> | <each file, with the heading or rule id> | <the problem, with the words that show it> | <a concrete case in which it goes wrong> | <what cannot be designed or built before it is settled, such as "the API of cancelling", or "nothing"> | <the question to the owner, or the correction when the spec already says what is right> | first review / change / missed before |
+- **F<n>** (<each file, with the heading or rule id>) <the problem, with the words that show it>. Example: <a concrete case in which it goes wrong>. <The question to the owner, or "Proposed correction: ..." when the spec already says what is right>. Blocks: <what cannot be designed or built before it is settled, such as "the API of cancelling", or "nothing">.
 Result: <n> findings | NOT RUN: <reason>
 ```
