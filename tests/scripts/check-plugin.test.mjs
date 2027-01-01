@@ -264,17 +264,19 @@ test("an agent field that plugin agents ignore is reported", (t) => {
   assert.ok(hasError(checkPlugin(dir), "agents/tester.md: plugin agents ignore permissionMode"));
 });
 
-test("a code-reviewer with an extra tool is reported", (t) => {
-  const dir = copyRepo(t);
-  editFile(dir, "agents/code-reviewer.md", "tools: Read, Grep, Glob", "tools: Read, Grep, Glob, Bash");
-  assert.ok(hasError(checkPlugin(dir), "agents/code-reviewer.md: tools must be exactly Read, Grep, Glob"));
-});
+for (const agent of ["code-reviewer", "spec-reviewer"]) {
+  test(`a ${agent} with an extra tool is reported`, (t) => {
+    const dir = copyRepo(t);
+    editFile(dir, `agents/${agent}.md`, "tools: Read, Grep, Glob", "tools: Read, Grep, Glob, Bash");
+    assert.ok(hasError(checkPlugin(dir), `agents/${agent}.md: tools must be exactly Read, Grep, Glob`));
+  });
 
-test("a code-reviewer without a tools field is reported", (t) => {
-  const dir = copyRepo(t);
-  editFile(dir, "agents/code-reviewer.md", "tools: Read, Grep, Glob\n", "");
-  assert.ok(hasError(checkPlugin(dir), "agents/code-reviewer.md: tools must be exactly Read, Grep, Glob"));
-});
+  test(`a ${agent} without a tools field is reported`, (t) => {
+    const dir = copyRepo(t);
+    editFile(dir, `agents/${agent}.md`, "tools: Read, Grep, Glob\n", "");
+    assert.ok(hasError(checkPlugin(dir), `agents/${agent}.md: tools must be exactly Read, Grep, Glob`));
+  });
+}
 
 test("code-reviewer tools as a YAML list in another order pass", (t) => {
   const dir = copyRepo(t);

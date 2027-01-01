@@ -4,6 +4,14 @@ All notable changes to Portolan. Unreleased changes have one entry per pull requ
 
 ## [Unreleased]
 
+### An independent review of your spec (#45)
+
+- Added: Say "review this spec", or type `/portolan:spec review`, and an agent that did not write the spec and can only read files looks for contradictions between flows, missing cases and criteria that nobody can check. Claude puts all findings into the spec's open questions at once, each with an example and with what it blocks. No requirement changes until you answer. The agent runs on the model and effort of your session.
+- Added: The next review checks your corrections, what changed since and what depends on it. An old problem that turns up then is marked as missed before, so you can tell it from one that a change caused. Ask for a review of the whole spec whenever you want one.
+- Changed: Each time Claude asks you to approve a spec or a change to it, you can choose to have it reviewed first.
+- Changed: In a new spec each rule has a fixed id, such as `R3`, which use cases and acceptance criteria name. Your existing specs stay as they are; ask if you want ids there too.
+- Changed: When Claude has more than four questions at once, it asks them all in one message and you answer by number, instead of one dialog after another. Approvals still come in a dialog.
+
 ### Task folders in `.portolan/tasks/` (#44)
 
 - BREAKING: Portolan now keeps its task folders, with plans, decisions and reports, in `.portolan/tasks/` instead of `plans/`, and looks for them only there. For new work you need to do nothing, and your old files stay where they are. To go on with an old task, move its folder and correct the paths in its plan; the text below does both. Until then `/portolan:plan` and `/portolan:cook` do not find it, and `git` cannot tell whether cook has finished its branch: it refuses to commit or push that branch while cook's worktree exists, and no longer holds you back once the worktree is gone. So finish a running cook task, and push a finished branch, before you update, or move the folder right after.

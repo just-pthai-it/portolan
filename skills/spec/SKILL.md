@@ -1,7 +1,7 @@
 ---
 name: spec
-description: Write or update the requirements document (spec) of an app or a feature, from an analyst's documents, the owner's answers or existing code. Use it first, before reading the documents, when the owner asks in plain words, in any language, such as "write a spec for ...", "make one spec from these documents", "write down what the app must do", "add ... to the spec", "the requirements changed, update the spec", "version 1 of the spec is finished" or "check the spec against the documents". Not for a vague idea (brainstorm), documentation of what the code does (docs) or how to build something (plan).
-argument-hint: "[app or feature, documents or their addresses, or what changed]"
+description: Write, update or review the requirements document (spec) of an app or a feature, from an analyst's documents, the owner's answers or existing code. Use it first, before reading the documents, when the owner asks in plain words, in any language, such as "write a spec for ...", "make one spec from these documents", "write down what the app must do", "add ... to the spec", "the requirements changed, update the spec", "review this spec", "version 1 of the spec is finished" or "check the spec against the documents". Not for a vague idea (brainstorm), documentation of what the code does (docs) or how to build something (plan).
+argument-hint: "[app or feature, documents or their addresses, or what changed] or [review, and which spec]"
 ---
 
 # Spec
@@ -28,13 +28,13 @@ It lives in `docs/specs/`, or where the project already keeps its specs. A small
 
 ## Content
 
-These parts, in this order, each under its own heading. Goal and scope, features and use cases are always there; leave out any other part that is not needed. An existing spec keeps its order, and its old use cases stay as they are; new ones have the shape below. Convert the whole spec to this order and shape only when the owner asks: no requirement changes, a line that is missing is a gap to ask about, and the file is a draft until the owner approves it again. A project's own template is used instead of this order and shape; where it has no place for other branches, failures or acceptance criteria, add them.
+These parts, in this order, each under its own heading. Goal and scope, features and use cases are always there; leave out any other part that is not needed. An existing spec keeps its order, and its old use cases stay as they are; new ones have the shape below. Where its rules have no ids, new ones get none either. Convert the whole spec to this order and shape, or only give its rules ids, only when the owner asks: no requirement changes, a line that is missing is a gap to ask about, and the file is a draft until the owner approves it again. A project's own template is used instead of this order and shape; where it has no place for other branches, failures or acceptance criteria, add them, and in a new spec rule ids too.
 
 - **Goal and scope:** the goal; what the first version has and has not and, for a running app, what changes for its users and data.
 - **Roles** and permissions.
 - **Features,** and which come first. Later ones are only named.
 - **Use cases** of each feature of the first version, each with main steps, other branches, failures, and acceptance criteria that someone can check, in the shape below.
-- **Rules:** business rules, limits and calculations, each written once; a use case only names them.
+- **Rules:** business rules, limits and calculations, each written once, under an id such as `R3`; use cases and acceptance criteria only name it. An id is unique in all files of the spec and stays with its rule when the text changes or moves. Of a removed rule only `R3: removed` stays, so that no other rule gets its id.
 - **Screens,** their purpose and how they connect.
 - **Data:** fields and their limits.
 - **General needs** such as web or mobile, languages, offline use, sign-in and outside services.
@@ -49,7 +49,7 @@ Never layout, colours, API, database tables or architecture.
 - Steps: <the main steps, numbered>
 - Other branches: <the other ways through it>
 - Failures: <what can go wrong, and what happens then>
-- Done when: <acceptance criteria that someone can check>
+- Done when: <acceptance criteria that someone can check, with the ids of the rules they test>
 - Source: <for the lines that name no other and are not marked as suggested>
 ```
 
@@ -72,13 +72,27 @@ The text holds only the latest version. A requirement changed or added after the
 1. An idea without a clear purpose goes to `brainstorm` first; do not ask again what it settled. With a clear one and no documents or code, ask a few root questions: who uses it, what for, what the first version has.
 2. Write the draft. Where two sources disagree, write it as an open question with both places, never as a requirement. For a large app, get the overview approved first, then go group by group.
 3. Ask about every gap and every contradiction, showing both places, as `${CLAUDE_PLUGIN_ROOT}/references/owner-questions.md` says. Number your suggestions, so that one answer can settle several, and say under each number what it holds, its rules and limits included. A mark changes or goes only when the owner confirms, corrects or drops that point; a point left unanswered becomes an open question.
-4. When nothing is marked "not confirmed" and no part contradicts another, ask for the approval of that file in a dialog: its path, features and use cases, each open question and each original not read. The yes covers the requirements in that file, not its open questions, and no design, plan or API contract. Only then set the state to approved.
+4. When nothing is marked "not confirmed" and no part contradicts another, unless an open question names it or the owner left it as it is, ask for the approval of that file in a dialog: its path, features and use cases, each open question and each original not read. The yes covers the requirements in that file, not its open questions, and no design, plan or API contract. Only then set the state to approved. Every approval question of this skill, also for a change, offers the review below as a third option, after the refusal and the yes. Choosing it approves nothing: ask again afterwards, also when no review came about, about the text as it then is.
 
 ## When something changes
 
 Update an existing spec, never write it anew. First show edits made to it since its approval, as git shows them; when the approved text was never committed, say that this cannot be told. Then look at each address, and next to it, for a newer original. Without a version or date, read it again and compare it with the spec. Asked to check the spec against the originals, compare each one, changed or not, report each difference, and edit only what the owner picks.
 
 Show what changed and what it touches, then update only that. Where it meets a decision of the owner, show both and ask. The file is a draft again, "Latest change" says what waits, and the owner approves only that, in a dialog as in step 4 above; a yes to a sketch in the chat is not that approval. A change the owner turns down is taken out again: that point reads as before and names the owner as its source. State and approval date return only when no other change is left in the file. Once every change is settled, the row in `sources.md` gets the new version.
+
+## Review the spec
+
+Only when the owner asks for it or picks it at an approval. An independent agent looks for contradictions and gaps in the spec itself; comparing it with the originals is the check above. You add its findings to the spec as open questions at once, and change a requirement only on the owner's answer.
+
+All reviews of one spec share a task folder T, `.portolan/tasks/YYMMDD-HHMM-spec-review-<spec name>/` ("Task folders" in `${CLAUDE_PLUGIN_ROOT}/references/gates.md`). Find it by its name and, only when that leaves a doubt, by the "Spec" line of its reports. Each review gets the next number `<n>`, one that no copy, draft or report in T has. The last review is the one whose copy is called `reviewed-<n>`; one that stopped before that does not count and is done again.
+
+**How much is read.** The whole spec when there is no last review (say so), when the owner asks, or when it changed a lot, such as new roles, and the owner agrees to your suggestion. Otherwise only what changed; when nothing differs from the last copy and the last review read every file, say so, name the questions still open, delete the new copy and stop.
+
+1. Copy the spec's files, without `archive/` and `sources.md`, with a file command to `T/drafts/reviewing-<n>/`. After an earlier review, compare its copy with this one: `git diff --no-index --output="T/drafts/reviewed-<n>.diff" "<last copy>" "<this copy>"`; exit 1 only means that they differ.
+2. Dispatch a new `portolan:spec-reviewer` with: the whole spec or what changed; the spec's path; what is not written yet, such as a feature group of this version that no file holds; and by absolute path the files of the copy and, as far as they exist, the difference, the earlier reports and `T/decisions.md`. Name no model: it runs on this session's. Without the agent or its report, or when it reports NOT RUN, there was no review: say why, delete the new copy and stop.
+3. Write its report as returned to `T/drafts/spec-review-<n>.md`. Copy every finding from it at once, word for word, under "Open questions" of each file it concerns, in the spec and in the copy, so that later only other edits differ.
+4. Save the report: run `MSYS_NO_PATHCONV=1 node "${CLAUDE_PLUGIN_ROOT}/skills/cook/scripts/candidate.mjs" report-save --repo "<root>" --task "<T's name>" --run none --role spec-reviewer --subject "review-<n>" --from "<draft>"` (in PowerShell or cmd without the first word). When it cannot save, as without git, the draft is the report. Then rename the copy to `reviewed-<n>`, which finishes the review, and delete the older copies and the difference.
+5. After every review, tell the owner as text, before any question dialog: all open `F<n>` questions, those that block something first, which ones were missed before, what was not read, the report's notes, and where the report is when it could not be saved. Then ask as in step 3 of "Write and ask". With an answer, also one typed into the spec, correct the spec and take the question out of all its files, but change nothing in the copy, so that the next review sees the correction. One that the owner leaves as it is goes out of the spec and of the copy, with an entry in `T/decisions.md` ([template](${CLAUDE_PLUGIN_ROOT}/skills/plan/references/decisions-template.md)), so that no later review raises it again.
 
 ## Close a version
 

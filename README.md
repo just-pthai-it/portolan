@@ -67,6 +67,7 @@ If a run stops, type the same `/portolan:cook` command again: it goes on after t
 | build something with several steps | `/portolan:plan`, then `/portolan:cook` |
 | clear up a vague idea, or how to build something | `/portolan:brainstorm` |
 | turn an analyst's documents, or your answers, into one requirements document | `/portolan:spec` |
+| have a spec checked for contradictions and gaps | say "review this spec", or `/portolan:spec review` |
 | see the screens before anything is built | `/portolan:design` |
 | understand part of the code | `/portolan:scout` |
 | get a second opinion on a change | `/portolan:code-review` |
@@ -81,7 +82,7 @@ Only `cook` has to be typed by you. Claude can also start the others when they f
 | Skill | What it does |
 |---|---|
 | `/portolan:brainstorm` | Works out with you what to build and, where a choice matters, how, one question at a time. |
-| `/portolan:spec` | Writes one requirements document (spec) into `docs/specs/` from an analyst's documents, your answers or existing code, asks you about gaps and contradictions, and updates it when an original changes. |
+| `/portolan:spec` | Writes one requirements document (spec) into `docs/specs/` from an analyst's documents, your answers or existing code, asks you about gaps and contradictions, and updates it when an original changes. On request, an independent agent reviews the spec; what it finds goes into the spec's open questions, and you decide. |
 | `/portolan:design` | Draws the screens as linked HTML pages in `docs/design/`, as a grey wireframe or with the full look. For a new app you first pick one of a few looks. Checks the pages in your installed Chrome or Edge before you see them. You say what to change, and approve by screen. |
 | `/portolan:plan` | Asks you what is open, then writes a plan in phases. Offers an independent audit of the plan before you approve it. |
 | `/portolan:cook` | Builds an approved plan phase by phase in a worktree, with checks, reviews and local commits. |

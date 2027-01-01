@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Independent review of a candidate change against its base, plan and acceptance criteria, returning findings with severity and evidence. The lead loads it first, before reading the change or dispatching a reviewer, when the owner asks for a review in plain words, in any language, such as "review this", "check my branch" or "review pull request 12"; portolan:code-reviewer uses it too. The author of a change never reviews it.
+description: Independent review of a candidate change against its base, plan and acceptance criteria, returning findings with severity and evidence. The lead loads it first, before reading the change or dispatching a reviewer, when the owner asks for a review in plain words, in any language, such as "review this", "check my branch" or "review pull request 12"; portolan:code-reviewer uses it too. The author of a change never reviews it. Not for reviewing a requirements document (spec).
 argument-hint: "[what to review, or its base]"
 ---
 
