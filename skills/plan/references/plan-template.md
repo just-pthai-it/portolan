@@ -1,6 +1,8 @@
 # Plan template
 
-A plan is two kinds of file in the task folder `.portolan/tasks/<task>/` (`<task>` is `YYMMDD-HHMM-<slug>`): `plan.md`, from the first block below, and one `phases/NN-<slug>.md` per phase, from the second (`NN` is the phase number with two digits, `01`, `02`). Fill in every section. A section that does not apply says "none" and why. Write file paths in backticks, not as links, except the links between the plan, its phase files and the decisions file. No placeholder may remain in a finished plan.
+A plan is two kinds of file in the task folder `.portolan/tasks/<task>/` (`<task>` is `YYMMDD-HHMM-<slug>`): `plan.md`, from the first block below, and one `phases/NN-<slug>.md` per phase, from the second (`NN` is the phase number with two digits, `01`, `02`). Fill in every section. A section that does not apply says "none". Write file paths in backticks, not as links, except the links between the plan, its phase files and the decisions file. No placeholder may remain in a finished plan.
+
+**Size.** The owner must be able to read `plan.md` in a few minutes, unless they chose one large plan: say each thing once, and leave the detail to the phase files. When the owner split the work, the plan covers only the chosen part, and the others stand under "Later parts", without phases or criteria. Order and grouping can still change; the newest plan's list counts.
 
 The Inputs table lists each input or approval with its source. A missing input the plan can name is a "pending gap" row there, naming who can supply it and the phases that wait; it is not an open question.
 
@@ -20,7 +22,7 @@ The Inputs table lists each input or approval with its source. A missing input t
 
 **Checklist.** For the planner, the lead and the auditor.
 
-- Each requirement and acceptance criterion has a phase and a required check that can show it, with the expected result taken from the criterion, never from what the code does now; or it is listed as unverified.
+- Each requirement and acceptance criterion of this plan has a phase and a required check that can show it, with the expected result taken from the criterion, never from what the code does now; or it is listed as unverified.
 - Nothing contradicts an input, a decision or another part of the plan.
 - Steps say what changes and, for a case they handle, the case and the expected result.
 - Names that several phases share (functions, types, endpoints) are stated, and the same everywhere.
@@ -30,6 +32,15 @@ The Inputs table lists each input or approval with its source. A missing input t
 - Files and functions the plan says already exist do exist.
 - Phases, owned files and parallel groups follow the rules above.
 - Nothing goes badly wrong when the plan is followed exactly. Serious risks only, such as exposed data, lost data, no way back, real cost or an outward action, with how each would happen.
+- A choice that this plan makes and that is hard to change later, such as a framework, a database or the way to sign in, stands under "Lasting choices"; one the project already has does not. One that the inputs do not settle is an open question.
+
+Questions:
+
+- Is there a better or simpler way for this project?
+- Is anything outdated for the versions in use?
+- Can the owner understand `plan.md` in a few minutes?
+- When the plan has code to write or change: is it sound?
+- When it has code: can the later features that the plan, the app's spec or the owner names be added without rebuilding? For these a shape, such as a column or a name, may change now; the feature itself is not built, and no other one is guessed.
 
 ```markdown
 ---
@@ -59,6 +70,9 @@ Base for the build: <full commit id the plan was written against, the "Base" of 
 - In: <files, modules and behavior that change>
 - Out: <what must not change>
 
+## Lasting choices
+- <choice this plan makes that is hard to change later>: <version, if it has one>; <source checked and date, never in the Inputs table, or "not checked: <why>">; or "none"
+
 ## Acceptance criteria
 From (a reference, not an input of the build): <one line each: what it is; its address; the version read; or "none">
 - AC1: <observable behavior, testable>
@@ -77,6 +91,9 @@ From (a reference, not an input of the build): <one line each: what it is; its a
 
 ## Unverified criteria
 - <AC id>: <why no required check covers it, or "none">
+
+## Later parts
+- <part>: <what it adds, in one line>; or "none"
 
 ## Setup and check targets
 - Setup commands: <each exact install or setup command the checks need, with what it writes (a file git then shows as new or changed stops the run) and what network access it needs, package install scripts included; or "none">
