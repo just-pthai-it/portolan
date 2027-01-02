@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Independent review of a candidate change against its base, plan and acceptance criteria, returning findings with severity and evidence. The lead loads it first, before reading the change or dispatching a reviewer, when the owner asks for a review in plain words, in any language, such as "review this", "check my branch" or "review pull request 12"; portolan:code-reviewer uses it too. The author of a change never reviews it. Not for reviewing a requirements document (spec).
+description: Independent review of a candidate change against its base, plan and acceptance criteria, returning findings with severity and evidence. The lead loads it first, before reading the change or dispatching a reviewer, when the owner asks for a review in plain words, in any language, such as "review this", "check my branch" or "review pull request 12"; portolan:code-reviewer uses it too. The author of a change never reviews it. Not for reviewing a requirements document (spec) or a plan (plan).
 argument-hint: "[what to review, or its base]"
 ---
 
@@ -48,7 +48,14 @@ If your brief says "Plan audit", follow "Plan audit" below instead of steps 1, 2
 
 ## Plan audit
 
-An optional, read-only check of a plan before the owner approves it; it is not the review gate. There is no candidate: read the plan, its phase files and the inputs your brief lists, each from its own path, never from a summary or copy in the brief. The lead lists only regular files, and you cannot check for a symlink yourself; if you still learn that a path is a symlink or lies under one, do not open it (step 3): it counts as not read. A read that is refused, prompts and is declined, or fails, or a path not read, makes the audit NOT RUN, whatever the brief says: stop and report it. Work through the "Checklist" of the [plan template](${CLAUDE_PLUGIN_ROOT}/skills/plan/references/plan-template.md). To see whether files and functions exist, search with Glob and Grep from the repository root, outside `.portolan/`, without opening them. Report only what would make the build do harm, go wrong, stop, pass unchecked, or build what nobody asked for. You recommend; you approve nothing and change nothing.
+A read-only check of a plan, whole or what changed since the last audit, as your brief says; it is not the review gate. There is no candidate: read the plan, its phase files and the inputs your brief lists, each from its own path, never from a summary or copy in the brief. The lead lists only regular files, and you cannot check for a symlink yourself; if you still learn that a path is a symlink or lies under one, do not open it (step 3): it counts as not read. A read that is refused, prompts and is declined, or fails, or a path not read, makes the audit NOT RUN, whatever the brief says: stop and report it. Work through the "Checklist" of the [plan template](${CLAUDE_PLUGIN_ROOT}/skills/plan/references/plan-template.md). Look into the rest of the repository only with Glob and Grep, from its root, outside `.portolan/`. Answer each question of the "Checklist", also when you found nothing; you have no network, so say what you could not check. You recommend; you approve nothing and change nothing.
+
+- **Better or simpler:** judge by the project's real size, against another way that you name, with what it gains and costs.
+- **Sound:** follow the steps as written. Look at data that is lost or left wrong, something done twice or at the same time, a stop half way, access rights and security, a step that needs what a later one makes, a library that does not do this in the chosen version, and a check that would still pass with the feature broken.
+
+A finding is "must fix" when the build would do harm, go wrong, stop, pass unchecked or build what nobody asked for, or when something is cheap to change now and dear later for a named later feature; any other real gain is "optional". Leave out what changes neither the result nor the owner's understanding.
+
+With an earlier report, say whether its findings are settled, and do not repeat one that the owner left as it is, unless a change gives it a new effect. When only what changed is audited, check the changed places and what depends on them; an old problem that has nothing to do with the change is "missed before", and no reason to check more.
 
 ## Report
 
@@ -91,12 +98,19 @@ Verdict: PASS (no open Critical, High or Medium finding, and "Needs verification
 ```text
 Reviewer: portolan:code-reviewer (plan audit; independent, read-only)
 Plan: <path of plan.md> and <n> phase files
+Audit: whole | what changed since the last audit
 Paths read: <absolute paths of every file read>
 Not read: <refused or failed reads, which make the audit NOT RUN, or "none">
-Findings:
-| ID | Kind | Where | Finding | Evidence | Recommendation |
-|---|---|---|---|---|---|
-| A<n> | coverage/contradiction/verifiability/ownership/harm/other | <file and section> | <what is wrong; for harm, how it would happen> | <quoted plan and input lines, or the search> | <smallest change, for the owner to decide> |
-Confirmations (no defect; not findings): <one line each, or "none">
-Result: <n> findings; the owner decides on each recommendation | NOT RUN: <what could not be read>
+Earlier findings: <id: settled | not settled | left as it is; or "none">
+Findings (must fix first; ids go on from the earlier report):
+| ID | Group | Where | Finding | Evidence | Origin | Simplest fix |
+|---|---|---|---|---|---|---|
+| A<n> | must fix/optional | <file and section> | <what is wrong or could be better; for harm, how it would happen> | <quoted lines, or the search> | first audit/change/missed before | <smallest change, for the owner to decide> |
+Questions (each: finding ids, or the answer with its reason in one line):
+Better or simpler way: <...>
+Outdated: <...; not checked: <what, or "none">>
+Understandable in a few minutes: <...>
+Sound: <...> | no code
+Later features: <...> | none named | no code
+Result: <n> must fix, <n> optional; the owner decides on each | NOT RUN: <what could not be read>
 ```
