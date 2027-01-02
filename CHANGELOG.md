@@ -8,7 +8,7 @@ All notable changes to Portolan. Unreleased changes have one entry per pull requ
 
 **Plan**
 
-- Added: For large work, `/portolan:plan` first asks how to split it: a plan per part, a few parts together, or one large plan. Only the first part is planned. The plan lists the others, and cook names the next one at the end of its run.
+- Added: For several features at once, such as a whole spec or a new app, `/portolan:plan` first asks how to split them: a plan per part, a few parts together, or one large plan. Only the first part is planned. The plan lists the others, and cook names the next one at the end of its run.
 - Added: Claude looks up a new choice that is hard to change later, such as a framework or a database, before it offers it to you or plans with it. The plan names the version and the source.
 - Changed: When Claude shows you a plan, it names the business points: what your documents left open and you decided in the session.
 
